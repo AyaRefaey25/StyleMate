@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "Day1",
-    "slug": "Day1",
+    "name": "shopping-helper-app",
+    "slug": "shopping-helper-app",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
