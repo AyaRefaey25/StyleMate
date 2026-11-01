@@ -1,143 +1,141 @@
-import React from 'react';
+import React, { useContext } from "react";
 import {
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Image,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { colors, spacing } from '../styles/theme';
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from "@react-navigation/native";
+import { AuthContext } from "../context/AuthContext";
+import { useNotification } from "../context/NotificationContext";
 
-export default function Header({
-  userName = 'Aya',
-  location = 'Sohag, Egypt',
-  onMenuPress,
-  onLocationPress,
-  onNotificationPress,
-  profileImage,
-}) {
+export default function Header({ onNotificationPress }) {
+  const navigation = useNavigation();
+  const { user, isGuest } = useContext(AuthContext);
+
+  const { notifications = [] } = useNotification();
+  const unreadCount = notifications.filter(
+    (n) => n.isRead === false || n.read === false || n.status === "unread"
+  ).length;
+
+  const displayName =
+    user?.name ||
+    user?.fullName ||
+    user?.email?.split("@")[0] ||
+    (isGuest ? "ضيفنا" : "مستخدم");
+
   return (
-    <View style={styles.header}>
-      {/* Top Row */}
-      <View style={styles.topRow}>
-        <TouchableOpacity
-          onPress={onMenuPress}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <Ionicons name="menu" size={28} color={colors.text} />
-        </TouchableOpacity>
+    <View style={styles.headerBanner}>
+      <View style={styles.topCard}>
+        {/* صف أيقونات الحساب والإشعارات والبلانر */}
+        <View style={styles.leftIconsRow}>
+    <TouchableOpacity
+  style={styles.iconCircle}
+  onPress={() => navigation.navigate("ProfileStack")}
+  activeOpacity={0.7}
+>
+  {user?.profileImage ? (
+    <Image source={{ uri: user.profileImage }} style={styles.avatarImg} />
+  ) : (
+    <Ionicons name="person-outline" size={19} color="#7C313D" />
+  )}
+</TouchableOpacity>
 
-        <TouchableOpacity
-          onPress={onNotificationPress}
-          style={styles.rightActions}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          <View style={styles.notificationBell}>
-            <Ionicons name="notifications" size={24} color={colors.text} />
-            <View style={styles.notificationDot} />
-          </View>
-        </TouchableOpacity>
+          {/* زر الإشعارات مع شارة التنبيه */}
+          <TouchableOpacity
+            style={styles.iconCircle}
+            activeOpacity={0.7}
+            onPress={() => {
+              if (onNotificationPress) onNotificationPress();
+              else alert("لا توجد إشعارات جديدة حالياً");
+            }}
+          >
+            <Ionicons name="notifications-outline" size={18} color="#1F1A1B" />
+            {unreadCount > 0 && <View style={styles.badgeDot} />}
+          </TouchableOpacity>
 
-        <TouchableOpacity
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        >
-          {profileImage ? (
-            <Image source={{ uri: profileImage }} style={styles.profileImage} />
-          ) : (
-            <View style={styles.profilePlaceholder}>
-              <Ionicons name="person" size={20} color={colors.primary} />
-            </View>
-          )}
-        </TouchableOpacity>
+          {/* زر البلانر */}
+          <TouchableOpacity
+            style={styles.iconCircle}
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate("PlannerStack")}
+          >
+            <Ionicons name="calendar-outline" size={18} color="#1F1A1B" />
+          </TouchableOpacity>
+        </View>
+
+        {/* عبارة الترحيب واسم المستخدم */}
+        <View style={styles.greetingWrapper}>
+          <Text style={styles.greetingText}>
+            مرحباً، <Text style={styles.userNameText}>{displayName}</Text>
+          </Text>
+        </View>
       </View>
-
-      {/* Greeting */}
-      <View style={styles.greetingContainer}>
-        <Text style={styles.greeting}>Hello, {userName} 👋</Text>
-      </View>
-
-      {/* Location */}
-      <TouchableOpacity
-        onPress={onLocationPress}
-        style={styles.locationContainer}
-      >
-        <Ionicons name="location-sharp" size={16} color={colors.primary} />
-        <Text style={styles.locationText}>{location}</Text>
-        <Ionicons name="chevron-down" size={16} color={colors.textSecondary} />
-      </TouchableOpacity>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  header: {
-    backgroundColor: colors.white,
-    paddingHorizontal: spacing.lg,
-    paddingTop: spacing.lg,
-    paddingBottom: spacing.lg,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
+  headerBanner: {
+    width: "100%",
+    paddingBottom: 14,
   },
-  topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: spacing.md,
+  topCard: {
+    backgroundColor: "#7C313D", // طبقة شبه شفافة راقية تندمج مع خلفية البورجندي
+    borderRadius: 22,
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    borderWidth: 1,
+    borderColor: "rgba(255, 255, 255, 0.18)",
   },
-  rightActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
+  greetingWrapper: {
+    alignItems: "flex-end",
   },
-  notificationBell: {
-    position: 'relative',
-  },
-  notificationDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.primary,
-    position: 'absolute',
-    top: 0,
-    right: 0,
-  },
-  profileImage: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 2,
-    borderColor: colors.primaryLight,
-  },
-  profilePlaceholder: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: colors.secondary,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  greetingContainer: {
-    marginBottom: spacing.sm,
-  },
-  greeting: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  locationContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  locationText: {
+  greetingText: {
     fontSize: 14,
-    color: colors.textSecondary,
-    fontWeight: '500',
+    color: "#E8DCC4", // بيج كريمي دافئ (Accent)
+    fontWeight: "600",
+  },
+  userNameText: {
+    fontSize: 16.5,
+    fontWeight: "800",
+    color: "#FFFFFF",
+  },
+  leftIconsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  iconCircle: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#FBF9F7", // أوف وايت عاجي
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#ECE5DE",
+    position: "relative",
+  },
+ avatarImg: {
+  width: "100%",
+  height: "100%",
+  borderRadius: 20,
+},
+  badgeDot: {
+    position: "absolute",
+    top: 2,
+    left: 2,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: "#7C313D", // بورجندي صريح للإشعار
+    borderWidth: 1.5,
+    borderColor: "#FFFFFF",
   },
 });

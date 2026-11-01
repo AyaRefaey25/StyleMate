@@ -45,11 +45,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     padding: spacing.xl,
     alignItems: 'center',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    boxShadow: '0px 2px 8px rgba(0,0,0,0.08)',
   },
   content: {
     alignItems: 'center',
@@ -76,6 +72,7 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xl,
     borderRadius: 14,
+    boxShadow: '0px 2px 8px rgba(0,0,0,0.2)',
     width: '100%',
   },
   buttonText: {

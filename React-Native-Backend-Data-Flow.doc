@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+<title>شرح تدفق البيانات بين React Native و Node.js</title>
+<style>
+  body { font-family: Arial, Tahoma, sans-serif; direction: rtl; text-align: right; line-height: 1.7; color: #222; margin: 2cm; }
+  h1 { color: #1f4e79; text-align: center; font-size: 24pt; }
+  h2 { color: #1f4e79; border-bottom: 1px solid #9fbad0; padding-bottom: 4px; font-size: 17pt; }
+  h3 { color: #365f91; font-size: 13pt; }
+  p, li { font-size: 11pt; }
+  code { direction: ltr; unicode-bidi: embed; font-family: Consolas, monospace; background: #f2f2f2; padding: 1px 4px; }
+  pre { direction: ltr; text-align: left; background: #f5f5f5; border: 1px solid #ddd; padding: 10px; font-family: Consolas, monospace; white-space: pre-wrap; }
+  .note { background: #fff4ce; border-right: 4px solid #e6b800; padding: 8px 12px; }
+  .warning { background: #fde9e7; border-right: 4px solid #c00000; padding: 8px 12px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+  th, td { border: 1px solid #b7c9d6; padding: 7px; vertical-align: top; }
+  th { background: #d9eaf7; }
+</style>
+</head>
+<body>
+<h1>تدفق البيانات والعلاقة بين React Native و Node.js</h1>
+<p><b>نطاق الشرح:</b> يوضح هذا المستند تدفق تسجيل الدخول وتحديث الملف الشخصي في تطبيق React Native باستخدام Axios وContext API. ملفات الواجهة موجودة في المشروع الحالي، بينما تنفيذ Node.js والـ middleware وقاعدة البيانات غير موجود في مساحة العمل؛ لذلك فإن تفاصيل الخادم موضحة حسب عقد الـ API الذي يتوقعه العميل.</p>
+
+<h2>أولاً: تدفق تسجيل الدخول</h2>
+<pre>LoginScreen
+  → loginUser(email, password)
+  → src/api/auth.js
+  → axiosInstance.post("/auth/login")
+  → الخادم يعيد accessToken و refreshToken و user
+  → AuthContext.loginWithApiUser()
+  → tokenStorage.saveTokens()
+  → SecureStore أو AsyncStorage
+  → GET /users/me
+  → setUser(...)
+  → RootNavigator يختار مسار المستخدم المصادق عليه</pre>
+
+<h3>العلاقة بين الملفات</h3>
+<ul>
+<li><b>src/screens/auth/customer/LoginScreen.js:</b> يجمع البريد وكلمة المرور ويستدعي <code>loginUser</code>، ثم يمرر النتيجة إلى <code>loginWithApiUser</code>.</li>
+<li><b>src/api/auth.js:</b> يرسل طلب <code>POST /auth/login</code> عبر عميل Axios المشترك، ثم يعيد <code>response.data</code>.</li>
+<li><b>src/liv/axios.js:</b> ينشئ <code>axiosInstance</code> ويحدد عنوان الخادم <code>http://localhost:4000/api/v1</code>.</li>
+<li><b>src/context/AuthContext.js:</b> يستخرج المستخدم والتوكنات من استجابة تسجيل الدخول، يحفظ التوكنات، يجلب الملف الكامل، ثم يحدّث حالة <code>user</code>.</li>
+<li><b>src/liv/tokenStorage.js:</b> يحفظ ويقرأ ويمسح <code>accessToken</code> و<code>refreshToken</code>.</li>
+</ul>
+
+<h3>شكل الاستجابة المتوقع</h3>
+<pre>{
+  "accessToken": "...",
+  "refreshToken": "...",
+  "user": {
+    "id": "...",
+    "name": "...",
+    "email": "...",
+    "role": "client"
+  }
+}</pre>
+<p>يدعم <code>AuthContext</code> وجود غلاف <code>data</code> أو <code>data.data</code>، ثم يبحث عن <code>user</code> و<code>accessToken</code> و<code>refreshToken</code>.</p>
+
+<h3>حفظ التوكنات وإرفاقها</h3>
+<ul>
+<li>على Android وiOS: تُحفظ التوكنات في <code>expo-secure-store</code>.</li>
+<li>على Web: تُحفظ في <code>AsyncStorage</code>.</li>
+<li>قبل كل طلب Axios، يقرأ interceptor قيمة <code>accessToken</code> من التخزين.</li>
+</ul>
+<pre>const accessToken = await getAccessToken();
+if (accessToken) {
+  config.headers.Authorization = `Bearer ${accessToken}`;
+}</pre>
+<p>هذا يعني أن الطلبات لا تقرأ التوكن من React state مباشرة، بل من التخزين وقت إرسال الطلب.</p>
+
+<h3>استرجاع الجلسة بعد فتح التطبيق</h3>
+<p>عند تشغيل التطبيق، يقرأ <code>AuthContext</code> التوكن من التخزين. إذا وُجد <code>accessToken</code>، يرسل <code>GET /users/me</code>. عند النجاح يضع المستخدم في الحالة. وعند وصول <code>401</code> يمسح التوكنات ويعتبر الجلسة منتهية.</p>
+
+<h2>ثانياً: تدفق تحديث الملف الشخصي</h2>
+<pre>EditProfileScreen
+  → updateUserProfile(profileData)
+  → AuthContext
+  → updateMyProfile(profileData)
+  → PATCH /users/me
+  → Axios interceptor يضيف Bearer token
+  → backend authentication middleware يتحقق من التوكن
+  → تحديث سجل المستخدم في قاعدة البيانات
+  → إعادة المستخدم المحدّث
+  → AuthContext.setUser(...)</pre>
+
+<h3>العلاقة بين الملفات</h3>
+<ul>
+<li><b>src/screens/customer/EditProfileScreen.js:</b> يجمع الاسم والهاتف والبلد والمحافظة والمدينة والمنطقة.</li>
+<li><b>src/context/AuthContext.js:</b> يوفّر <code>updateUserProfile</code>، ويرسل البيانات إلى API ثم يدمج المستخدم المحدّث في الحالة.</li>
+<li><b>src/api/users.js:</b> يرسل <code>PATCH /users/me</code> عبر <code>axiosInstance</code>.</li>
+<li><b>Axios interceptor:</b> يضيف <code>Authorization: Bearer &lt;accessToken&gt;</code> تلقائياً.</li>
+<li><b>Backend:</b> يتحقق من التوكن، يستخرج هوية المستخدم، يحدّث سجله، ثم يعيد البيانات المحدّثة.</li>
+</ul>
+
+<h3>مزامنة AuthContext</h3>
+<pre>setUser((prevUser) =&gt; ({
+  ...prevUser,
+  ...normalizeApiUser(updatedUser),
+}));</pre>
+<p>بعد نجاح الخادم، تتحدث واجهة التطبيق فوراً من خلال Context API. أما الحفظ الدائم في قاعدة البيانات فيحدث فقط إذا نجح طلب PATCH ونفّذ الخادم عملية التحديث.</p>
+
+<h2>ثالثاً: فرق مهم في شاشات Onboarding</h2>
+<p>شاشات onboarding، ومنها <code>src/screens/auth/PhoneNumberScreen.js</code>، تستدعي <code>updateProfileLocal</code> بدلاً من <code>updateUserProfile</code>.</p>
+<pre>setUser((prevUser) =&gt; ({ ...prevUser, ...updatedData }));</pre>
+<p>هذه الدالة تغيّر الحالة داخل الذاكرة فقط ولا ترسل <code>PATCH /users/me</code>. لذلك فإن الهاتف والمدينة والعنوان:</p>
+<ul>
+<li>يظهرون في التطبيق مؤقتاً.</li>
+<li>لا يُحفظون في قاعدة البيانات.</li>
+<li>قد يختفون بعد إعادة تشغيل التطبيق أو استرجاع الجلسة.</li>
+</ul>
+<p>للحفظ الدائم، يجب أن تستدعي شاشة onboarding <code>updateUserProfile</code> بعد التأكد من وجود التوكن، أو أن تجمع بيانات onboarding وترسلها في طلب API واحد.</p>
+
+<h2>رابعاً: أسباب 401 أو غياب التوكن أثناء تحديث الملف</h2>
+<ol>
+<li><b>لم يُحفظ accessToken:</b> استجابة تسجيل الدخول لا تحتوي على الحقل المتوقع، أو لم تُستدعَ <code>saveTokens</code>.</li>
+<li><b>الطلب أُرسل قبل اكتمال الحفظ:</b> يجب انتظار <code>await saveTokens(...)</code> قبل إرسال طلبات محمية.</li>
+<li><b>التوكن منتهي أو غير صالح:</b> قد يكون access token منتهياً، أو إعداد JWT في الإنشاء مختلفاً عن إعداد التحقق.</li>
+<li><b>الهيدر غير صحيح:</b> الخادم يجب أن يستقبل <code>Authorization: Bearer TOKEN</code>، وقد تكون هناك طبقة وسيطة تحذف الهيدر.</li>
+<li><b>تم مسح التوكن:</b> عند حدوث 401 في استرجاع الجلسة، ينفذ <code>clearTokens</code>، وبعدها ستُرسل الطلبات بلا Authorization.</li>
+<li><b>عنوان الخادم غير مناسب للهاتف:</b> <code>localhost</code> على الهاتف يشير إلى الهاتف نفسه، وليس جهاز التطوير. استخدم عنوان IP المحلي لجهاز الخادم أو إعداداً مناسباً للبيئة.</li>
+<li><b>الحالة المحلية ليست دليلاً على المصادقة:</b> وجود <code>user</code> في Context لا يعني أن access token موجود أو صالح في SecureStore/AsyncStorage.</li>
+<li><b>اختلاف شكل الاستجابة:</b> إذا أعاد الخادم المستخدم أو التوكنات داخل أسماء أو أغلفة مختلفة، فلن يستخرجها <code>AuthContext</code> بشكل صحيح.</li>
+</ol>
+
+<div class="warning"><b>مشكلة إضافية في الكود الحالي:</b> شاشة دخول العميل تستدعي <code>refreshUserProfile()</code>، لكن الدالة غير موجودة ضمن القيمة المصدّرة من <code>AuthContext</code> في الملف الظاهر. قد يؤدي ذلك إلى ظهور فشل بعد تسجيل دخول ناجح، رغم أن التوكنات وحالة المستخدم تم حفظهما بالفعل.</div>
+<div class="warning"><b>مشكلة إضافية في شاشة companion:</b> شاشة <code>src/screens/companion/EditProfileScreen.js</code> تستدعي <code>updateProfile</code>، بينما <code>AuthContext</code> يصدّر <code>updateUserProfile</code>. يجب توحيد اسم الدالة حتى يعمل التحديث عبر API.</div>
+
+<h2>الخلاصة المعمارية</h2>
+<table>
+<tr><th>المسؤولية</th><th>الملف</th><th>الدور</th></tr>
+<tr><td>إرسال بيانات الدخول</td><td>src/api/auth.js</td><td>POST /auth/login</td></tr>
+<tr><td>حالة المستخدم</td><td>src/context/AuthContext.js</td><td>إدارة user والجلسة والتحديثات</td></tr>
+<tr><td>تخزين التوكن</td><td>src/liv/tokenStorage.js</td><td>SecureStore على native وAsyncStorage على web</td></tr>
+<tr><td>إضافة Bearer token</td><td>src/liv/axios.js</td><td>قراءة accessToken قبل كل request</td></tr>
+<tr><td>تحديث الملف</td><td>src/api/users.js</td><td>PATCH /users/me</td></tr>
+<tr><td>تعديل واجهة العميل</td><td>src/screens/customer/EditProfileScreen.js</td><td>استدعاء updateUserProfile</td></tr>
+<tr><td>تحديث onboarding المحلي</td><td>src/screens/auth/PhoneNumberScreen.js</td><td>تعديل Context فقط، دون قاعدة البيانات</td></tr>
+</table>
+</body>
+</html>

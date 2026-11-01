@@ -1,0 +1,344 @@
+import React, { useState, useEffect } from "react";
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  ActivityIndicator,
+  Alert,
+  Platform,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Ionicons from "@expo/vector-icons/Ionicons";
+
+import { acceptOffer, getOffersForRequest } from "../../../api/offers";
+import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtils";
+
+const getSafeId = (value) => {
+  if (!value) return null;
+  if (typeof value === "object") {
+    const id = value.id || value._id;
+    return id ? String(id) : null;
+  }
+  return String(value);
+};
+
+export default function OfferDetailsScreen({ navigation, route }) {
+  const routeParams = route?.params || {};
+  const routeOfferId = getSafeId(routeParams.offerId || routeParams.id || routeParams.offer?._id || routeParams.offer?.id);
+  const { offerId, requestId, notification, offer: initialOffer } = routeParams;
+
+  const [offer, setOffer] = useState(initialOffer || null);
+  const [loading, setLoading] = useState(!initialOffer);
+  const [actionLoading, setActionLoading] = useState(false);
+
+  useEffect(() => {
+    if (initialOffer) {
+      setOffer(initialOffer);
+      setLoading(false);
+      return;
+    }
+
+    const loadOfferData = async () => {
+      try {
+        setLoading(true);
+
+        if (requestId) {
+          const res = await getOffersForRequest(requestId);
+          const list =
+            res?.data?.offers ||
+            (Array.isArray(res?.data) ? res.data : []) ||
+            res?.offers ||
+            [];
+
+          const matched = offerId
+            ? list.find((o) => String(o._id || o.id) === String(offerId))
+            : list[0];
+
+          if (matched) {
+            setOffer(matched);
+            setLoading(false);
+            return;
+          }
+        }
+
+        if (notification) {
+          const msg = notification.message || "";
+          const priceMatch = msg.match(/\d+/);
+          const extractedPrice = priceMatch ? Number(priceMatch[0]) : 350;
+
+          setOffer({
+            _id: offerId || notification._id || "temp-offer-id",
+            price: extractedPrice,
+            duration: 120,
+            message: "عرض رسمي مقدم لمرافقتك وتنسيق إطلالتك في الموعد المحدد.",
+            stylist: {
+              name: "Murafiq",
+            },
+          });
+        }
+      } catch (err) {
+        console.log("Error loading offer:", err?.response?.data || err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadOfferData();
+  }, [offerId, requestId, notification, initialOffer]);
+
+  const handleAccept = async () => {
+    if (!offer) return;
+    const currentOfferId = getSafeId(offer._id || offer.id || offerId || routeOfferId);
+    if (!currentOfferId) {
+      Alert.alert("تعذر قبول العرض", "لا تتوفر بيانات كافية لتأكيد هذا العرض.");
+      return;
+    }
+
+    Alert.alert(
+      "تأكيد قبول العرض",
+      `هل ترغب في اعتماد هذا العرض بقيمة ${offer.price} ج.م وتأمين الطلب لبدء الموعد؟`,
+      [
+        { text: "تراجع", style: "cancel" },
+        {
+          text: "تأكيد وقبول",
+          onPress: async () => {
+            try {
+              setActionLoading(true);
+              const res = await acceptOffer(currentOfferId);
+              const bookingData = res?.data?.booking || res?.data?.data || res?.data;
+
+              Alert.alert(
+                "تم تأمين الطلب بنجاح! 🎉",
+                "تم اعتماد الموعد، جاري نقلك لصفحة تفاصيل الجلسة.",
+                [
+                  {
+                    text: "متابعة الموعد",
+                    onPress: () =>
+                      navigation.navigate("BookingDetails", {
+                        booking: bookingData,
+                        bookingId: bookingData?._id || bookingData?.id,
+                      }),
+                  },
+                ]
+              );
+            } catch (err) {
+              Alert.alert(
+                "تعذر قبول العرض",
+                err?.response?.data?.message || "حدث خطأ أثناء معالجة قبول العرض."
+              );
+            } finally {
+              setActionLoading(false);
+            }
+          },
+        },
+      ]
+    );
+  };
+
+  if (loading) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.centerLoading}>
+          <ActivityIndicator size="large" color="#7C313D" />
+          <Text style={styles.loadingText}>جاري فتح تفاصيل العرض...</Text>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  if (!offer) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <View style={styles.errorContainer}>
+          <Ionicons name="alert-circle-outline" size={54} color="#D1D5DB" />
+          <Text style={styles.errorTitle}>لم يتم العثور على هذا العرض</Text>
+          <Text style={styles.errorSub}>
+            ربما تم سحب هذا العرض أو انتهت صلاحيته مسبقاً.
+          </Text>
+          <TouchableOpacity
+            style={styles.backBtnAlt}
+            onPress={() => navigation.goBack()}
+          >
+            <Text style={styles.backBtnAltText}>العودة للخلف</Text>
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const stylist = offer.stylist || offer.stylistId || {};
+  const stylistName = stylist.name || stylist.user?.name || "مرافق معتمد";
+  const stylistImage = stylist.profileImage || stylist.user?.profileImage;
+  const rating = getRatingSummary(stylist);
+  const completedSessions = stylist.completedOrdersCount || stylist.sessionsCount || 0;
+  const durationText = offer.duration ? `${offer.duration} دقيقة` : "ساعتان";
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>تفاصيل العرض المقدم</Text>
+        <View style={{ width: 22 }} />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        <View style={styles.card}>
+          <View style={styles.stylistHeader}>
+            <View style={styles.stylistDetails}>
+              <Text style={styles.stylistName}>{stylistName}</Text>
+              <View style={styles.ratingRow}>
+                {completedSessions > 0 ? (
+                  <Text style={styles.sessionsText}>({completedSessions} جلسة سابقة)</Text>
+                ) : null}
+                <Text style={styles.ratingNum}>
+                  ⭐ {formatAverageRating(rating.averageRating)} ({rating.totalReviews})
+                </Text>
+              </View>
+            </View>
+
+            {stylistImage ? (
+              <Image source={{ uri: stylistImage }} style={styles.avatar} />
+            ) : (
+              <View style={styles.avatarFallback}>
+                <Text style={styles.avatarFallbackText}>
+                  {stylistName.charAt(0).toUpperCase()}
+                </Text>
+              </View>
+            )}
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>العرض المالي والمدة</Text>
+          <View style={styles.specsGrid}>
+            <View style={styles.specBox}>
+              <Text style={styles.specLabel}>المبلغ المطلوب</Text>
+              <Text style={styles.priceNum}>{offer.price} ج.م</Text>
+            </View>
+
+            <View style={styles.specBox}>
+              <Text style={styles.specLabel}>مدة الجلسة</Text>
+              <Text style={styles.specValue}>{durationText}</Text>
+            </View>
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.sectionTitle}>رسالة وخطة المرافق</Text>
+          <View style={styles.messageBox}>
+            <Text style={styles.messageText}>
+              {offer.message && offer.message.trim() !== ""
+                ? offer.message
+                : "أهلاً بك! يسعدني مرافقتك ومساعدتك في اختيار وتنسيق أفضل القطع المناسبة لك."}
+            </Text>
+          </View>
+        </View>
+      </ScrollView>
+
+      {/* شريط الإجراء السفلي */}
+      <View style={styles.bottomBar}>
+        <TouchableOpacity
+          style={styles.chatBtn}
+          onPress={() =>
+            navigation.navigate("Chat", {
+              recipient: stylist,
+              conversationId: offer.conversationId,
+            })
+          }
+        >
+          <Ionicons name="chatbubble-ellipses-outline" size={20} color="#7C313D" />
+        </TouchableOpacity>
+          
+        <TouchableOpacity
+          style={styles.acceptBtn}
+          activeOpacity={0.85}
+          disabled={actionLoading}
+          onPress={handleAccept}
+        >
+          {actionLoading ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <>
+              <Ionicons name="shield-checkmark" size={18} color="#fff" />
+              <Text style={styles.acceptBtnText}>تأمين الطلب</Text>
+            </>
+          )}
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#FBF9F7" },
+  header: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === "android" ? 34 : 14,
+    paddingBottom: 14,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#ECE5DE",
+  },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
+  backBtn: { padding: 4 },
+  scrollContent: { padding: 16, paddingBottom: 100 },
+  card: { backgroundColor: "#fff", borderRadius: 18, padding: 16, marginBottom: 12, borderWidth: 1.2, borderColor: "#ECE5DE" },
+  stylistHeader: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
+  avatar: { width: 60, height: 60, borderRadius: 30 },
+  avatarFallback: { width: 60, height: 60, borderRadius: 30, backgroundColor: "#FAF7F4", justifyContent: "center", alignItems: "center", borderWidth: 1.5, borderColor: "#ECE5DE" },
+  avatarFallbackText: { fontSize: 22, fontWeight: "800", color: "#7C313D" },
+  stylistDetails: { flex: 1, alignItems: "flex-end" },
+  stylistName: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
+  ratingRow: { flexDirection: "row-reverse", alignItems: "center", gap: 4, marginTop: 4 },
+  ratingNum: { fontSize: 13, fontWeight: "700", color: "#3F3F46" },
+  sessionsText: { fontSize: 11, color: "#8E7D87" },
+  sectionTitle: { fontSize: 14, fontWeight: "800", color: "#7C313D", textAlign: "right", marginBottom: 12 },
+  specsGrid: { flexDirection: "row-reverse", gap: 10 },
+  specBox: { flex: 1, backgroundColor: "#FAF7F4", borderRadius: 14, padding: 12, alignItems: "center", borderWidth: 1, borderColor: "#ECE5DE" },
+  specLabel: { fontSize: 11, color: "#8E7D87", marginBottom: 4, fontWeight: "600" },
+  priceNum: { fontSize: 17, fontWeight: "900", color: "#7C313D" },
+  specValue: { fontSize: 14, fontWeight: "800", color: "#1F1A1B" },
+  messageBox: { backgroundColor: "#FAF7F4", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "#ECE5DE" },
+  messageText: { fontSize: 13, color: "#4A3E45", lineHeight: 22, textAlign: "right" },
+  bottomBar: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: "#fff",
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === "ios" ? 28 : 16,
+    flexDirection: "row-reverse",
+    gap: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#ECE5DE",
+  },
+  acceptBtn: {
+    flex: 1,
+    backgroundColor: "#7C313D",
+    height: 48,
+    borderRadius: 14,
+    flexDirection: "row-reverse",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 8,
+  },
+  acceptBtnText: { color: "#fff", fontSize: 15, fontWeight: "800" },
+  chatBtn: { width: 48, height: 48, borderRadius: 14, backgroundColor: "#FAF7F4", justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: "#ECE5DE" },
+  centerLoading: { flex: 1, justifyContent: "center", alignItems: "center", gap: 8 },
+  loadingText: { fontSize: 13, color: "#71717A" },
+  errorContainer: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 30, gap: 8 },
+  errorTitle: { fontSize: 16, fontWeight: "800", color: "#1F1A1B" },
+  errorSub: { fontSize: 12, color: "#8E7D87", textAlign: "center" },
+  backBtnAlt: { backgroundColor: "#7C313D", paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12, marginTop: 10 },
+  backBtnAltText: { color: "#fff", fontWeight: "700" },
+});

@@ -7,7 +7,7 @@
       "category": "Stylist",
       "rating": 4.9,
       "price": 150,
-      "location": "Sohag",
+      "location": "Cairo",
       "reviews": 128
     },
     {
@@ -17,7 +17,7 @@
       "category": "Fashion Advisor",
       "rating": 4.8,
       "price": 120,
-      "location": "Sohag",
+      "location": "Cairo",
       "reviews": 96
     },
     {
@@ -27,7 +27,7 @@
       "category": "Personal Shopper",
       "rating": 4.9,
       "price": 180,
-      "location": "Sohag",
+      "location": "sohag",
       "reviews": 76
     },
     {
@@ -37,7 +37,7 @@
       "category": "Stylist",
       "rating": 4.8,
       "price": 160,
-      "location": "Sohag",
+      "location": "ديرمواس",
       "reviews": 142
     },
     {
@@ -47,7 +47,7 @@
       "category": "Fashion Advisor",
       "rating": 4.7,
       "price": 140,
-      "location": "Sohag",
+      "location": "Egypt",
       "reviews": 89
     }
   ]

@@ -1,0 +1,684 @@
+import React, { useState } from "react";
+import {
+  View,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  ScrollView,
+  StyleSheet,
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Linking,
+  KeyboardAvoidingView,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import Ionicons from "@expo/vector-icons/Ionicons";
+
+import { createServiceRequest } from "../../../api/requests";
+import LuxuryDatePickerModal from "../../../components/shared/LuxuryDatePickerModal";
+import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
+
+
+const C = {
+  primary: "#6B1D2F",
+  primaryDark: "#4E1222",
+  bg: "#F5EEE6",
+  beige: "#F1E5D5",
+  beigeDeep: "#EBDAC3",
+  mauve: "#EFE6EE",
+  card: "#FFFFFF",
+  field: "#FBF8F4",
+  text: "#2D2427",
+  muted: "#7A6E75",
+  border: "#EADFD3",
+};
+
+const toEnglishDigits = (value) =>
+  String(value).replace(/[٠-٩۰-۹]/g, (d) => {
+    const code = d.charCodeAt(0);
+    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
+  });
+
+const normalizeTimeDigits = (value) => toEnglishDigits(value).replace(/[^0-9]/g, "").slice(0, 2);
+
+const showMessage = (title, message) => {
+  if (Platform.OS === "web") window.alert(`${title}\n${message}`);
+  else Alert.alert(title, message);
+};
+
+function FormCard({ icon, title, tone = "white", children, style }) {
+  const tones = {
+    white: { bg: C.card, bubble: C.beige, icon: C.primary, title: C.text },
+    beige: { bg: C.beige, bubble: "#FFFFFF", icon: C.primary, title: C.text },
+    mauve: { bg: C.mauve, bubble: "#FFFFFF", icon: C.primary, title: C.text },
+    dark: { bg: C.primaryDark, bubble: "rgba(255,255,255,0.14)", icon: "#F3E7D8", title: "#FFFFFF" },
+  }[tone];
+
+  return (
+    <View style={[styles.card, { backgroundColor: tones.bg }, tone === "dark" && styles.cardDark, style]}>
+      <View style={styles.cardHeader}>
+        <Text style={[styles.cardTitle, { color: tones.title }]}>{title}</Text>
+        <View style={[styles.iconBubble, { backgroundColor: tones.bubble }]}>
+          <Ionicons name={icon} size={19} color={tones.icon} />
+        </View>
+      </View>
+      {children}
+    </View>
+  );
+}
+
+export default function PostRequestScreen({ navigation, route }) {
+  const targetStylistId = route?.params?.stylistId || route?.params?.targetStylistId;
+  const targetStylistName = route?.params?.stylistName;
+  const isDirectRequest = Boolean(targetStylistId);
+
+  const [title, setTitle] = useState(
+    isDirectRequest ? `طلب مرافقة خاص مع ${targetStylistName || "المنسق"}` : ""
+  );
+  const [description, setDescription] = useState("");
+  const [budget, setBudget] = useState("");
+
+  // مكان اللقاء من الخريطة: { lat, lng, name, address }
+  const [place, setPlace] = useState(null);
+  const [manualLocation, setManualLocation] = useState("");
+  const [showMap, setShowMap] = useState(false);
+
+  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [showDatePicker, setShowDatePicker] = useState(false);
+  const [hour, setHour] = useState("4");
+  const [minute, setMinute] = useState("00");
+  const [period, setPeriod] = useState("PM");
+
+  const [preferredGender, setPreferredGender] = useState("any");
+  const [loading, setLoading] = useState(false);
+
+  const resetForm = () => {
+    setTitle("");
+    setDescription("");
+    setBudget("");
+    setPlace(null);
+    setManualLocation("");
+    setSelectedDate(new Date());
+    setHour("4");
+    setMinute("00");
+    setPeriod("PM");
+    setPreferredGender("any");
+  };
+
+  const navigateBackHome = () => {
+    resetForm();
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.navigate("Home");
+  };
+
+  /* ------------------------------ مكان اللقاء ------------------------------ */
+  const placeLabel = place
+    ? place.name && place.address && !place.address.includes(place.name)
+      ? `${place.name} - ${place.address}`
+      : place.name || place.address || "موقع محدد على الخريطة"
+    : "";
+
+  const handlePlaceConfirmed = (picked) => {
+    setPlace(picked);
+    setManualLocation("");
+    setShowMap(false);
+  };
+
+  const openInMaps = () => {
+    if (!place) return;
+    const url = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
+    Linking.openURL(url).catch(() => showMessage("تنبيه", "تعذر فتح الخرائط."));
+  };
+
+  /* --------------------------------- الإرسال --------------------------------- */
+  const handlePost = async () => {
+    if (!title.trim()) {
+      Alert.alert("تنبيه", "يرجى كتابة عنوان مختصر لطلبك");
+      return;
+    }
+
+    const hourValue = Number(hour);
+    const minuteValue = Number(minute);
+    if (!hour || !minute || hourValue < 1 || hourValue > 12 || minuteValue < 0 || minuteValue > 59) {
+      Alert.alert("تنبيه", "يرجى إدخال ساعة من 1 إلى 12 ودقائق من 00 إلى 59");
+      return;
+    }
+
+    const hour24 = (hourValue % 12) + (period === "PM" ? 12 : 0);
+    const chosenTime = `${String(hour24).padStart(2, "0")}:${String(minuteValue).padStart(2, "0")}`;
+
+    const payload = {
+      visibility: isDirectRequest ? "direct" : "broadcast",
+      title: title.trim(),
+      preferredStylistGender: preferredGender,
+      date: selectedDate.toISOString(),
+      time: chosenTime,
+    };
+
+    if (isDirectRequest) payload.targetStylistId = targetStylistId;
+    if (description.trim()) payload.description = description.trim();
+
+    // مكان اللقاء: الاسم المقروء + نقطة GPS للمكان بالضبط
+    if (place) {
+      payload.meetingLocation = {
+        address: placeLabel.slice(0, 200),
+        location: { type: "Point", coordinates: [place.lng, place.lat] },
+      };
+    } else if (manualLocation.trim()) {
+      payload.meetingLocation = { address: manualLocation.trim() };
+    }
+
+    if (budget.trim()) {
+      const numBudget = Number(budget);
+      if (isNaN(numBudget) || numBudget < 100) {
+        Alert.alert("تنبيه", "أقل ميزانية مقبولة للطلب هي 100 جنيه مصري");
+        return;
+      }
+      payload.budgetRange = { min: numBudget, max: numBudget };
+    }
+
+    try {
+      setLoading(true);
+
+      try {
+        await createServiceRequest(payload);
+      } catch (firstError) {
+        // لو رفض السيرفر حقل الإحداثيات، نعيد المحاولة مرة واحدة بالعنوان فقط
+        const hasCoords = Boolean(payload.meetingLocation?.location);
+        if (firstError?.response?.status === 400 && hasCoords) {
+          if (__DEV__) console.log("Retrying without coordinates:", firstError?.response?.data?.message);
+          await createServiceRequest({
+            ...payload,
+            meetingLocation: { address: payload.meetingLocation.address },
+          });
+        } else {
+          throw firstError;
+        }
+      }
+
+      const successTitle = "تم إرسال الطلب بنجاح ";
+      const successMessage = isDirectRequest
+        ? `تم إرسال طلبك مباشرة إلى ${targetStylistName || "المنسق"}، وبانتظار تقديمه للعرض.`
+        : "تم نشر طلبك لجميع خبراء المظهر المتاحين في منطقتك.";
+
+      if (Platform.OS === "web") {
+        window.alert(`${successTitle}\n${successMessage}`);
+        navigateBackHome();
+      } else {
+        Alert.alert(successTitle, successMessage, [{ text: "العودة للرئيسية", onPress: navigateBackHome }]);
+      }
+    } catch (error) {
+      console.log("Error posting request:", error?.response?.data || error.message);
+      const serverMessage = error?.response?.data?.message || "";
+
+      if (serverMessage.includes("capacity reached")) {
+        Alert.alert(
+          "وصلتِ للحد الأقصى",
+          "لديكِ طلبات مفتوحة بالفعل وصلت للحد المسموح به في باقتك الحالية.\n\nيرجى إنهاء أحد طلباتك السابقة أولاً.",
+          [
+            { text: "عرض طلباتي", onPress: () => navigation.navigate("ClientRequests") },
+            { text: "إلغاء", style: "cancel" },
+          ]
+        );
+        return;
+      }
+
+      Alert.alert("خطأ في النشر", serverMessage || "تعذر نشر الطلب، يرجى المحاولة لاحقاً.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formattedDate = selectedDate.toLocaleDateString("ar-EG", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        >
+          {/* الهيدر */}
+          <View style={styles.headerRow}>
+            <TouchableOpacity
+              style={styles.backBtn}
+              onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
+              activeOpacity={0.8}
+            >
+              <Ionicons name="chevron-forward" size={22} color={C.text} />
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.pageTitle}>
+            {isDirectRequest ? "طلب مرافقة خاص" : "نشر طلب مرافقة جديد"}
+          </Text>
+          <Text style={styles.pageSubtitle}>
+            {isDirectRequest
+              ? `طلب مخصص سيصل مباشرة إلى ${targetStylistName || "المنسق"}`
+              : "انشر طلبك  من هنا "}
+          </Text>
+
+          {/* العنوان */}
+          <FormCard icon="create-outline" title="عنوان الطلب *">
+            <TextInput
+              placeholder="مثال: مرافقة لاختيار فستان حفل تخرج"
+              placeholderTextColor={C.muted}
+              value={title}
+              onChangeText={setTitle}
+              style={styles.input}
+              returnKeyType="next"
+            />
+          </FormCard>
+
+          {/* التفاصيل */}
+          <FormCard icon="document-text-outline" title="تفاصيل إضافية عن المناسبة">
+            <TextInput
+              multiline
+              textAlignVertical="top"
+              placeholder="اكتب أي تفاصيل تساعد المنسق (المناسبة، الألوان، الستايل المطلوب)..."
+              placeholderTextColor={C.muted}
+              value={description}
+              onChangeText={setDescription}
+              style={[styles.input, styles.textArea]}
+            />
+          </FormCard>
+
+          {/* مكان اللقاء */}
+          <FormCard icon="location-outline" title="مكان اللقاء" tone="mauve">
+            {place ? (
+              <View style={styles.placeCard}>
+                <View style={styles.placeIcon}>
+                  <Ionicons name="location" size={20} color={C.primary} />
+                </View>
+                <View style={styles.placeTextWrap}>
+                  <Text style={styles.placeName} numberOfLines={2}>
+                    {place.name || place.address || "موقع محدد على الخريطة"}
+                  </Text>
+                  {place.name && place.address ? (
+                    <Text style={styles.placeAddress} numberOfLines={2}>{place.address}</Text>
+                  ) : null}
+                  <View style={styles.placeActions}>
+                    <TouchableOpacity onPress={() => setShowMap(true)} activeOpacity={0.7}>
+                      <Text style={styles.placeActionText}>تغيير</Text>
+                    </TouchableOpacity>
+                    <Text style={styles.placeDot}>•</Text>
+                    <TouchableOpacity onPress={openInMaps} activeOpacity={0.7}>
+                      <Text style={styles.placeActionText}>عرض على الخرائط</Text>
+                    </TouchableOpacity>
+                    <Text style={styles.placeDot}>•</Text>
+                    <TouchableOpacity onPress={() => setPlace(null)} activeOpacity={0.7}>
+                      <Text style={[styles.placeActionText, { color: "#B91C1C" }]}>إزالة</Text>
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <>
+                <TouchableOpacity style={styles.mapBtn} onPress={() => setShowMap(true)} activeOpacity={0.88}>
+                  <Ionicons name="map-outline" size={20} color="#FFFFFF" />
+                  <Text style={styles.mapBtnText}>اختار مكان اللقاء من الخريطة</Text>
+                </TouchableOpacity>
+                <Text style={styles.orText}>أو اكتب العنوان  </Text>
+                <TextInput
+                  placeholder="مثال: مول العرب ، جنينة مول ، شارع التسعين"
+                  placeholderTextColor={C.muted}
+                  value={manualLocation}
+                  onChangeText={setManualLocation}
+                  style={[styles.input, styles.inputOnTint]}
+                />
+              </>
+            )}
+          </FormCard>
+
+          {/* اليوم */}
+          <FormCard icon="calendar-outline" title="يوم الجلسة" tone="beige">
+            <TouchableOpacity style={styles.dateSelector} onPress={() => setShowDatePicker(true)} activeOpacity={0.85}>
+              <Ionicons name="chevron-back" size={18} color={C.muted} />
+              <View style={styles.dateTextGroup}>
+                <Text style={styles.dateValue}>{formattedDate}</Text>
+                <Text style={styles.dateHint}>اختار اليوم </Text>
+              </View>
+            </TouchableOpacity>
+            <LuxuryDatePickerModal
+              visible={showDatePicker}
+              onClose={() => setShowDatePicker(false)}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+            />
+          </FormCard>
+
+          {/* الوقت (كارت داكن) */}
+          <FormCard icon="time-outline" title="وقت بدء الجلسة" tone="dark">
+            <View style={styles.timeRow}>
+              <View style={styles.timeField}>
+                <Text style={styles.timeLabel}>الساعة</Text>
+                <TextInput
+                  value={hour}
+                  onChangeText={(v) => setHour(normalizeTimeDigits(v))}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  placeholder="4"
+                  placeholderTextColor="rgba(255,255,255,0.4)"
+                  style={styles.timeInput}
+                  textAlign="center"
+                />
+              </View>
+
+              <Text style={styles.timeSeparator}>:</Text>
+
+              <View style={styles.timeField}>
+                <Text style={styles.timeLabel}>الدقائق</Text>
+                <TextInput
+                  value={minute}
+                  onChangeText={(v) => setMinute(normalizeTimeDigits(v))}
+                  onBlur={() => {
+                    if (!minute) setMinute("00");
+                    else if (minute.length === 1) setMinute(`0${minute}`);
+                  }}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  placeholder="00"
+                  placeholderTextColor="rgba(255,255,255,0.4)"
+                  style={styles.timeInput}
+                  textAlign="center"
+                />
+              </View>
+
+              <View style={styles.periodGroup}>
+                {[
+                  { value: "AM", label: "صباحاً" },
+                  { value: "PM", label: "مساءً" },
+                ].map((o) => {
+                  const active = period === o.value;
+                  return (
+                    <TouchableOpacity
+                      key={o.value}
+                      style={[styles.periodBtn, active && styles.periodBtnActive]}
+                      onPress={() => setPeriod(o.value)}
+                      activeOpacity={0.85}
+                    >
+                      <Text style={[styles.periodText, active && styles.periodTextActive]}>{o.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+          </FormCard>
+
+          {/* الميزانية */}
+          <FormCard icon="pricetag-outline" title="الميزانية المقترحة" tone="beige">
+            <View style={styles.budgetWrap}>
+              <Text style={styles.budgetSuffix}>ج.م</Text>
+              <TextInput
+                placeholder="الحد الأدنى 100"
+                placeholderTextColor={C.muted}
+                keyboardType="numeric"
+                value={budget}
+                onChangeText={(v) => setBudget(toEnglishDigits(v).replace(/[^0-9]/g, ""))}
+                style={styles.budgetInput}
+              />
+            </View>
+          </FormCard>
+
+          {/* تفضيل الجنس */}
+          {!isDirectRequest && (
+            <FormCard icon="people-outline" title="تفضيل جنس خبير المظهر">
+              <View style={styles.chipsRow}>
+                {[
+                  { id: "any", label: "الكل متاح" },
+                  { id: "female", label: "امرأة  " },
+                  { id: "male", label: "رجل  " },
+                ].map((item) => {
+                  const active = preferredGender === item.id;
+                  return (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={[styles.chipBtn, active && styles.chipBtnActive]}
+                      onPress={() => setPreferredGender(item.id)}
+                      activeOpacity={0.85}
+                    >
+                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{item.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </FormCard>
+          )}
+
+          <TouchableOpacity
+            style={[styles.button, loading && styles.buttonDisabled]}
+            onPress={handlePost}
+            disabled={loading}
+            activeOpacity={0.88}
+          >
+            {loading ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.buttonText}>
+                {isDirectRequest ? "إرسال الطلب للمنسق الآن" : "نشر الطلب الآن"}
+              </Text>
+            )}
+          </TouchableOpacity>
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      <MeetingPlacePicker
+        visible={showMap}
+        onClose={() => setShowMap(false)}
+        onConfirm={handlePlaceConfirmed}
+        initial={place}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  container: { flex: 1, backgroundColor: C.bg },
+  content: { paddingHorizontal: 18, paddingTop: Platform.OS === "android" ? 30 : 8, paddingBottom: 44 },
+
+  headerRow: { flexDirection: "row-reverse", marginBottom: 14 },
+  backBtn: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    alignItems: "center",
+    elevation: 3,
+    shadowColor: "#30242B",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+  },
+  pageTitle: { fontSize: 25, fontWeight: "900", color: C.text, textAlign: "right" },
+  pageSubtitle: {
+    fontSize: 13,
+    color: C.muted,
+    textAlign: "right",
+    marginTop: 6,
+    marginBottom: 18,
+    lineHeight: 20,
+    fontWeight: "600",
+  },
+
+  card: {
+    borderRadius: 26,
+    padding: 16,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: C.border,
+    elevation: 3,
+    shadowColor: "#30242B",
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+  },
+  cardDark: { borderColor: C.primaryDark },
+  cardHeader: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 10,
+    marginBottom: 14,
+  },
+  iconBubble: {
+    width: 38,
+    height: 38,
+    borderRadius: 14,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  cardTitle: { flex: 1, fontSize: 14.5, fontWeight: "800", textAlign: "right" },
+
+  input: {
+    backgroundColor: C.field,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    fontSize: 14,
+    textAlign: "right",
+    color: C.text,
+  },
+  inputOnTint: { backgroundColor: "#FFFFFF" },
+  textArea: { minHeight: 92 },
+
+  mapBtn: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 9,
+    height: 54,
+    borderRadius: 18,
+    backgroundColor: C.primary,
+  },
+  mapBtnText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  orText: {
+    textAlign: "center",
+    fontSize: 11.5,
+    color: C.muted,
+    fontWeight: "700",
+    marginVertical: 11,
+  },
+  placeCard: {
+    flexDirection: "row-reverse",
+    gap: 12,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    padding: 14,
+  },
+  placeIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: 15,
+    backgroundColor: C.beige,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  placeTextWrap: { flex: 1, alignItems: "flex-end" },
+  placeName: { fontSize: 14.5, fontWeight: "800", color: C.text, textAlign: "right" },
+  placeAddress: { fontSize: 12, color: C.muted, marginTop: 3, textAlign: "right", lineHeight: 18 },
+  placeActions: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginTop: 10 },
+  placeActionText: { fontSize: 12, fontWeight: "800", color: C.primary },
+  placeDot: { color: "#CDBFB0", fontSize: 10 },
+
+  dateSelector: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  dateTextGroup: { flex: 1, alignItems: "flex-end" },
+  dateValue: { fontSize: 14.5, fontWeight: "800", color: C.text, textAlign: "right" },
+  dateHint: { fontSize: 11.5, color: C.muted, marginTop: 3, textAlign: "right" },
+
+  timeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  timeField: {
+    flex: 1,
+    height: 72,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderRadius: 18,
+  },
+  timeLabel: { color: "rgba(255,255,255,0.65)", fontSize: 10.5, fontWeight: "700" },
+  timeInput: {
+    width: "100%",
+    paddingVertical: 2,
+    color: "#FFFFFF",
+    fontSize: 24,
+    fontWeight: "800",
+    writingDirection: "ltr",
+  },
+  timeSeparator: { color: "#F3E7D8", fontSize: 24, fontWeight: "800" },
+  periodGroup: {
+    flex: 1.15,
+    height: 72,
+    padding: 4,
+    gap: 4,
+    backgroundColor: "rgba(255,255,255,0.12)",
+    borderRadius: 18,
+  },
+  periodBtn: { flex: 1, borderRadius: 14, justifyContent: "center", alignItems: "center" },
+  periodBtnActive: { backgroundColor: "#F3E7D8" },
+  periodText: { color: "rgba(255,255,255,0.85)", fontSize: 12.5, fontWeight: "800" },
+  periodTextActive: { color: C.primaryDark },
+
+  budgetWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    paddingHorizontal: 16,
+  },
+  budgetInput: {
+    flex: 1,
+    paddingVertical: 14,
+    fontSize: 20,
+    fontWeight: "800",
+    color: C.text,
+    textAlign: "right",
+  },
+  budgetSuffix: { fontSize: 14, fontWeight: "800", color: C.primary, marginRight: 10 },
+
+  chipsRow: { flexDirection: "row-reverse", gap: 8 },
+  chipBtn: {
+    flex: 1,
+    paddingVertical: 13,
+    backgroundColor: C.field,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: "center",
+  },
+  chipBtnActive: { backgroundColor: C.primary, borderColor: C.primary },
+  chipText: { fontSize: 12.5, fontWeight: "700", color: C.muted },
+  chipTextActive: { color: "#FFFFFF" },
+
+  button: {
+    height: 58,
+    backgroundColor: C.primary,
+    borderRadius: 22,
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 8,
+    elevation: 5,
+    shadowColor: C.primary,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+  },
+  buttonDisabled: { opacity: 0.7 },
+  buttonText: { color: "#FFFFFF", fontSize: 15.5, fontWeight: "800" },
+});

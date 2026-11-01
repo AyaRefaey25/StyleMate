@@ -1,0 +1,102 @@
+import React from "react";
+import {
+  SafeAreaView,
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  Linking,
+  Platform,
+} from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+
+export default function AboutMurafiqScreen({ navigation }) {
+  const handleRateApp = () => {
+    // رابط متجر جوجل بلاي أو أبل ستور الرسمي
+    const storeUrl =
+      Platform.OS === "android"
+        ? "market://details?id=com.murafiq.app"
+        : "https://apps.apple.com/app/id6400000000";
+    Linking.openURL(storeUrl).catch(() => {
+      Linking.openURL("https://play.google.com/store/apps/details?id=com.murafiq.app");
+    });
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Ionicons name="arrow-forward" size={22} color="#2A1820" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>عن مرافق</Text>
+        <View style={{ width: 22 }} />
+      </View>
+
+      <View style={styles.content}>
+        <View style={styles.logoBadge}>
+          <Ionicons name="sparkles" size={36} color="#A82D60" />
+        </View>
+
+        <Text style={styles.appName}>مُرافق | Murafiq</Text>
+        <Text style={styles.appVersion}>الإصدار 1.0.0 (النسخة الرسمية الأولى)</Text>
+
+        <Text style={styles.description}>
+          منصة "مُرافق" هي الوجهة الرائدة الأولى لربط العملاء بنخبة من خبراء ومرافقي تنسيق المظهر والتسوق الشخصي، مع ضمان تجربة تسوق موثوقة ونظام دفع آمن بالوساطة.
+        </Text>
+
+        <TouchableOpacity style={styles.rateBtn} onPress={handleRateApp}>
+          <Ionicons name="star" size={18} color="#fff" />
+          <Text style={styles.rateBtnText}>تقييم التطبيق على المتجر ⭐</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  header: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === "android" ? 34 : 14,
+    paddingBottom: 14,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#EFE8ED",
+  },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
+  backBtn: { padding: 4 },
+  content: { padding: 24, alignItems: "center" },
+  logoBadge: {
+    width: 72,
+    height: 72,
+    borderRadius: 24,
+    backgroundColor: "#FDF2F8",
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  appName: { fontSize: 20, fontWeight: "900", color: "#2A1820", marginBottom: 4 },
+  appVersion: { fontSize: 12, color: "#A1A1AA", fontWeight: "600", marginBottom: 20 },
+  description: {
+    fontSize: 13,
+    color: "#6B5964",
+    textAlign: "center",
+    lineHeight: 22,
+    marginBottom: 30,
+    paddingHorizontal: 10,
+  },
+  rateBtn: {
+    flexDirection: "row-reverse",
+    backgroundColor: "#A82D60",
+    paddingHorizontal: 24,
+    paddingVertical: 14,
+    borderRadius: 16,
+    alignItems: "center",
+    gap: 8,
+  },
+  rateBtnText: { color: "#fff", fontSize: 14, fontWeight: "800" },
+});

@@ -1,20 +1,68 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
-import { colors } from '../styles/theme';
+import React from "react";
+import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { formatAverageRating, getRatingSummary } from "../utils/reviewUtils";
+
+const LUXURY_PALETTE = {
+  primary: "#7C313D",
+  primarySoft: "#FAF3F5",
+  gold: "#9E7844",
+  goldSoft: "#FAF6F0",
+  textMain: "#1F1A1B",
+  textMuted: "#6B6264",
+  border: "#ECE5DE",
+  star: "#D4A359",
+};
 
 export default function HelperCard({ helper, onPress }) {
+  const rating = getRatingSummary(helper);
+  const specialtyLabel =
+    helper.specialty === "personal_shopper" ? "مرافق تسوق شخصي" : "مستشار وخبير مظهر";
+
   return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.8}>
-      <Image source={{ uri: helper.image }} style={styles.image} />
-      <View style={styles.info}> 
+    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.88}>
+      <View style={styles.avatarContainer}>
+        <Image
+          source={{
+            uri:
+              helper.profileImage ||
+              "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300",
+          }}
+          style={styles.avatar}
+        />
+      </View>
+
+      <View style={styles.content}>
         <View style={styles.topRow}>
-          <Text style={styles.name}>{helper.name}</Text>
-          <Text style={styles.rating}>⭐ {helper.rating}</Text>
+          <Text style={styles.name} numberOfLines={1}>
+            {helper.name || "خبير مظهر"}
+          </Text>
+          <View style={styles.ratingBadge}>
+            <Ionicons name="star" size={12} color={LUXURY_PALETTE.star} />
+            <Text style={styles.ratingText}>
+              {formatAverageRating(rating.averageRating)} ({rating.totalReviews})
+            </Text>
+          </View>
         </View>
-        <Text style={styles.category}>{helper.category}</Text>
-        <View style={styles.bottomRow}>
-          <Text style={styles.price}>{helper.price} جنيه / ساعة</Text>
-          <Text style={styles.location}>Sohag Mall</Text>
+
+        <Text style={styles.specialty}>{specialtyLabel}</Text>
+
+        {helper.bio ? (
+          <Text style={styles.bio} numberOfLines={2}>
+            {helper.bio}
+          </Text>
+        ) : null}
+
+        <View style={styles.footerRow}>
+          <View style={styles.priceRow}>
+            <Text style={styles.priceNum}>{helper.hourlyPrice || 150}</Text>
+            <Text style={styles.currencyText}>ج.م / ساعة</Text>
+          </View>
+
+          <View style={styles.detailsBtn}>
+            <Text style={styles.detailsBtnText}>عرض الملف</Text>
+            <Ionicons name="arrow-back" size={13} color={LUXURY_PALETTE.primary} />
+          </View>
         </View>
       </View>
     </TouchableOpacity>
@@ -23,57 +71,114 @@ export default function HelperCard({ helper, onPress }) {
 
 const styles = StyleSheet.create({
   card: {
-    flexDirection: 'row',
-    backgroundColor: colors.white,
-    borderRadius: 18,
-    overflow: 'hidden',
-    marginBottom: 16,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  image: {
-    width: 80,
-    height: 80,
-  },
-  info: {
-    flex: 1,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 22,
     padding: 14,
-    justifyContent: 'space-between',
+    marginBottom: 14,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    borderWidth: 1.2,
+    borderColor: LUXURY_PALETTE.border,
+    shadowColor: "#000",
+    shadowOpacity: 0.03,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 2,
+  },
+  avatarContainer: {
+    marginLeft: 14,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: LUXURY_PALETTE.border,
+    overflow: "hidden",
+  },
+  avatar: {
+    width: 78,
+    height: 78,
+    borderRadius: 19,
+    backgroundColor: LUXURY_PALETTE.primarySoft,
+  },
+  content: {
+    flex: 1,
   },
   topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    alignItems: "center",
   },
   name: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.text,
+    fontSize: 15.5,
+    fontWeight: "800",
+    color: LUXURY_PALETTE.textMain,
     flex: 1,
-    marginRight: 8,
+    textAlign: "right",
   },
-  rating: {
-    fontSize: 14,
-    color: colors.textSecondary,
+  ratingBadge: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: LUXURY_PALETTE.goldSoft,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: "#EFE8DE",
   },
-  category: {
-    color: colors.textSecondary,
-    marginTop: 4,
+  ratingText: {
+    fontSize: 11.5,
+    fontWeight: "800",
+    color: LUXURY_PALETTE.gold,
   },
-  bottomRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  price: {
-    fontWeight: '700',
-    color: colors.primary,
-  },
-  location: {
-    color: colors.textLight,
+  specialty: {
     fontSize: 12,
+    color: LUXURY_PALETTE.gold,
+    fontWeight: "700",
+    marginTop: 2,
+    textAlign: "right",
+  },
+  bio: {
+    fontSize: 12,
+    color: LUXURY_PALETTE.textMuted,
+    lineHeight: 18,
+    marginTop: 4,
+    textAlign: "right",
+  },
+  footerRow: {
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: "#FAF7F4",
+  },
+  priceRow: {
+    flexDirection: "row-reverse",
+    alignItems: "baseline",
+    gap: 3,
+  },
+  priceNum: {
+    fontSize: 16,
+    fontWeight: "900",
+    color: LUXURY_PALETTE.primary,
+  },
+  currencyText: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: LUXURY_PALETTE.textMuted,
+  },
+  detailsBtn: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: LUXURY_PALETTE.primarySoft,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 10,
+  },
+  detailsBtnText: {
+    fontSize: 11.5,
+    color: LUXURY_PALETTE.primary,
+    fontWeight: "800",
   },
 });

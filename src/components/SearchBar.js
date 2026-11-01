@@ -34,13 +34,13 @@ export default function SearchBar({
         />
       </View>
 
-      <TouchableOpacity
+      {/* <TouchableOpacity
         style={styles.aiButton}
         onPress={onAIStylistPress}
         activeOpacity={0.8}
       >
         <Text style={styles.aiButtonText}>AI Stylist </Text>
-      </TouchableOpacity>
+      </TouchableOpacity> */}
     </View>
   );
 }
@@ -79,11 +79,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: colors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.25,
-    shadowRadius: 8,
-    elevation: 4,
+    boxShadow: '0px 4px 8px rgba(27, 25, 25, 0.25)',
   },
   aiButtonText: {
     color: colors.white,

@@ -1,0 +1,564 @@
+import React, { useState, useEffect } from "react";
+import {
+ 
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  TextInput,
+  ActivityIndicator,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import axiosInstance from "../../liv/axios";
+
+export default function PayoutSettingsScreen({ navigation }) {
+  // طريقة الاستلام: instapay | wallet | bank
+  const [method, setMethod] = useState("instapay");
+
+  // حقول الإدخال
+  const [beneficiaryName, setBeneficiaryName] = useState("");
+  const [instapayAddress, setInstapayAddress] = useState("");
+  const [walletPhone, setWalletPhone] = useState("");
+  const [walletProvider, setWalletProvider] = useState("فودافون كاش");
+  const [bankName, setBankName] = useState("");
+  const [iban, setIban] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [focusedField, setFocusedField] = useState(null);
+
+  const showAlert = (title, msg, onOk) => {
+    if (Platform.OS === "web") {
+      window.alert(`${title}\n${msg}`);
+      if (onOk) onOk();
+    } else {
+      Alert.alert(title, msg, [{ text: "حسناً", onPress: onOk }]);
+    }
+  };
+
+  // جلب البيانات المحفوظة مسبقاً
+  useEffect(() => {
+    const fetchExistingData = async () => {
+      try {
+        const res = await axiosInstance.get("/stylists/profile/me");
+        const profile = res?.data?.data || res?.data || {};
+        const payout = profile?.payoutAccount || {};
+
+        if (payout.method) setMethod(payout.method);
+        if (payout.beneficiaryName) setBeneficiaryName(payout.beneficiaryName);
+        if (payout.instapayAddress) setInstapayAddress(payout.instapayAddress);
+        if (payout.walletPhone) setWalletPhone(payout.walletPhone);
+        if (payout.walletProvider) setWalletProvider(payout.walletProvider);
+        if (payout.bankName) setBankName(payout.bankName);
+        if (payout.iban) setIban(payout.iban);
+      } catch (err) {
+        console.log("Error loading payout settings:", err?.response?.data || err.message);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchExistingData();
+  }, []);
+
+  // حفظ وتحديث البيانات
+  const handleSave = async () => {
+    if (method === "instapay" && !instapayAddress.trim()) {
+      showAlert("تنبيه", "يرجى إدخال عنوان الدفع اللحظي (IPA) أو رقم هاتف إنستاباي.");
+      return;
+    }
+    if (method === "wallet" && !walletPhone.trim()) {
+      showAlert("تنبيه", "يرجى إدخال رقم المحفظة الإلكترونية.");
+      return;
+    }
+    if (method === "bank") {
+      if (!bankName.trim() || !beneficiaryName.trim() || !iban.trim()) {
+        showAlert("تنبيه", "يرجى إكمال جميع بيانات الحساب البنكي والآيبان (IBAN).");
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      await axiosInstance.put("/stylists/profile", {
+        payoutAccount: {
+          method,
+          beneficiaryName: beneficiaryName.trim(),
+          instapayAddress: method === "instapay" ? instapayAddress.trim() : undefined,
+          walletPhone: method === "wallet" ? walletPhone.trim() : undefined,
+          walletProvider: method === "wallet" ? walletProvider : undefined,
+          bankName: method === "bank" ? bankName.trim() : undefined,
+          iban: method === "bank" ? iban.trim().toUpperCase() : undefined,
+        },
+      });
+
+      showAlert(
+        "تم الحفظ بنجاح ✔",
+        "تم تحديث بيانات استلام الأرباح بنجاح، وسيتم إيداع مستحقاتك عليها دورياً.",
+        () => navigation?.goBack()
+      );
+    } catch (err) {
+      const msg = err?.response?.data?.message || "تعذر حفظ البيانات حالياً، يرجى المحاولة لاحقاً.";
+      showAlert("خطأ", msg);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const getInputStyle = (fieldName) => [
+    styles.input,
+    focusedField === fieldName && styles.inputFocused,
+  ];
+
+  if (loading) {
+    return (
+      <SafeAreaView style={[styles.container, styles.centerContainer]}>
+        <ActivityIndicator size="large" color="#7C313D" />
+      </SafeAreaView>
+    );
+  }
+
+  return (
+    <SafeAreaView style={styles.container}>
+      {/* الرأس العلوي */}
+      <View style={styles.header}>
+        <TouchableOpacity
+          onPress={() => navigation?.goBack()}
+          style={styles.backBtn}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>بيانات استلام الأرباح</Text>
+        <View style={{ width: 38 }} />
+      </View>
+
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+        style={{ flex: 1 }}
+      >
+        <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+          {/* بانر توضيحي موثوق */}
+          <View style={styles.infoBanner}>
+            <View style={styles.infoIconWrap}>
+              <Ionicons name="shield-checkmark" size={18} color="#7C313D" />
+            </View>
+            <Text style={styles.infoText}>
+              تُحوّل أرباح الجلسات المكتملة إلى حسابك المعتمد تلقائياً فور انتهاء الجلسة وتأكيد العميل.
+            </Text>
+          </View>
+
+          <Text style={styles.sectionLabel}>وسيلة التحويل المعتمدة</Text>
+
+          {/* تبويبات اختيار وسيلة السحب */}
+          <View style={styles.tabsRow}>
+            <TouchableOpacity
+              style={[styles.tabBtn, method === "instapay" && styles.tabBtnActive]}
+              onPress={() => setMethod("instapay")}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="flash-outline"
+                size={17}
+                color={method === "instapay" ? "#7C313D" : "#8A8183"}
+              />
+              <Text style={[styles.tabText, method === "instapay" && styles.tabTextActive]}>
+                إنستاباي
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabBtn, method === "wallet" && styles.tabBtnActive]}
+              onPress={() => setMethod("wallet")}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="phone-portrait-outline"
+                size={17}
+                color={method === "wallet" ? "#7C313D" : "#8A8183"}
+              />
+              <Text style={[styles.tabText, method === "wallet" && styles.tabTextActive]}>
+                محفظة كاش
+              </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.tabBtn, method === "bank" && styles.tabBtnActive]}
+              onPress={() => setMethod("bank")}
+              activeOpacity={0.8}
+            >
+              <Ionicons
+                name="business-outline"
+                size={17}
+                color={method === "bank" ? "#7C313D" : "#8A8183"}
+              />
+              <Text style={[styles.tabText, method === "bank" && styles.tabTextActive]}>
+                تحويل بنكي
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* نموذج إنستاباي */}
+          {method === "instapay" && (
+            <View style={styles.formContainer}>
+              <Text style={styles.inputLabel}>عنوان الدفع اللحظي (IPA) أو رقم الهاتف</Text>
+              <TextInput
+                style={getInputStyle("instapayAddress")}
+                placeholder="مثال: username@instapay أو 010xxxxxxxx"
+                placeholderTextColor="#A89F97"
+                value={instapayAddress}
+                onChangeText={setInstapayAddress}
+                onFocus={() => setFocusedField("instapayAddress")}
+                onBlur={() => setFocusedField(null)}
+                textAlign="right"
+                autoCapitalize="none"
+              />
+
+              <Text style={styles.inputLabel}>اسم صاحب الحساب بالكامل</Text>
+              <TextInput
+                style={getInputStyle("beneficiaryName")}
+                placeholder="الاسم الرباعي كما يظهر في البنك"
+                placeholderTextColor="#A89F97"
+                value={beneficiaryName}
+                onChangeText={setBeneficiaryName}
+                onFocus={() => setFocusedField("beneficiaryName")}
+                onBlur={() => setFocusedField(null)}
+                textAlign="right"
+              />
+            </View>
+          )}
+
+          {/* نموذج المحفظة الإلكترونية */}
+          {method === "wallet" && (
+            <View style={styles.formContainer}>
+              <Text style={styles.inputLabel}>رقم المحفظة الإلكترونية</Text>
+              <TextInput
+                style={getInputStyle("walletPhone")}
+                placeholder="010xxxxxxxx"
+                placeholderTextColor="#A89F97"
+                value={walletPhone}
+                onChangeText={setWalletPhone}
+                onFocus={() => setFocusedField("walletPhone")}
+                onBlur={() => setFocusedField(null)}
+                keyboardType="phone-pad"
+                textAlign="right"
+              />
+
+              <Text style={styles.inputLabel}>شبكة المحفظة</Text>
+              <View style={styles.providerRow}>
+                {["فودافون كاش", "أورنج كاش", "اتصالات كاش", "WE Pay"].map((p) => (
+                  <TouchableOpacity
+                    key={p}
+                    style={[
+                      styles.providerChip,
+                      walletProvider === p && styles.providerChipActive,
+                    ]}
+                    onPress={() => setWalletProvider(p)}
+                    activeOpacity={0.8}
+                  >
+                    <Text
+                      style={[
+                        styles.providerChipText,
+                        walletProvider === p && styles.providerChipTextActive,
+                      ]}
+                    >
+                      {p}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.inputLabel}>اسم صاحب المحفظة</Text>
+              <TextInput
+                style={getInputStyle("walletBeneficiary")}
+                placeholder="الاسم المسجل به الخط"
+                placeholderTextColor="#A89F97"
+                value={beneficiaryName}
+                onChangeText={setBeneficiaryName}
+                onFocus={() => setFocusedField("walletBeneficiary")}
+                onBlur={() => setFocusedField(null)}
+                textAlign="right"
+              />
+            </View>
+          )}
+
+          {/* نموذج الحساب البنكي */}
+          {method === "bank" && (
+            <View style={styles.formContainer}>
+              <Text style={styles.inputLabel}>اسم البنك</Text>
+              <TextInput
+                style={getInputStyle("bankName")}
+                placeholder="مثال: البنك الأهلي المصري، CIB..."
+                placeholderTextColor="#A89F97"
+                value={bankName}
+                onChangeText={setBankName}
+                onFocus={() => setFocusedField("bankName")}
+                onBlur={() => setFocusedField(null)}
+                textAlign="right"
+              />
+
+              <Text style={styles.inputLabel}>اسم المستفيد (صاحب الحساب)</Text>
+              <TextInput
+                style={getInputStyle("bankBeneficiary")}
+                placeholder="الاسم الرباعي المسجل لدى البنك"
+                placeholderTextColor="#A89F97"
+                value={beneficiaryName}
+                onChangeText={setBeneficiaryName}
+                onFocus={() => setFocusedField("bankBeneficiary")}
+                onBlur={() => setFocusedField(null)}
+                textAlign="right"
+              />
+
+              <Text style={styles.inputLabel}>رقم الآيبان الدولي (IBAN)</Text>
+              <TextInput
+                style={[
+                  getInputStyle("iban"),
+                  { textTransform: "uppercase" },
+                ]}
+                placeholder="EGxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+                placeholderTextColor="#A89F97"
+                value={iban}
+                onChangeText={setIban}
+                onFocus={() => setFocusedField("iban")}
+                onBlur={() => setFocusedField(null)}
+                textAlign="right"
+                autoCapitalize="characters"
+              />
+            </View>
+          )}
+
+          <View style={{ height: 40 }} />
+        </ScrollView>
+      </KeyboardAvoidingView>
+
+      {/* زر الحفظ السفلي */}
+      <View style={styles.footer}>
+        <TouchableOpacity
+          style={[styles.saveBtn, saving && styles.btnDisabled]}
+          onPress={handleSave}
+          disabled={saving}
+          activeOpacity={0.85}
+        >
+          {saving ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : (
+            <Text style={styles.saveBtnText}>حفظ وتأكيد البيانات</Text>
+          )}
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#FBF9F7",
+  },
+  centerContainer: {
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  header: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === "android" ? 36 : 14,
+    paddingBottom: 16,
+    backgroundColor: "#FFFFFF",
+    borderBottomWidth: 1,
+    borderBottomColor: "#ECE5DE",
+  },
+  backBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: "#FBF9F7",
+    borderWidth: 1,
+    borderColor: "#ECE5DE",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#1F1A1B",
+  },
+  scroll: {
+    padding: 18,
+  },
+
+  /* بانر التنبيه */
+  infoBanner: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    backgroundColor: "#FAF7F4",
+    borderWidth: 1,
+    borderColor: "#ECE5DE",
+    padding: 14,
+    borderRadius: 16,
+    gap: 12,
+    marginBottom: 20,
+  },
+  infoIconWrap: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#ECE5DE",
+  },
+  infoText: {
+    flex: 1,
+    fontSize: 12,
+    color: "#6B6264",
+    lineHeight: 19,
+    textAlign: "right",
+    fontWeight: "600",
+  },
+
+  sectionLabel: {
+    fontSize: 14,
+    fontWeight: "800",
+    color: "#1F1A1B",
+    textAlign: "right",
+    marginBottom: 12,
+  },
+
+  /* تبويبات القنوات */
+  tabsRow: {
+    flexDirection: "row-reverse",
+    gap: 10,
+    marginBottom: 18,
+  },
+  tabBtn: {
+    flex: 1,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    paddingVertical: 12,
+    borderRadius: 14,
+    borderWidth: 1.2,
+    borderColor: "#ECE5DE",
+    backgroundColor: "#FFFFFF",
+  },
+  tabBtnActive: {
+    borderColor: "#7C313D",
+    backgroundColor: "#FAF7F4",
+  },
+  tabText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#6B6264",
+  },
+  tabTextActive: {
+    color: "#7C313D",
+    fontWeight: "800",
+  },
+
+  /* بطاقة الحقول */
+  formContainer: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 20,
+    padding: 18,
+    borderWidth: 1.2,
+    borderColor: "#ECE5DE",
+    elevation: 2,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.03,
+    shadowRadius: 5,
+  },
+  inputLabel: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#1F1A1B",
+    textAlign: "right",
+    marginBottom: 7,
+    marginTop: 10,
+  },
+  input: {
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1.2,
+    borderColor: "#ECE5DE",
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    height: 48,
+    fontSize: 13.5,
+    color: "#1F1A1B",
+    outlineWidth: 0,
+  },
+  inputFocused: {
+    borderColor: "#7C313D",
+    backgroundColor: "#FAF7F4",
+  },
+
+  /* خيارات الشبكات */
+  providerRow: {
+    flexDirection: "row-reverse",
+    flexWrap: "wrap",
+    gap: 8,
+    marginTop: 4,
+    marginBottom: 6,
+  },
+  providerChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 12,
+    backgroundColor: "#FBF9F7",
+    borderWidth: 1,
+    borderColor: "#ECE5DE",
+  },
+  providerChipActive: {
+    backgroundColor: "#FAF7F4",
+    borderColor: "#7C313D",
+  },
+  providerChipText: {
+    fontSize: 11.5,
+    color: "#6B6264",
+    fontWeight: "600",
+  },
+  providerChipTextActive: {
+    color: "#7C313D",
+    fontWeight: "800",
+  },
+
+  /* الشريط السفلي */
+  footer: {
+    backgroundColor: "#FFFFFF",
+    paddingHorizontal: 20,
+    paddingTop: 12,
+    paddingBottom: Platform.OS === "ios" ? 28 : 16,
+    borderTopWidth: 1,
+    borderTopColor: "#ECE5DE",
+  },
+  saveBtn: {
+    backgroundColor: "#7C313D",
+    borderRadius: 16,
+    height: 52,
+    alignItems: "center",
+    justifyContent: "center",
+    elevation: 3,
+    shadowColor: "#7C313D",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.25,
+    shadowRadius: 5,
+  },
+  saveBtnText: {
+    color: "#FFFFFF",
+    fontSize: 15,
+    fontWeight: "800",
+  },
+  btnDisabled: {
+    opacity: 0.65,
+  },
+});

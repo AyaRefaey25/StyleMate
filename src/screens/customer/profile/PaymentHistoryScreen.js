@@ -1,0 +1,195 @@
+import React, { useState, useEffect } from "react";
+import {
+
+  View,
+  Text,
+  StyleSheet,
+  FlatList,
+  TouchableOpacity,
+  ActivityIndicator,
+  RefreshControl,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { Ionicons } from "@expo/vector-icons";
+import axiosInstance from "../../../liv/axios";
+
+export default function PaymentHistoryScreen({ navigation }) {
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const fetchPaymentHistory = async () => {
+    try {
+      const res = await axiosInstance.get("/payments/history");
+      const data = res?.data?.data || [];
+      setPayments(Array.isArray(data) ? data : []);
+    } catch (err) {
+      console.log("Error loading payments:", err?.response?.data || err.message);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchPaymentHistory();
+  }, []);
+
+  const onRefresh = () => {
+    setRefreshing(true);
+    fetchPaymentHistory();
+  };
+
+  const getStatusBadge = (status) => {
+    const s = String(status || "").toLowerCase();
+    if (s === "paid" || s === "completed" || s === "success") {
+      return { label: "تم السداد", bg: "#F0FDF4", text: "#15803D" };
+    }
+    if (s === "refunded") {
+      return { label: "مسترد", bg: "#F8FAFC", text: "#475569" };
+    }
+    if (s === "failed") {
+      return { label: "غير مكتمل", bg: "#FEF2F2", text: "#DC2626" };
+    }
+    return { label: "بانتظار السداد", bg: "#FFFBEB", text: "#B45309" };
+  };
+
+  const handleCardPress = (item) => {
+    const bookingId = item.bookingId || item.booking?._id || item.booking?.id;
+    if (bookingId) {
+      // فتح شاشة الدفع والتأكيد الخاصة بهذا الحجز
+      navigation.navigate("CheckoutScreen", { bookingId });
+    }
+  };
+
+  const renderItem = ({ item }) => {
+    const badge = getStatusBadge(item.status);
+    const dateFormatted = item.createdAt
+      ? new Date(item.createdAt).toLocaleDateString("ar-EG", {
+          day: "numeric",
+          month: "long",
+          year: "numeric",
+        })
+      : "تاريخ حديث";
+
+    return (
+      <TouchableOpacity
+        style={styles.invoiceCard}
+        onPress={() => handleCardPress(item)}
+        activeOpacity={0.7}
+      >
+        <View style={styles.topRow}>
+          <View style={[styles.badge, { backgroundColor: badge.bg }]}>
+            <Text style={[styles.badgeText, { color: badge.text }]}>{badge.label}</Text>
+          </View>
+          <Text style={styles.amountText}>{item.amount || item.totalAmount || 0} ج.م</Text>
+        </View>
+
+        <View style={styles.middleRow}>
+          <Text style={styles.serviceTitle}>حجز جلسة مظهر وتنسيق</Text>
+          <Ionicons name="chevron-back" size={16} color="#999" />
+        </View>
+
+        <View style={styles.divider} />
+
+        <View style={styles.bottomRow}>
+          <Text style={styles.invoiceNumber}>
+            فاتورة #{String(item.id || item._id).slice(-6)}
+          </Text>
+          <Text style={styles.dateText}>{dateFormatted}</Text>
+        </View>
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Ionicons name="chevron-forward" size={24} color="#111" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>سجل المدفوعات والفواتير</Text>
+        <View style={{ width: 24 }} />
+      </View>
+
+      {loading ? (
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color="#222" />
+        </View>
+      ) : payments.length === 0 ? (
+        <View style={styles.centerContainer}>
+          <Ionicons name="receipt-outline" size={48} color="#CCC" />
+          <Text style={styles.emptyTitle}>لا توجد فواتير سابقة</Text>
+          <Text style={styles.emptySub}>ستظهر هنا جميع المبالغ المسددة لجلساتك.</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={payments}
+          keyExtractor={(item) => item.id || item._id}
+          renderItem={renderItem}
+          contentContainerStyle={styles.list}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#222" />
+          }
+        />
+      )}
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: "#F8F8F8" },
+  centerContainer: { flex: 1, justifyContent: "center", alignItems: "center", padding: 30 },
+  header: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    backgroundColor: "#fff",
+    borderBottomWidth: 1,
+    borderBottomColor: "#EAEAEA",
+  },
+  backBtn: { padding: 4 },
+  headerTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
+  emptyTitle: { fontSize: 15, fontWeight: "700", color: "#333", marginTop: 12 },
+  emptySub: { fontSize: 13, color: "#888", marginTop: 4 },
+  list: { padding: 16 },
+
+  invoiceCard: {
+    backgroundColor: "#fff",
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: "#EAEAEA",
+  },
+  topRow: {
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  amountText: { fontSize: 18, fontWeight: "800", color: "#111" },
+  badge: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 8 },
+  badgeText: { fontSize: 11, fontWeight: "700" },
+
+  middleRow: {
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 12,
+  },
+  serviceTitle: { fontSize: 14, fontWeight: "600", color: "#333" },
+
+  divider: { height: 1, backgroundColor: "#F2F2F2", marginBottom: 10 },
+
+  bottomRow: {
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  dateText: { fontSize: 12, color: "#888" },
+  invoiceNumber: { fontSize: 12, fontWeight: "600", color: "#555" },
+});

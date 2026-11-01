@@ -43,11 +43,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     flex: 1,
     marginHorizontal: spacing.sm,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
-    elevation: 2,
+        boxShadow: '0px 2px 8px rgba(0,0,0,0.06)',
     justifyContent: 'space-between',
   },
   iconContainer: {

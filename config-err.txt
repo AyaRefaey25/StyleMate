@@ -1,0 +1,5 @@
+2026-05-20T15:24:24.141Z expo:telemetry Recording 1 event(s)
+2026-05-20T15:24:24.150Z expo:env C:\Users\moame\OneDrive\Desktop\my project\blank template\blank template\.env does not exist, skipping this env file
+2026-05-20T15:24:24.150Z expo:env C:\Users\moame\OneDrive\Desktop\my project\blank template\blank template\.env.development does not exist, skipping this env file
+2026-05-20T15:24:24.150Z expo:env C:\Users\moame\OneDrive\Desktop\my project\blank template\blank template\.env.local does not exist, skipping this env file
+2026-05-20T15:24:24.150Z expo:env C:\Users\moame\OneDrive\Desktop\my project\blank template\blank template\.env.development.local does not exist, skipping this env file

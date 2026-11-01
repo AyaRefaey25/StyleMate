@@ -53,11 +53,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.white,
     borderRadius: 16,
     padding: spacing.lg,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 6,
-    elevation: 2,
+    boxShadow: '0px 2px 8px rgba(0,0,0,0.08)',
   },
   header: {
     flexDirection: 'row',

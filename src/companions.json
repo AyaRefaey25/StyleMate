@@ -1,0 +1,26 @@
+
+{
+  "companions": [
+    {
+      "id": "1",
+      "name": "Fatima Alzahra",
+      "email": "fatima@gmail.com",
+      "phone": "01000000000",
+      "city": "Cairo",
+      "bio": "Personal Shopping Companion",
+      "profileImage": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400",
+      "coverImage": "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=900",
+      "portfolio": [
+        "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?w=700",
+        "https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=700"
+      ],
+      "specializations": [
+        "Casual",
+        "Luxury",
+        "Hijab Fashion"
+      ],
+      "experience": 5,
+      "price": 150
+    }
+  ]
+}

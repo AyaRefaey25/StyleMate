@@ -1,29 +1,40 @@
 {
   "expo": {
-    "name": "shopping-helper-app",
-    "slug": "shopping-helper-app",
+    "name": "Murafiq",
+    "slug": "murafiq-app",
+    "scheme": "murafiq",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
+    "icon": "./assets/images/icon.jpg",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
     "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#FBF9F7"
     },
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.murafiq.app"
     },
     "android": {
+      "package": "com.murafiq.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/images/adaptive-icon.jpg",
+        "backgroundColor": "#FBF9F7"
       },
-      "edgeToEdgeEnabled": true
+      "splash": {
+        "backgroundColor": "#FBF9F7"
+      }
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/images/icon.jpg"
+    },
+    "plugins": [
+      "expo-secure-store",
+      "expo-web-browser"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "06c6f73f-f13a-4e3b-9771-3ee046766f5f"
+      }
     }
   }
 }
