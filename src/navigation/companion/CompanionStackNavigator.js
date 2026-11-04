@@ -12,6 +12,7 @@ import BookingDisputeScreen from "../../screens/BookingDisputeScreen";
 import SecuritySettingsScreen from "../../screens/settings/SecuritySettingsScreen";
 import ReportProblemScreen from '../../screens/settings/ReportProblemScreen';
 import NoShowResponseScreen from '../../screens/common/NoShowResponseScreen';
+import BookingReviewsScreen from '../../screens/common/BookingReviewsScreen';
 import ForgotPasswordScreen from "../../screens/auth/ForgotPasswordScreen";
 import SettingsScreen from "../../screens/customer/profile/SettingsScreen";
 import ProfileStackNavigator from "./ProfileStackNavigator"; 
@@ -46,6 +47,8 @@ export default function CompanionStackNavigator() {
        <Stack.Screen name="SecuritySettings" component={SecuritySettingsScreen} />
        <Stack.Screen name="ReportProblem" component={ReportProblemScreen} />
        <Stack.Screen name="NoShowResponse" component={NoShowResponseScreen} />
+       <Stack.Screen name="BookingReviews" component={BookingReviewsScreen} />
+       <Stack.Screen name="ClientReviews" component={BookingReviewsScreen} />
        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
        <Stack.Screen name="Settings" component={SettingsScreen} />
        <Stack.Screen name="Profile" component={ProfileStackNavigator} />

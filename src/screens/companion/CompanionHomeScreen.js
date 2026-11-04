@@ -23,16 +23,23 @@ import { AuthContext } from "../../context/AuthContext";
 import { getStylistBroadcastFeed } from "../../api/requests";
 import { useUserLocation } from "../../hooks/useUserLocation";
 import { useNotification } from "../../context/NotificationContext";
+import axiosInstance from "../../liv/axios";
+import ClientReputationBadge from "../../components/ClientReputationBadge";
+import { getRatingSummary } from "../../utils/reviewUtils";
 
 const FEED_REFRESH_GAP_MS = 30000;
 const FEED_POLL_INTERVAL_MS = 60000;
 
-const POPULAR_CATEGORIES = [
-  { id: "1", title: "تنسيق سواريه", key: "soiree", icon: "sparkles-outline" },
-  { id: "2", title: "مستشار مظهر", key: "stylist", icon: "shirt-outline" },
-  { id: "3", title: "مرافقة تسوق", key: "shopping", icon: "bag-handle-outline" },
-  { id: "4", title: "تحليل ألوان", key: "colors", icon: "color-palette-outline" },
-];
+// حالات الحجز النشطة حسب الباك إند
+const ACTIVE_STATUSES = ["pending_payment", "confirmed", "in-progress"];
+// المحادثة تفتح بعد تأكيد الحجز
+const CHAT_OPEN_STATUSES = ["confirmed", "in-progress"];
+
+const STATUS_LABELS = {
+  pending_payment: "بانتظار الدفع",
+  confirmed: "مؤكدة",
+  "in-progress": "جارية",
+};
 
 const formatRequestDate = (value) => {
   if (!value) return null;
@@ -54,6 +61,35 @@ const normalizeText = (value) =>
     .replace(/ى/g, "ي")
     .trim();
 
+// استخراج القائمة من أي شكل استجابة: { data: [...] } أو { data: { items } } أو مصفوفة مباشرة
+const extractList = (res) => {
+  const candidates = [res?.data?.data, res?.data, res?.items, res];
+  for (const c of candidates) {
+    if (Array.isArray(c)) return c;
+    if (Array.isArray(c?.items)) return c.items;
+  }
+  return [];
+};
+
+// "18:00" -> "06:00 م"
+const formatSlot = (value) => {
+  const m = String(value || "").match(/^(\d{1,2}):(\d{2})$/);
+  if (!m) return value || "";
+  const h = Number(m[1]);
+  return `${String(h % 12 || 12).padStart(2, "0")}:${m[2]} ${h < 12 ? "ص" : "م"}`;
+};
+
+// المدة بالدقائق -> نص عربي
+const formatDuration = (minutes) => {
+  const n = Number(minutes);
+  if (!n) return "";
+  if (n % 60 === 0) {
+    const h = n / 60;
+    return h === 1 ? "ساعة" : h === 2 ? "ساعتان" : `${h} ساعات`;
+  }
+  return `${n} دقيقة`;
+};
+
 export default function CompanionHomeScreen({ navigation }) {
   const { user, updateUserProfile } = useContext(AuthContext);
 
@@ -67,7 +103,9 @@ export default function CompanionHomeScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState(null);
+
+  const [sessions, setSessions] = useState([]);
+  const [sessionsLoading, setSessionsLoading] = useState(true);
 
   const { location } = useUserLocation();
   const locationSavedRef = useRef(false);
@@ -158,7 +196,7 @@ export default function CompanionHomeScreen({ navigation }) {
     if (isLocationAlreadySaved()) return;
 
     locationSavedRef.current = true;
-    
+
     // إرسال lat و lng فقط متوافقاً مع Zod schema في الباك إند
     const payload = {
       lat: location.lat,
@@ -181,12 +219,7 @@ export default function CompanionHomeScreen({ navigation }) {
       feedInFlightRef.current = (async () => {
         try {
           const res = await getStylistBroadcastFeed();
-          const list =
-            res?.data?.items ||
-            (Array.isArray(res?.data) ? res.data : []) ||
-            res?.items ||
-            [];
-          setRequests(Array.isArray(list) ? list : []);
+          setRequests(extractList(res));
         } catch (error) {
           console.log("Error loading feed:", error?.response?.status, error?.response?.data || error.message);
         } finally {
@@ -201,11 +234,27 @@ export default function CompanionHomeScreen({ navigation }) {
     []
   );
 
+  // الجلسات والحجوزات النشطة من GET /bookings/stylist
+  const fetchSessions = useCallback(async () => {
+    try {
+      const res = await axiosInstance.get("/bookings/stylist", { params: { limit: 50 } });
+      const active = extractList(res)
+        .filter((b) => ACTIVE_STATUSES.includes(String(b.status || "").toLowerCase()))
+        .sort((a, b) => new Date(a.scheduledDate || 0) - new Date(b.scheduledDate || 0));
+      setSessions(active);
+    } catch (error) {
+      console.log("Error loading sessions:", error?.response?.status, error?.response?.data || error.message);
+    } finally {
+      setSessionsLoading(false);
+    }
+  }, []);
+
   useFocusEffect(
     useCallback(() => {
       fetchFeed();
+      fetchSessions();
       fetchNotifications({ silent: true });
-    }, [fetchFeed, fetchNotifications])
+    }, [fetchFeed, fetchSessions, fetchNotifications])
   );
 
   useEffect(() => {
@@ -249,29 +298,23 @@ export default function CompanionHomeScreen({ navigation }) {
     if (!isFocused) return undefined;
 
     const interval = setInterval(() => {
-      if (AppState.currentState === "active") fetchFeed();
+      if (AppState.currentState === "active") {
+        fetchFeed();
+        fetchSessions();
+      }
     }, FEED_POLL_INTERVAL_MS);
     return () => clearInterval(interval);
-  }, [isFocused, fetchFeed]);
+  }, [isFocused, fetchFeed, fetchSessions]);
 
   const query = normalizeText(searchQuery);
 
   const filteredRequests = requests.filter((item) => {
-    const itemCategory = normalizeText(item.category || item.serviceType || item.title || "");
-    const matchesCategory = selectedCategory
-      ? itemCategory.includes(normalizeText(selectedCategory))
-      : true;
-
-    if (!matchesCategory) return false;
-
     if (!query) return true;
 
     const haystack = normalizeText(
       [
         item.title,
         item.description,
-        item.category,
-        item.serviceType,
         item.client?.name,
         item.clientName,
         item.user?.name,
@@ -390,67 +433,13 @@ export default function CompanionHomeScreen({ navigation }) {
               refreshing={refreshing}
               onRefresh={() => {
                 setRefreshing(true);
-                fetchFeed();
+                fetchFeed({ force: true });
+                fetchSessions();
               }}
               tintColor="#7C313D"
             />
           }
         >
-          {/* التصنيفات الأكثر طلباً */}
-          <View style={styles.sectionHeader}>
-            {selectedCategory ? (
-              <TouchableOpacity onPress={() => setSelectedCategory(null)} activeOpacity={0.7}>
-                <Text style={styles.seeAllText}>إلغاء التصفية ✕</Text>
-              </TouchableOpacity>
-            ) : (
-              <TouchableOpacity onPress={() => setSelectedCategory(null)} activeOpacity={0.7}>
-                <Text style={styles.seeAllText}>عرض الكل</Text>
-              </TouchableOpacity>
-            )}
-            <Text style={styles.sectionTitle}>الخدمات الأكثر طلباً</Text>
-          </View>
-
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.categoriesScroll}
-          >
-            {POPULAR_CATEGORIES.map((cat) => {
-              const isSelected = selectedCategory === cat.title;
-              return (
-                <TouchableOpacity
-                  key={cat.id}
-                  style={styles.categoryCard}
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    setSelectedCategory(isSelected ? null : cat.title);
-                  }}
-                >
-                  <View
-                    style={[
-                      styles.categoryIconBox,
-                      isSelected && styles.categoryIconBoxActive,
-                    ]}
-                  >
-                    <Ionicons
-                      name={cat.icon}
-                      size={24}
-                      color={isSelected ? "#FFFFFF" : "#7C313D"}
-                    />
-                  </View>
-                  <Text
-                    style={[
-                      styles.categoryTitle,
-                      isSelected && styles.categoryTitleActive,
-                    ]}
-                  >
-                    {cat.title}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
-
           {/* قائمة الطلبات من السيرفر */}
           <View style={styles.sectionHeader}>
             <TouchableOpacity onPress={() => fetchFeed({ force: true })} activeOpacity={0.7}>
@@ -474,11 +463,7 @@ export default function CompanionHomeScreen({ navigation }) {
             <View style={styles.emptyCard}>
               <Feather name="search" size={36} color="#8A8183" />
               <Text style={styles.emptyTitle}>لا توجد طلبات مطابقة</Text>
-              <Text style={styles.emptySub}>
-                {selectedCategory
-                  ? `لا توجد طلبات متوفرة حالياً لقسم "${selectedCategory}".`
-                  : "جرّبي كلمات بحث مختلفة."}
-              </Text>
+              <Text style={styles.emptySub}>جرّبي كلمات بحث مختلفة.</Text>
             </View>
           ) : (
             filteredRequests.map((item) => {
@@ -489,15 +474,37 @@ export default function CompanionHomeScreen({ navigation }) {
                   item.stylistId ||
                   item.stylist
               );
+              const client =
+                item.client ||
+                (typeof item.clientId === "object" ? item.clientId : null) ||
+                item.user ||
+                {};
               const clientName =
-                item.client?.name || item.clientName || item.user?.name || "عميلة مرافق";
+                client.name || client.nameAr || item.clientName || "عميلة مرافق";
+              const clientId =
+                client._id ||
+                client.id ||
+                (typeof item.clientId === "string" ? item.clientId : null) ||
+                item.clientUserId ||
+                item.userId;
+              const clientRating = getRatingSummary(
+                {
+                  ...client,
+                  averageRating:
+                    client.averageRating ??
+                    client.avgRating ??
+                    item.clientAverageRating ??
+                    item.averageClientRating,
+                  ratingCount: client.ratingCount ?? item.clientRatingCount,
+                  reviewsCount: client.reviewsCount ?? item.clientReviewsCount,
+                },
+                client.reviews
+              ).averageRating;
               const serviceTitle = item.title || item.description || "";
-              
+
               const clientAvatarUrl =
-                item.client?.profileImage ||
-                item.client?.avatar ||
-                item.user?.profileImage ||
-                item.user?.avatar ||
+                client.profileImage ||
+                client.avatar ||
                 null;
 
               const requestImg =
@@ -536,6 +543,13 @@ export default function CompanionHomeScreen({ navigation }) {
                           )}
                         </View>
                         <Text style={styles.clientName}>{clientName}</Text>
+                        <ClientReputationBadge
+                          clientId={clientId}
+                          rating={clientRating}
+                          onPress={() =>
+                            navigation.navigate("ClientReviews", { clientId })
+                          }
+                        />
                       </View>
 
                       {serviceTitle ? (
@@ -632,11 +646,100 @@ export default function CompanionHomeScreen({ navigation }) {
             <Text style={styles.sectionTitle}>الجلسات والحجوزات النشطة</Text>
           </View>
 
-          <View style={styles.emptyCard}>
-            <Feather name="calendar" size={30} color="#8A8183" />
-            <Text style={styles.emptyTitle}>لا توجد جلسات نشطة حالياً</Text>
-            <Text style={styles.emptySub}>ستظهر هنا الجلسات بعد قبول عروضك من العملاء.</Text>
-          </View>
+          {sessionsLoading ? (
+            <View style={styles.loadingBox}>
+              <ActivityIndicator size="small" color="#7C313D" />
+              <Text style={styles.loadingText}>جاري جلب الجلسات...</Text>
+            </View>
+          ) : sessions.length === 0 ? (
+            <View style={styles.emptyCard}>
+              <Feather name="calendar" size={30} color="#8A8183" />
+              <Text style={styles.emptyTitle}>لا توجد جلسات نشطة حالياً</Text>
+              <Text style={styles.emptySub}>ستظهر هنا الجلسات بعد قبول عروضك من العملاء.</Text>
+            </View>
+          ) : (
+            sessions.map((b) => {
+              const bookingId = String(b.id || b._id || "");
+              const name = b.client?.name || "العميل";
+              const avatar = b.client?.profileImage || null;
+              const status = String(b.status || "").toLowerCase();
+              const dateText = formatRequestDate(b.scheduledDate);
+              const timeText = b.startTime ? formatSlot(b.startTime) : "";
+              const durationText = formatDuration(b.duration);
+              const place = b.meetingLocation?.address || "";
+              const canChat = CHAT_OPEN_STATUSES.includes(status);
+
+              return (
+                <View key={bookingId} style={styles.fiverrCard}>
+                  <View style={styles.sessionTopRow}>
+                    <View style={styles.sessionBadge}>
+                      <Text style={styles.sessionBadgeText}>
+                        {STATUS_LABELS[status] || status}
+                      </Text>
+                    </View>
+                    <View style={styles.clientInfoRow}>
+                      <View style={styles.clientAvatarWrapper}>
+                        {avatar ? (
+                          <Image source={{ uri: avatar }} style={styles.clientAvatarImg} />
+                        ) : (
+                          <Ionicons name="person" size={13} color="#7C313D" />
+                        )}
+                      </View>
+                      <Text style={styles.clientName}>{name}</Text>
+                    </View>
+                  </View>
+
+                  {b.price ? (
+                    <View style={styles.priceRow}>
+                      <Text style={styles.metaPriceLine}>
+                        الأتعاب: <Text style={styles.highlightPrice}>{b.price} ج.م</Text>
+                        {durationText ? `  ·  ${durationText}` : ""}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  <View style={styles.requestMetaList}>
+                    {dateText ? (
+                      <View style={styles.metaItemRow}>
+                        <Feather name="clock" size={13} color="#7C313D" />
+                        <Text style={styles.metaItemText}>
+                          {dateText}
+                          {timeText ? ` - ${timeText}` : ""}
+                        </Text>
+                      </View>
+                    ) : null}
+                    {place ? (
+                      <View style={styles.metaItemRow}>
+                        <Ionicons name="location-sharp" size={14} color="#7C313D" />
+                        <Text style={styles.metaItemText} numberOfLines={1}>
+                          {place}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+
+                  {canChat ? (
+                    <TouchableOpacity
+                      style={styles.sendOfferBtn}
+                      activeOpacity={0.85}
+                      onPress={() =>
+                        navigation.navigate("ChatScreen", {
+                          bookingId,
+                          recipientName: name,
+                          recipientAvatar: avatar,
+                        })
+                      }
+                    >
+                      <Ionicons name="chatbubbles-outline" size={16} color="#FFFFFF" />
+                      <Text style={styles.sendOfferBtnText}>فتح المحادثة</Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <Text style={styles.sessionHint}>تُفتح المحادثة بعد تأكيد الحجز.</Text>
+                  )}
+                </View>
+              );
+            })
+          )}
         </ScrollView>
       </SafeAreaView>
     </View>
@@ -815,46 +918,6 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#7C313D",
   },
-  categoriesScroll: {
-    paddingRight: 20,
-    paddingLeft: 10,
-    gap: 12,
-    flexDirection: "row-reverse",
-  },
-  categoryCard: {
-    width: 96,
-    alignItems: "center",
-  },
-  categoryIconBox: {
-    width: 90,
-    height: 80,
-    borderRadius: 18,
-    backgroundColor: "rgba(255, 255, 255, 0.85)",
-    borderWidth: 1.2,
-    borderColor: "#EAD7DC",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 8,
-    elevation: 2,
-    shadowColor: "#7C313D",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 5,
-  },
-  categoryIconBoxActive: {
-    backgroundColor: "#7C313D",
-    borderColor: "#7C313D",
-  },
-  categoryTitle: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: "#1F1A1B",
-    textAlign: "center",
-  },
-  categoryTitleActive: {
-    color: "#7C313D",
-    fontWeight: "800",
-  },
   fiverrCard: {
     backgroundColor: "rgba(255, 255, 255, 0.94)",
     borderRadius: 20,
@@ -995,6 +1058,31 @@ const styles = StyleSheet.create({
     color: "#1F1A1B",
     fontSize: 13,
     fontWeight: "700",
+  },
+  sessionTopRow: {
+    flexDirection: "row-reverse",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 6,
+  },
+  sessionBadge: {
+    backgroundColor: "#FAF3F5",
+    borderWidth: 1,
+    borderColor: "#EAD7DC",
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  sessionBadgeText: {
+    fontSize: 11,
+    fontWeight: "800",
+    color: "#7C313D",
+  },
+  sessionHint: {
+    fontSize: 11.5,
+    color: "#8A8183",
+    fontWeight: "600",
+    textAlign: "right",
   },
   loadingBox: {
     alignItems: "center",

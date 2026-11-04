@@ -14,6 +14,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { useFocusEffect } from "@react-navigation/native";
 import axiosInstance from "../../../liv/axios";
+import ClientReputationBadge from "../../../components/ClientReputationBadge";
+import { getRatingSummary } from "../../../utils/reviewUtils";
 
 const THEME = {
   primary: "#7C313D",
@@ -142,6 +144,25 @@ export default function BookingRequestsScreen({ navigation }) {
   const renderIncomingCard = ({ item }) => {
     const client = item.client || item.clientId || item.user || {};
     const clientName = client.name || client.nameAr || "عميل مرافق";
+    const clientId =
+      client._id ||
+      client.id ||
+      (typeof item.clientId === "string" ? item.clientId : null) ||
+      item.clientUserId ||
+      item.userId;
+    const clientRating = getRatingSummary(
+      {
+        ...client,
+        averageRating:
+          client.averageRating ??
+          client.avgRating ??
+          item.clientAverageRating ??
+          item.averageClientRating,
+        ratingCount: client.ratingCount ?? item.clientRatingCount,
+        reviewsCount: client.reviewsCount ?? item.clientReviewsCount,
+      },
+      client.reviews
+    ).averageRating;
     const clientAvatar = client.profileImage || client.avatar;
 
     const receivedAt = formatReceivedTime(item.createdAt);
@@ -166,7 +187,7 @@ export default function BookingRequestsScreen({ navigation }) {
         <View style={styles.ticketTopBar}>
           <View style={styles.primaryBadge}>
             <Ionicons name="sparkles" size={13} color={THEME.primary} />
-            <Text style={styles.primaryBadgeText}>طلب جديد موجه لكِ</Text>
+            <Text style={styles.primaryBadgeText}>طلب جديد موجه لك </Text>
           </View>
           <Text style={styles.ticketTimeAgo}>{receivedAt}</Text>
         </View>
@@ -178,7 +199,17 @@ export default function BookingRequestsScreen({ navigation }) {
           </View>
 
           <View style={styles.ticketMeta}>
-            <Text style={styles.ticketClientName}>{clientName}</Text>
+            <View style={styles.clientHeadingRow}>
+              <Text style={styles.ticketClientName}>{clientName}</Text>
+              <ClientReputationBadge
+                clientId={clientId}
+                rating={clientRating}
+                onPress={(event) => {
+                  event?.stopPropagation?.();
+                  navigation.navigate("ClientReviews", { clientId });
+                }}
+              />
+            </View>
             <Text style={styles.ticketSubTitle} numberOfLines={1}>
               {item.title || "طلب مرافقة وتنسيق خاص"}
             </Text>
@@ -529,11 +560,16 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: "flex-end",
   },
+  clientHeadingRow: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 7,
+    marginBottom: 4,
+  },
   ticketClientName: {
     fontSize: 16,
     fontWeight: "800",
     color: THEME.textDark,
-    marginBottom: 4,
   },
   ticketSubTitle: {
     fontSize: 12,

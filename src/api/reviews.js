@@ -13,6 +13,21 @@ export const getBookingReview = async (bookingId) => {
   return review?.rating != null ? review : null;
 };
 
+export const getBookingReviews = async (bookingId) => {
+  const response = await axiosInstance.get(`/reviews/booking/${bookingId}`);
+  return unwrapResponse(response);
+};
+
+export const getClientPublicReviews = async (clientId) => {
+  const response = await axiosInstance.get(`/reviews/client/${clientId}`);
+  return unwrapResponse(response);
+};
+
+export const submitBookingReview = async (bookingId, payload) => {
+  const response = await axiosInstance.post(`/bookings/${bookingId}/review`, payload);
+  return unwrapResponse(response);
+};
+
 export const getMyReviews = async (params = {}) => {
   const response = await axiosInstance.get("/reviews/mine", { params });
   return unwrapResponse(response);

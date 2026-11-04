@@ -6,6 +6,11 @@ export const createServiceRequest = async (requestData) => {
   return response.data;
 };
 
+export const updateServiceRequest = async (requestId, requestData) => {
+  const response = await axiosInstance.patch(`/requests/${requestId}`, requestData);
+  return response.data;
+};
+
 // 2. جلب طلبات العميل الخاص بي
 export const getMyClientRequests = async () => {
   const response = await axiosInstance.get("/requests/mine");

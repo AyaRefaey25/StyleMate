@@ -65,6 +65,7 @@ export default function SendOfferScreen({ navigation, route }) {
 
   const [price, setPrice] = useState(initialPrice);
   const [selectedDuration, setSelectedDuration] = useState(durations[1]); // افتراضياً ساعتان
+  const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
   const requestDate = formatRequestDate(request?.scheduledDate || request?.date);
@@ -101,7 +102,7 @@ export default function SendOfferScreen({ navigation, route }) {
     try {
       setLoading(true);
 
-      const finalMessage = `جاهز للمرافقة في الموعد المحدد (${requestTime}) وتنفيذ شروط الجلسة بالكامل.`;
+      const finalMessage = message.trim();
 
       const res = await sendOfferForRequest(requestId, {
         price: numPrice,
@@ -268,6 +269,23 @@ export default function SendOfferScreen({ navigation, route }) {
                 </TouchableOpacity>
               );
             })}
+          </View>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.label}>رسالتك أو خطتك للعميل (اختياري)</Text>
+          <View style={[styles.inputWrapper, styles.messageInputWrapper]}>
+            <TextInput
+              style={[styles.input, styles.messageInput]}
+              value={message}
+              onChangeText={setMessage}
+              placeholder="اكتب نبذة عن خطتك لمساعدة العميل في هذا الموعد..."
+              placeholderTextColor="#A89F97"
+              multiline
+              numberOfLines={3}
+              textAlign="right"
+              textAlignVertical="top"
+            />
           </View>
         </View>
 
@@ -463,6 +481,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: "#FFFFFF",
   },
+  messageInputWrapper: {
+    height: 96,
+    justifyContent: "flex-start",
+    paddingVertical: 10,
+  },
   inputWrapperFocused: {
     borderColor: "#7C313D",
     backgroundColor: "#FAF7F4",
@@ -472,9 +495,13 @@ const styles = StyleSheet.create({
     color: "#1F1A1B",
     height: "100%",
   },
+  messageInput: {
+    minHeight: 72,
+    textAlignVertical: "top",
+  },
   warning: {
     marginTop: 8,
-    color: "#DC2626",
+    color: "#b75b5b",
     fontSize: 12,
     fontWeight: "600",
     textAlign: "right",

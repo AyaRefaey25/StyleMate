@@ -21,6 +21,11 @@ export const getOffersForRequest = async (requestId) => {
   return response.data;
 };
 
+export const getCompetingOffersForRequest = async (requestId) => {
+  const response = await axiosInstance.get(`/offers/requests/${requestId}/competing`);
+  return response.data;
+};
+
 // 3. للعميل: قبول العرض وتوليد الحجز في البلانر رسمياً
 export const acceptOffer = async (offerId) => {
   const response = await axiosInstance.patch(`/offers/${offerId}/accept`);

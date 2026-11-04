@@ -78,6 +78,11 @@ export const refreshAccessToken = async (refreshToken) => {
   return response.data;
 };
 
+export const logoutAllDevices = async () => {
+  const res = await axiosInstance.post("/auth/logout-all");
+  return res.data;
+};
+
 export const forgotPassword = async (email) => {
   const response = await axiosInstance.post("/auth/forgot-password", {
     email: email.trim().toLowerCase(),

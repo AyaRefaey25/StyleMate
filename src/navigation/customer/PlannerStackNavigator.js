@@ -7,6 +7,7 @@ import BookingDetails from "../../screens/BookingDetailsScreen";
 import CheckoutScreen from "../../screens/customer/profile/CheckoutScreen";
 import ChatScreen from "../../screens/chat/ChatScreen";
 import MeetingMapScreen from "../../screens/common/MeetingMapScreen";
+import BookingReviewsScreen from "../../screens/common/BookingReviewsScreen";
 
 const Stack = createNativeStackNavigator();
 
@@ -30,6 +31,7 @@ export default function PlannerStackNavigator() {
   component={BookingDetails} 
   options={{ headerShown: false }} 
 />
+<Stack.Screen name="BookingReviews" component={BookingReviewsScreen} />
 <Stack.Screen 
   name="CheckoutScreen" 
   component={CheckoutScreen} 

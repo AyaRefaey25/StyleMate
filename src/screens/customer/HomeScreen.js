@@ -162,7 +162,7 @@ export default function HomeScreen({ navigation }) {
               احصل على نصائح فورية لتنسيق إطلالتك ومناسباتك القادمة
             </Text>
             <TouchableOpacity style={styles.buttonAI} activeOpacity={0.85} onPress={handleChatWithAI}>
-              <Text style={styles.buttonAIText}>المساعد الذكي ✨</Text>
+              <Text style={styles.buttonAIText}>المساعد الذكي</Text>
             </TouchableOpacity>
           </View>
         </ImageBackground>

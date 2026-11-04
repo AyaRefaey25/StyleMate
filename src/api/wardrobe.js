@@ -3,6 +3,14 @@ import { Platform } from 'react-native';
 import axiosInstance from '../liv/axios';
 
 // -------------------------------------------------------------
+// 0. الاشتراك والحد المسموح (جديد)
+// -------------------------------------------------------------
+export const getMyEntitlements = async () => {
+  const response = await axiosInstance.get('/subscriptions/me/entitlements');
+  return response.data;
+};
+
+// -------------------------------------------------------------
 // 1. رفع الصورة إلى Cloudinary عبر مسار: POST /uploads/{folder}
 // -------------------------------------------------------------
 export const uploadImageToCloudinary = async (imageUri, folder = 'wardrobe') => {
@@ -32,6 +40,7 @@ export const uploadImageToCloudinary = async (imageUri, folder = 'wardrobe') => 
       'Content-Type': undefined,
     },
     transformRequest: (data) => data,
+    timeout: 90000,
   });
 
   const d = response?.data?.data || response?.data;
@@ -50,36 +59,45 @@ export const uploadImageToCloudinary = async (imageUri, folder = 'wardrobe') => 
 
 // -------------------------------------------------------------
 // 2. إنشاء وحفظ القطعة في الخزانة: POST /wardrobe
+//    (التعديل: category تتبعت داخل نفس الطلب حسب الـ Swagger، بدون PATCH)
 // -------------------------------------------------------------
 export const createWardrobeItem = async (uploadRef, category = null) => {
-  const refString = typeof uploadRef === 'string' ? uploadRef : (uploadRef?.uploadRef || uploadRef?.ref);
+  const refString =
+    typeof uploadRef === 'string' ? uploadRef : uploadRef?.uploadRef || uploadRef?.ref;
 
-  const response = await axiosInstance.post('/wardrobe', { uploadRef: refString });
-  const createdItem = response?.data?.data || response?.data || {};
-  const itemId = createdItem._id || createdItem.id;
+  const body = { uploadRef: refString };
+  if (category && category !== 'all') body.category = category;
 
-  if (itemId && category) {
-    try {
-      await axiosInstance.patch(`/wardrobe/${itemId}`, { category });
-    } catch (patchErr) {
-      console.log('Category update fallback warning:', patchErr?.message);
-    }
-  }
-
+  const response = await axiosInstance.post('/wardrobe', body, {
+    timeout: 60000,
+  });
   return response.data;
 };
 
 // -------------------------------------------------------------
-// 3. جلب قطع ملابس العميل: GET /wardrobe/mine
+// 3. ملخص الأقسام وعدد القطع: GET /wardrobe/categories (جديد)
 // -------------------------------------------------------------
-export const getMyWardrobe = async (category = '') => {
-  const params = category && category !== 'all' ? { category } : {};
+export const getWardrobeCategories = async () => {
+  const response = await axiosInstance.get('/wardrobe/categories');
+  return response.data;
+};
+
+// -------------------------------------------------------------
+// 4. جلب قطع ملابس العميل: GET /wardrobe/mine
+//    يقبل نص (category) للتوافق مع الاستخدامات القديمة، أو كائن params
+//    مثال: getMyWardrobe({ page: 2, limit: 20, category: 'top', search: 'قميص' })
+// -------------------------------------------------------------
+export const getMyWardrobe = async (arg = '') => {
+  const params =
+    arg && typeof arg === 'object' ? { ...arg } : arg ? { category: arg } : {};
+  if (params.category === 'all') delete params.category;
+
   const response = await axiosInstance.get('/wardrobe/mine', { params });
   return response.data;
 };
 
 // -------------------------------------------------------------
-// 4. جلب تفاصيل قطعة مفردة: GET /wardrobe/:id
+// 5. جلب تفاصيل قطعة مفردة: GET /wardrobe/:id
 // -------------------------------------------------------------
 export const getWardrobeItemById = async (id) => {
   const response = await axiosInstance.get(`/wardrobe/${id}`);
@@ -87,7 +105,7 @@ export const getWardrobeItemById = async (id) => {
 };
 
 // -------------------------------------------------------------
-// 5. تعديل بيانات قطعة: PATCH /wardrobe/:id
+// 6. تعديل بيانات قطعة: PATCH /wardrobe/:id
 // -------------------------------------------------------------
 export const updateWardrobeItem = async (id, updateData) => {
   const response = await axiosInstance.patch(`/wardrobe/${id}`, updateData);
@@ -95,7 +113,7 @@ export const updateWardrobeItem = async (id, updateData) => {
 };
 
 // -------------------------------------------------------------
-// 6. حذف قطعة من الخزانة: DELETE /wardrobe/:id
+// 7. حذف قطعة من الخزانة: DELETE /wardrobe/:id
 // -------------------------------------------------------------
 export const deleteWardrobeItem = async (id) => {
   const response = await axiosInstance.delete(`/wardrobe/${id}`);
@@ -103,9 +121,9 @@ export const deleteWardrobeItem = async (id) => {
 };
 
 // -------------------------------------------------------------
-// 7. حفظ قطعة ظهرت في محادثة الـ AI إلى الخزانة: POST /wardrobe/from-chat
+// 8. حفظ قطعة ظهرت في محادثة الـ AI إلى الخزانة: POST /ai/wardrobe/from-chat
 // -------------------------------------------------------------
 export const saveWardrobeItemFromChat = async (messageId) => {
-  const response = await axiosInstance.post('/wardrobe/from-chat', { messageId });
+  const response = await axiosInstance.post('/ai/wardrobe/from-chat', { messageId });
   return response.data;
 };

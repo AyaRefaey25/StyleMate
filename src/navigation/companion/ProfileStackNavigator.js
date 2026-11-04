@@ -32,6 +32,7 @@ import BookingDisputeScreen from "../../screens/BookingDisputeScreen";
 
 import BookingDetailsScreen from "../../screens/BookingDetailsScreen";
 import NoShowResponseScreen from "../../screens/common/NoShowResponseScreen";
+import BookingReviewsScreen from "../../screens/common/BookingReviewsScreen";
 
 
 const Stack = createNativeStackNavigator();
@@ -62,6 +63,8 @@ export default function ProfileStackNavigator() {
       <Stack.Screen name="ContactUs" component={ContactUsScreen} />
       <Stack.Screen name="ReportProblem" component={ReportProblemScreen} />
       <Stack.Screen name="NoShowResponse" component={NoShowResponseScreen} />
+      <Stack.Screen name="BookingReviews" component={BookingReviewsScreen} />
+      <Stack.Screen name="ClientReviews" component={BookingReviewsScreen} />
       <Stack.Screen name="AboutMurafiq" component={AboutMurafiqScreen} />
       <Stack.Screen name="SecuritySettings" component={SecuritySettingsScreen} />
       <Stack.Screen name="Settings" component={SettingsScreen} />

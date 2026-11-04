@@ -11,7 +11,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import axiosInstance from "../liv/axios";
+import axiosInstance from "../../liv/axios";
 
 // قراءة مرحلة التطبيق (V1 أو V2)
 const APP_STAGE = process.env.EXPO_PUBLIC_APP_STAGE || "V1";

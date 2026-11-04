@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useCallback } from "react";
+import React, { useState, useEffect, useContext, useCallback, useRef } from "react";
 import {
   View,
   Text,
@@ -116,9 +116,42 @@ const getRouteId = (value) => {
   return String(value);
 };
 
+const getNoShowDetails = (record) =>
+  record?.noShowDetails && typeof record.noShowDetails === "object"
+    ? record.noShowDetails
+    : record?.disputeDetails && typeof record.disputeDetails === "object"
+      ? record.disputeDetails
+      : record;
+
 // حالة السيرفر هي المرجع: الباك إند قد لا يرجّع حقول وصول كل طرف
 const isInProgressStatus = (b) =>
   ["in-progress", "in_progress", "inprogress"].includes(String(b?.status || "").toLowerCase());
+
+const ACTIVE_DISPUTE_STATUSES = new Set([
+  "active",
+  "open",
+  "pending",
+  "under-review",
+  "in-review",
+  "disputed",
+  "arbitration",
+  "contested",
+  "investigation",
+  "investigating",
+]);
+const CLOSED_DISPUTE_STATUSES = new Set([
+  "closed",
+  "resolved",
+  "dismissed",
+  "rejected",
+  "cancelled",
+  "completed",
+  "no-show-client",
+  "no-show-stylist",
+]);
+
+const normalizeDisputeStatus = (value) =>
+  String(value || "").toLowerCase().replace(/[_\s]+/g, "-");
 
 const format12h = (value) => {
   const m = /^(\d{1,2}):(\d{2})/.exec(String(value || ""));
@@ -139,6 +172,14 @@ const formatDuration = (minutes) => {
   if (h === 2) return "ساعتان";
   if (h <= 10) return `${h} ساعات`;
   return `${h} ساعة`;
+};
+
+const formatCountdown = (milliseconds) => {
+  const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+  return [hours, minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
 };
 
 const notify = (title, message) => {
@@ -225,6 +266,9 @@ export default function BookingDetailsScreen({ navigation, route }) {
   const [bookingNotFound, setBookingNotFound] = useState(Boolean(isRequestHistory));
   const [actionLoading, setActionLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [clockNow, setClockNow] = useState(Date.now());
+  const [cashOtpSectionY, setCashOtpSectionY] = useState(null);
+  const scrollRef = useRef(null);
   const [paymentStatus, setPaymentStatus] = useState(
     initialBooking?.paymentStatus || initialBooking?.raw?.paymentStatus || "UNPAID"
   );
@@ -264,6 +308,21 @@ export default function BookingDetailsScreen({ navigation, route }) {
   const isStylist = ["stylist", "companion", "helper"].includes(role);
   const isClient = !isStylist;
   const activeBookingId = getRouteId(booking?.id || booking?._id || routeBookingId);
+  const requireCashPayment = () => {
+    const isPaymentCollected = Boolean(booking?.cashCollectedAt);
+    if (isPaymentCollected) return true;
+
+    notify(
+      "تنبيه",
+      "تأكيد الدفع أولاً: يرجى إتمام وتأكيد الدفع النقدي عبر رمز التحقق (OTP) قبل إنهاء الجلسة رسمياً."
+    );
+    if (cashOtpSectionY != null) {
+      scrollRef.current?.scrollTo({ y: Math.max(cashOtpSectionY - 20, 0), animated: true });
+    } else {
+      scrollRef.current?.scrollToEnd({ animated: true });
+    }
+    return false;
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -385,6 +444,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
 
   // دالة تأكيد كود الكاش (تُنفذ بواسطة العميل وفقاً للباك إند)
   const handleVerifyCashOtp = async () => {
+    if (hasActiveDispute) return;
     if (cashOtp.trim().length !== 4) {
       notify("تنبيه", "يرجى إدخال رمز التحقق النقدي المكون من 4 أرقام");
       return;
@@ -392,14 +452,16 @@ export default function BookingDetailsScreen({ navigation, route }) {
 
     setVerifyingCash(true);
     try {
-      await verifyCashOtp(activeBookingId, cashOtp.trim());
+      const response = await verifyCashOtp(activeBookingId, cashOtp.trim());
+      const updatedBooking = getBookingFromResponse(response);
       notify("تم بنجاح", "تم تأكيد سداد المبلغ نقداً بنجاح! تم اعتماد الدفع.");
 
       setPaymentStatus("PAID");
       setBooking((prev) => ({
-        ...prev,
+        ...(prev || {}),
+        ...(updatedBooking || {}),
         paymentStatus: "PAID",
-        cashCollectedAt: new Date().toISOString(),
+        cashCollectedAt: updatedBooking?.cashCollectedAt || new Date().toISOString(),
       }));
       setCashOtp("");
     } catch (err) {
@@ -411,7 +473,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
 
   // تسجيل الوصول: حالة السيرفر (in-progress) هي المرجع لبدء الجلسة
   const handleCheckIn = async () => {
-    if (actionLoading) return;
+    if (actionLoading || hasActiveDispute) return;
     setActionLoading(true);
     try {
       const res = await checkInBooking(activeBookingId, location || {});
@@ -429,17 +491,10 @@ export default function BookingDetailsScreen({ navigation, route }) {
       if (!next[myField]) next[myField] = stamp;
       setLocalCheckedIn(true);
 
-      const sessionStarted =
-        isInProgressStatus(next) || (Boolean(next.clientCheckInAt) && Boolean(next.stylistCheckInAt));
+      const sessionStarted = Boolean(next.clientCheckInAt && next.stylistCheckInAt);
 
       if (sessionStarted) {
-        // السيرفر قال الجلسة بدأت = الطرفان سجّلا
-        next = {
-          ...next,
-          status: "in-progress",
-          clientCheckInAt: next.clientCheckInAt || stamp,
-          stylistCheckInAt: next.stylistCheckInAt || stamp,
-        };
+        next = { ...next, status: "in-progress" };
       }
 
       const wasInProgress = isInProgressStatus(booking);
@@ -458,18 +513,31 @@ export default function BookingDetailsScreen({ navigation, route }) {
   };
 
   const executeCompletion = async () => {
+    if (hasActiveDispute) return;
+    if (!requireCashPayment()) return;
     setActionLoading(true);
     try {
-      await confirmBookingCompletion(activeBookingId, {});
-      notify("مبارك!", "مبارك! تم إتمام الجلسة بنجاح وتحرير مستحقات المرافق.");
+      const response = await confirmBookingCompletion(activeBookingId, {});
+      const updatedBooking = getBookingFromResponse(response);
+      if (!updatedBooking) {
+        throw new Error("The completion confirmation response was empty");
+      }
 
-      setBooking((prev) => ({
-        ...prev,
-        status: "completed",
-        completedAt: new Date().toISOString(),
-      }));
+      setBooking((prev) => ({ ...(prev || {}), ...updatedBooking }));
+      const completionConfirmed =
+        String(updatedBooking.status || "").toLowerCase() === "completed" ||
+        Boolean(updatedBooking.completedAt);
 
-      if (!isStylist && !bookingReview) {
+      if (completionConfirmed) {
+        notify("تم إنهاء الجلسة", "أكد الطرفان الإنهاء، وسيتم احتساب قيمة الحجز كاملة كما تم الاتفاق.");
+      } else {
+        notify(
+          "تم إرسال تأكيدك",
+          "تم تسجيل رغبتك في إنهاء الجلسة. بعد تأكيد الطرف الآخر يُغلق الحجز بالقيمة الكاملة المتفق عليها."
+        );
+      }
+
+      if (completionConfirmed && !isStylist && !bookingReview) {
         setReviewModalVisible(true);
       }
     } catch (err) {
@@ -480,7 +548,12 @@ export default function BookingDetailsScreen({ navigation, route }) {
   };
 
   const handleComplete = () => {
-    const message = "هل انتهت جلسة التسوق بالفعل وترغب في إغلاق الحجز وتحرير الأرباح؟";
+    if (hasActiveDispute) return;
+    if (!requireCashPayment()) return;
+    const message =
+      remainingSessionMs > 0
+        ? "هل تريد إنهاء الجلسة مبكراً؟ بعد تأكيد الطرف الآخر، يُغلق الحجز بالقيمة الكاملة المتفق عليها دون تخفيض بسبب الإنهاء المبكر."
+        : "هل انتهت الجلسة بالفعل؟ يتطلب إغلاق الحجز تأكيد الطرفين، وتُحتسب القيمة الكاملة المتفق عليها.";
     if (Platform.OS === "web") {
       if (window.confirm(message)) executeCompletion();
     } else {
@@ -596,18 +669,135 @@ export default function BookingDetailsScreen({ navigation, route }) {
     .toLowerCase()
     .replace(/[_\s]+/g, "-");
   const disputeStatus = String(
-    currentBooking.dispute?.status || currentBooking.raw?.dispute?.status || ""
+    currentBooking.dispute?.status ||
+      currentBooking.disputeStatus ||
+      currentBooking.raw?.dispute?.status ||
+      currentBooking.raw?.disputeStatus ||
+      ""
   )
     .toLowerCase()
     .replace(/[_\s]+/g, "-");
+  const reportStatus = normalizeDisputeStatus(
+    currentBooking.reportStatus ||
+      currentBooking.noShowReport?.status ||
+      currentBooking.noShowReport?.reportStatus ||
+      currentBooking.noShowStatus ||
+      currentBooking.raw?.reportStatus ||
+      currentBooking.raw?.noShowReport?.status ||
+      currentBooking.raw?.noShowReport?.reportStatus ||
+      currentBooking.raw?.noShowStatus
+  );
+  const disputeRecord = currentBooking.dispute || currentBooking.raw?.dispute;
+  const noShowDetails = currentBooking.noShowDetails || currentBooking.raw?.noShowDetails;
+  const reportRecord =
+    currentBooking.noShowReport ||
+    currentBooking.noShow ||
+    currentBooking.raw?.noShowReport ||
+    currentBooking.raw?.noShow;
+  const disputeRecordStatus = normalizeDisputeStatus(
+    typeof disputeRecord === "object" ? disputeRecord.status : disputeRecord
+  );
+  const reportRecordStatus = normalizeDisputeStatus(
+    typeof reportRecord === "object" ? reportRecord.status : reportRecord
+  );
+  const noShowDetailsStatus = normalizeDisputeStatus(
+    noShowDetails?.status || noShowDetails?.reportStatus
+  );
+  const hasActiveDispute =
+    currentBooking.hasActiveDispute === true ||
+    currentBooking.raw?.hasActiveDispute === true ||
+    ((currentBooking.hasNoShowReport === true ||
+      currentBooking.noShowReported === true ||
+      currentBooking.raw?.hasNoShowReport === true ||
+      currentBooking.raw?.noShowReported === true) &&
+      !isNoShowClosed) ||
+    ACTIVE_DISPUTE_STATUSES.has(disputeStatus) ||
+    ACTIVE_DISPUTE_STATUSES.has(disputeRecordStatus) ||
+    ACTIVE_DISPUTE_STATUSES.has(reportStatus) ||
+    ACTIVE_DISPUTE_STATUSES.has(reportRecordStatus) ||
+    ACTIVE_DISPUTE_STATUSES.has(noShowDetailsStatus) ||
+    bookingStatuses.includes("disputed") ||
+    (Boolean(disputeRecord && Object.keys(disputeRecord).length) &&
+      !CLOSED_DISPUTE_STATUSES.has(disputeRecordStatus)) ||
+    (Boolean(noShowDetails?.reportedAt) &&
+      !noShowDetails?.settlementCompletedAt &&
+      !isNoShowClosed &&
+      !CLOSED_DISPUTE_STATUSES.has(reportStatus) &&
+      !CLOSED_DISPUTE_STATUSES.has(noShowDetailsStatus)) ||
+    (Boolean(reportRecord && Object.keys(reportRecord).length) &&
+      !isNoShowClosed &&
+      !CLOSED_DISPUTE_STATUSES.has(reportStatus) &&
+      !CLOSED_DISPUTE_STATUSES.has(reportRecordStatus)) ||
+    (Boolean(reportStatus) &&
+      !["none", "no-report", "not-reported"].includes(reportStatus) &&
+      !CLOSED_DISPUTE_STATUSES.has(reportStatus));
   const noShowRecords = [
     currentBooking.dispute,
     currentBooking.noShowReport,
     currentBooking.noShow,
+    currentBooking.noShowDetails,
     currentBooking.raw?.dispute,
     currentBooking.raw?.noShowReport,
     currentBooking.raw?.noShow,
+    currentBooking.raw?.noShowDetails,
   ].filter((record) => record && typeof record === "object");
+  const noShowReporterIds = noShowRecords
+    .map((record) => getNoShowDetails(record))
+    .flatMap((record) => [
+      record.reportedBy,
+      record.reporterId,
+      record.reporterUserId,
+      record.reporter,
+      record.raisedBy,
+    ])
+    .map(getRouteId)
+    .filter(Boolean);
+  const viewerId = getRouteId(user?.id || user?._id);
+  const clientUserId = getRouteId(
+    currentBooking.clientId || currentBooking.client?.user || currentBooking.client
+  );
+  const stylistUserId = getRouteId(
+    currentBooking.stylistId || currentBooking.stylist?.user || currentBooking.stylist
+  );
+  const isBookingClient = isClient && Boolean(viewerId && clientUserId === viewerId);
+  const isBookingStylist = isStylist && Boolean(viewerId && stylistUserId === viewerId);
+  const isAdmin = ["admin", "administrator", "superadmin", "super_admin"].includes(role);
+  const isNoShowReporter = Boolean(viewerId && noShowReporterIds.includes(viewerId));
+  const explicitReportedPartyIds = noShowRecords
+    .map((record) => getNoShowDetails(record))
+    .flatMap((record) => [
+      record.reportedUserId,
+      record.reportedPartyId,
+      record.accusedUserId,
+      record.responseRequiredFromUserId,
+    ])
+    .map(getRouteId)
+    .filter(Boolean);
+  const reportedAgainstRoles = noShowRecords
+    .map((record) => getNoShowDetails(record).reportedAgainst)
+    .map((value) => String(typeof value === "object" ? value.role || value.type || "" : value).toLowerCase());
+  const reportedAgainstStatus = bookingStatuses.find((status) =>
+    ["no-show-client", "no-show-stylist"].includes(status)
+  );
+  const routeReportedPartyRole = String(routeParams.reportedPartyRole || "")
+    .toLowerCase()
+    .replace(/s$/, "");
+  const isReportedParty =
+    (viewerId && explicitReportedPartyIds.includes(viewerId)) ||
+    (reportedAgainstRoles.some((reportedRole) =>
+      reportedRole === "client"
+        ? isBookingClient
+        : ["stylist", "companion", "helper"].includes(reportedRole)
+          ? isBookingStylist
+          : false
+    )) ||
+    (reportedAgainstStatus === "no-show-client" && isBookingClient) ||
+    (reportedAgainstStatus === "no-show-stylist" && isBookingStylist) ||
+    (viewerId === getRouteId(routeParams.reportedPartyId) &&
+      (isBookingClient || isBookingStylist)) ||
+    (routeParams.requiresResponse === true &&
+      ((routeReportedPartyRole === "client" && isBookingClient) ||
+        (["stylist", "companion", "helper"].includes(routeReportedPartyRole) && isBookingStylist)));
   const clientRespondedToNoShow = noShowRecords.some((record) => {
     const status = String(record.status || "")
       .toLowerCase()
@@ -644,10 +834,12 @@ export default function BookingDetailsScreen({ navigation, route }) {
     Boolean(currentBooking.noShowReported) ||
     Boolean(currentBooking.noShowReport) ||
     Boolean(currentBooking.noShow) ||
+    Boolean(currentBooking.noShowDetails) ||
     Boolean(currentBooking.raw?.hasNoShowReport) ||
     Boolean(currentBooking.raw?.noShowReported) ||
     Boolean(currentBooking.raw?.noShowReport) ||
     Boolean(currentBooking.raw?.noShow) ||
+    Boolean(currentBooking.raw?.noShowDetails) ||
     /no[-_]show/.test(
       String(currentBooking.dispute?.type || currentBooking.raw?.dispute?.type || "").toLowerCase()
     ) ||
@@ -665,20 +857,47 @@ export default function BookingDetailsScreen({ navigation, route }) {
     Boolean(routeParams?.isNoShowAlert) ||
     routeParams?.type === "no-show" ||
     /no[-_ ]show|عدم حضور|عدم الحضور|بلاغ غياب/.test(noShowNotificationLabel);
+  const canViewNoShowDetails = !hasNoShowDispute || isAdmin || isNoShowReporter;
   const rawPayStatus = String(
     paymentStatus || currentBooking.paymentStatus || currentBooking.raw?.paymentStatus || "UNPAID"
   ).toUpperCase();
   const isCancelled = cancelledFromNotification || rawStatus === "cancelled";
   const clientCheckedIn = Boolean(currentBooking.clientCheckInAt);
   const stylistCheckedIn = Boolean(currentBooking.stylistCheckInAt);
+  const bothCheckedIn = Boolean(clientCheckedIn && stylistCheckedIn);
   const currentUserCheckedIn = (isStylist ? stylistCheckedIn : clientCheckedIn) || localCheckedIn;
   const counterpartCheckedIn = isStylist ? clientCheckedIn : stylistCheckedIn;
 
   const isCompleted =
     rawStatus === "completed" || rawStatus === "fulfilled" || Boolean(currentBooking.completedAt);
 
-  const isInProgress =
-    isInProgressStatus(currentBooking) || (clientCheckedIn && stylistCheckedIn);
+  const isInProgress = !hasActiveDispute && bothCheckedIn;
+  const sessionStartTimes = [currentBooking.clientCheckInAt, currentBooking.stylistCheckInAt]
+    .map((value) => new Date(value).getTime());
+  const sessionStartMs =
+    bothCheckedIn && sessionStartTimes.every(Number.isFinite)
+      ? Math.max(...sessionStartTimes)
+      : null;
+  const sessionDurationMinutes = Number(
+    currentBooking.duration ?? currentBooking.durationMinutes
+  );
+  const sessionEndAt =
+    isInProgress &&
+    sessionStartMs != null &&
+    Number.isFinite(sessionDurationMinutes) &&
+    sessionDurationMinutes > 0
+      ? sessionStartMs + sessionDurationMinutes * 60 * 1000
+      : null;
+  const remainingSessionMs =
+    sessionEndAt == null ? 0 : Math.max(0, sessionEndAt - clockNow);
+  const overtimeMs =
+    sessionEndAt == null ? 0 : Math.max(0, clockNow - sessionEndAt);
+
+  useEffect(() => {
+    if (!isInProgress || sessionEndAt == null) return undefined;
+    const timerId = setInterval(() => setClockNow(Date.now()), 1000);
+    return () => clearInterval(timerId);
+  }, [isInProgress, sessionEndAt]);
 
   const isCashCollected = Boolean(currentBooking.cashCollectedAt);
 
@@ -696,7 +915,11 @@ export default function BookingDetailsScreen({ navigation, route }) {
   const priceValue = currentBooking.totalPrice ?? currentBooking.price ?? null;
 
   const showBottomBar =
-    !isCancelled && !isNoShowClosed && !(isCompleted && bookingReview);
+    !hasActiveDispute &&
+    canViewNoShowDetails &&
+    !isCancelled &&
+    !isNoShowClosed &&
+    !(isCompleted && bookingReview);
 
   // بانر الحالة بدون أخضر: بيج، بورجندي، وذهبي
   const banner = isNoShowClosed
@@ -714,9 +937,50 @@ export default function BookingDetailsScreen({ navigation, route }) {
       ? { icon: "checkmark-done-circle", text: "تم اكتمال هذه الجلسة بنجاح", bg: C.primaryDark, fg: "#FFFFFF", border: C.primaryDark, iconColor: C.gold }
       : isInProgress
         ? { icon: "play-circle", text: "الجلسة جارية الآن (تم تسجيل الوصول)", bg: C.goldSoft, fg: C.primaryDark, border: "#E6D3B3", iconColor: C.primary }
-        : isPaid
+      : currentUserCheckedIn && !counterpartCheckedIn
+        ? {
+            icon: "time-outline",
+            text: isStylist
+              ? "تم تسجيل وصولك، في انتظار وصول العميل"
+              : "تم تسجيل وصولك، في انتظار وصول المرافق",
+            bg: C.beige,
+            fg: C.primaryDark,
+            border: C.border,
+            iconColor: C.primary,
+          }
+        : counterpartCheckedIn && !currentUserCheckedIn
+          ? {
+              icon: "time-outline",
+              text: isStylist
+                ? "سجل العميل وصوله، يرجى تسجيل وصولك"
+                : "سجل المرافق وصوله، يرجى تسجيل وصولك",
+              bg: C.beige,
+              fg: C.primaryDark,
+              border: C.border,
+              iconColor: C.primary,
+            }
+      : isPaid
           ? { icon: "shield-checkmark", text: "تم تأكيد الدفع • جاهز لتسجيل الوصول", bg: C.beige, fg: C.primaryDark, border: C.border, iconColor: C.primary }
           : { icon: "alert-circle", text: APP_STAGE === "V1" ? "جلسة دفع نقدي (كاش عند المقابلة)" : "بانتظار سداد قيمة الجلسة وتأكيد الحجز", bg: C.beige, fg: C.primaryDark, border: C.border, iconColor: C.primary };
+  const visibleBanner = hasActiveDispute
+    ? {
+        icon: "pause-circle-outline",
+        text: "تم تعليق الجلسة لوجود بلاغ قيد المراجعة من الإدارة",
+        bg: "#F4EEF0",
+        fg: "#7C313D",
+        border: "#E8D8DB",
+        iconColor: "#7C313D",
+      }
+    : hasNoShowDispute && !canViewNoShowDetails
+      ? {
+          icon: "time-outline",
+          text: "حالة البلاغ: قيد المراجعة",
+          bg: C.beige,
+          fg: C.primaryDark,
+          border: C.border,
+          iconColor: C.primary,
+        }
+      : banner;
 
   const goBack = () =>
     navigation.canGoBack()
@@ -780,19 +1044,22 @@ export default function BookingDetailsScreen({ navigation, route }) {
 
         <Text style={styles.headerTitle}>تفاصيل الموعد</Text>
 
-        <TouchableOpacity
-          style={styles.manageBtn}
-          onPress={() =>
-            navigation.navigate("BookingDispute", { bookingId: activeBookingId, booking })
-          }
-          activeOpacity={0.8}
-        >
-          <Ionicons name="shield-checkmark-outline" size={16} color={C.primary} />
-          <Text style={styles.manageBtnText}>إدارة الحجز</Text>
-        </TouchableOpacity>
+        {canViewNoShowDetails ? (
+          <TouchableOpacity
+            style={styles.manageBtn}
+            onPress={() =>
+              navigation.navigate("BookingDispute", { bookingId: activeBookingId, booking })
+            }
+            activeOpacity={0.8}
+          >
+            <Ionicons name="shield-checkmark-outline" size={16} color={C.primary} />
+            <Text style={styles.manageBtnText}>إدارة الحجز</Text>
+          </TouchableOpacity>
+        ) : <View style={styles.manageBtnPlaceholder} />}
       </View>
 
       <ScrollView
+        ref={scrollRef}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[styles.content, { paddingBottom: showBottomBar ? 130 : 40 }]}
         refreshControl={
@@ -805,11 +1072,34 @@ export default function BookingDetailsScreen({ navigation, route }) {
         }
       >
         {/* بانر الحالة */}
-        <View style={[styles.banner, { backgroundColor: banner.bg, borderColor: banner.border }]}>
-          <Text style={[styles.bannerText, { color: banner.fg }]}>{banner.text}</Text>
-          <Ionicons name={banner.icon} size={22} color={banner.iconColor || banner.fg} />
+        <View style={[styles.banner, { backgroundColor: visibleBanner.bg, borderColor: visibleBanner.border }]}>
+          <Text style={[styles.bannerText, { color: visibleBanner.fg }]}>{visibleBanner.text}</Text>
+          <Ionicons name={visibleBanner.icon} size={22} color={visibleBanner.iconColor || visibleBanner.fg} />
         </View>
 
+        {!canViewNoShowDetails ? (
+          <View style={styles.noShowBanner}>
+            <View style={styles.noShowBannerContent}>
+              <Text style={styles.noShowBannerTitle}>حالة البلاغ: قيد المراجعة</Text>
+              {isReportedParty && (
+                <TouchableOpacity
+                  style={styles.noShowResponseButton}
+                  activeOpacity={0.88}
+                  onPress={() =>
+                    navigation.navigate("NoShowResponse", { bookingId: activeBookingId })
+                  }
+                >
+                  <Text style={styles.noShowResponseButtonText}>تقديم الرد الرسمي</Text>
+                  <Ionicons name="chevron-back" size={17} color="#FFFFFF" />
+                </TouchableOpacity>
+              )}
+            </View>
+            <View style={styles.noShowBannerIcon}>
+              <Ionicons name="lock-closed-outline" size={22} color="#6B1D2F" />
+            </View>
+          </View>
+        ) : (
+          <>
         {/* بانر بلاغ عدم الحضور */}
         {hasNoShowDispute && !isNoShowClosed && (
           <View style={styles.noShowBanner}>
@@ -907,6 +1197,27 @@ export default function BookingDetailsScreen({ navigation, route }) {
           />
         </InfoCard>
 
+        {sessionEndAt != null && !hasActiveDispute && (
+          <View style={styles.sessionTimerCard}>
+            <View style={styles.sessionTimerCopy}>
+              <Text style={styles.sessionTimerTitle}>
+                {remainingSessionMs > 0 ? "الوقت المتبقي للجلسة" : "وقت إضافي"}
+              </Text>
+              <Text style={styles.sessionTimerHint}>
+                {remainingSessionMs > 0
+                  ? "يمكن إنهاء الجلسة مبكراً، وتُحتسب القيمة الكاملة بعد تأكيد الطرفين."
+                  : "انتهت المدة المتوقعة؛ تستمر الجلسة حتى يؤكد الطرفان إنهاءها."}
+              </Text>
+            </View>
+            <Text style={styles.sessionTimerValue}>
+              {remainingSessionMs > 0
+                ? formatCountdown(remainingSessionMs)
+                : `+${formatCountdown(overtimeMs)}`}
+            </Text>
+            <Ionicons name="hourglass-outline" size={22} color="#7C313D" />
+          </View>
+        )}
+
         {/* الحساب والدفع */}
         <InfoCard icon="wallet-outline" title="تفاصيل الحساب والدفع" tone="dark" compact>
           <View style={[styles.priceRow, styles.priceRowCompact]}>
@@ -934,12 +1245,17 @@ export default function BookingDetailsScreen({ navigation, route }) {
         </InfoCard>
 
         {/* صندوق الكاش */}
-        {APP_STAGE === "V1" && !isCancelled && !isCashCollected && !isCompleted && (
-          <InfoCard
-            icon="cash-outline"
-            title={isClient ? "تأكيد سداد المبلغ نقداً (Cash OTP)" : "رمز تسليم الكاش للعميل"}
-            tone="beige"
-          >
+        {APP_STAGE === "V1" &&
+          !hasActiveDispute &&
+          !isCancelled &&
+          !isCashCollected &&
+          !isCompleted && (
+          <View onLayout={(event) => setCashOtpSectionY(event.nativeEvent.layout.y)}>
+            <InfoCard
+              icon="cash-outline"
+              title={isClient ? "تأكيد سداد المبلغ نقداً (Cash OTP)" : "رمز تسليم الكاش للعميل"}
+              tone="beige"
+            >
             {isClient ? (
               <View>
                 <Text style={styles.cashSub}>
@@ -1025,10 +1341,24 @@ export default function BookingDetailsScreen({ navigation, route }) {
                 )}
               </View>
             )}
-          </InfoCard>
+            </InfoCard>
+          </View>
         )}
 
         {/* كارت التقييم الفاخر */}
+        {isCompleted ? (
+          <TouchableOpacity
+            style={[styles.ghostBtn, { borderWidth: 1, borderColor: C.border, marginBottom: 14 }]}
+            onPress={() =>
+              navigation.navigate("BookingReviews", { bookingId: activeBookingId })
+            }
+            activeOpacity={0.85}
+          >
+            <Ionicons name="star-outline" size={17} color={C.primary} />
+            <Text style={styles.ghostBtnText}>عرض تقييمات الجلسة</Text>
+          </TouchableOpacity>
+        ) : null}
+
         {isCompleted && bookingReview ? (
           <View style={styles.reviewCard}>
             <View style={styles.reviewTop}>
@@ -1057,6 +1387,8 @@ export default function BookingDetailsScreen({ navigation, route }) {
             <Text style={styles.reviewThanks}>شكراً لمشاركتك تجربتك معنا</Text>
           </View>
         ) : null}
+          </>
+        )}
       </ScrollView>
 
       {/* الشريط السفلي */}
@@ -1090,7 +1422,11 @@ export default function BookingDetailsScreen({ navigation, route }) {
               ) : (
                 <>
                   <Ionicons name="checkmark-done" size={20} color="#fff" />
-                  <Text style={styles.bottomBtnText}>تأكيد إنهاء الجلسة وإغلاق الحجز</Text>
+                  <Text style={styles.bottomBtnText}>
+                    {remainingSessionMs > 0
+                      ? "إنهاء الجلسة مبكراً بالقيمة الكاملة"
+                      : "تأكيد إنهاء الجلسة وإغلاق الحجز"}
+                  </Text>
                 </>
               )}
             </TouchableOpacity>
@@ -1233,6 +1569,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
   },
+  manageBtnPlaceholder: { width: 92 },
   manageBtnText: { fontSize: 12, fontWeight: "800", color: C.primary },
 
   content: { paddingHorizontal: 18, paddingTop: 6 },
@@ -1291,6 +1628,26 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   bannerText: { flex: 1, fontSize: 13.5, fontWeight: "800", textAlign: "right" },
+  sessionTimerCard: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 12,
+    backgroundColor: "#FBF9F7",
+    borderWidth: 1,
+    borderColor: "#E8D8DB",
+    borderRadius: 18,
+    padding: 14,
+    marginBottom: 14,
+  },
+  sessionTimerCopy: { flex: 1, alignItems: "flex-end" },
+  sessionTimerTitle: { fontSize: 13, fontWeight: "800", color: "#7C313D" },
+  sessionTimerHint: { fontSize: 11, color: C.muted, marginTop: 4, textAlign: "right", lineHeight: 17 },
+  sessionTimerValue: {
+    color: "#7C313D",
+    fontSize: 19,
+    fontWeight: "900",
+    fontVariant: ["tabular-nums"],
+  },
 noShowBanner: {
     flexDirection: "row-reverse",
     alignItems: "center",

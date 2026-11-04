@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import axiosInstance from "../liv/axios";
 import { imageUpload } from "../api/users";
+import { useAuth } from "../context/AuthContext";
 
 const isHttpUrl = (value) => {
   if (typeof value !== "string" || !value.trim()) return false;
@@ -28,8 +29,37 @@ const isHttpUrl = (value) => {
   }
 };
 
+const getId = (value) => {
+  if (!value) return null;
+  if (typeof value === "object") {
+    const id = value.id || value._id;
+    return id ? String(id) : null;
+  }
+  return String(value);
+};
+
+const getReporterIds = (record) =>
+  [
+    record?.noShowDetails,
+    record?.booking?.noShowDetails,
+    record?.disputeDetails?.noShowDetails,
+    record?.disputeDetails,
+    record,
+  ]
+    .map((details) =>
+      getId(
+        details?.reportedBy ||
+          details?.reporterId ||
+          details?.reporterUserId ||
+          details?.reporter ||
+          details?.raisedBy
+      )
+    )
+    .filter(Boolean);
+
 export default function BookingDisputeScreen({ navigation, route }) {
   const { bookingId } = route.params || {};
+  const { user } = useAuth();
 
   const [activeTab, setActiveTab] = useState("noshow"); // 'cancel' | 'noshow' | 'dispute'
   const [loading, setLoading] = useState(false);
@@ -44,6 +74,19 @@ export default function BookingDisputeScreen({ navigation, route }) {
   const [evidenceImage, setEvidenceImage] = useState(null);
   const [uploadingEvidence, setUploadingEvidence] = useState(false);
   const [existingDispute, setExistingDispute] = useState(null);
+  const userId = getId(user?.id || user?._id);
+  const role = String(user?.role || "").toLowerCase();
+  const isAdmin = ["admin", "administrator", "superadmin", "super_admin"].includes(role);
+  const reportRecords = [
+    existingDispute?.noShowDetails,
+    existingDispute?.disputeDetails?.noShowDetails,
+    existingDispute?.disputeDetails,
+    existingDispute,
+    route.params?.booking?.noShowDetails,
+    route.params?.booking?.raw?.noShowDetails,
+  ].filter(Boolean);
+  const canViewSensitiveDisputeDetails =
+    isAdmin || Boolean(userId && reportRecords.some((record) => getReporterIds(record).includes(userId)));
 
   const showAlert = (title, msg, onOk) => {
     if (Platform.OS === "web") {
@@ -60,8 +103,21 @@ export default function BookingDisputeScreen({ navigation, route }) {
       try {
         const res = await axiosInstance.get(`/bookings/${bookingId}/dispute`);
         const data = res?.data?.data || res?.data;
-        if (isMounted && data && (data.status || data.reason || data._id || data.id)) {
-          setExistingDispute(data);
+        if (
+          isMounted &&
+          data &&
+          (data.disputeDetails || data.noShowDetails || data.reason || data.evidence)
+        ) {
+          const canViewDetails =
+            isAdmin || Boolean(userId && getReporterIds(data).includes(userId));
+          setExistingDispute(
+            canViewDetails
+              ? data
+              : {
+                  status: "قيد المراجعة",
+                  reason: null,
+                }
+          );
         }
       } catch (err) {
         // لا يوجد نزاع قائم
@@ -71,7 +127,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
     return () => {
       isMounted = false;
     };
-  }, [bookingId]);
+  }, [bookingId, isAdmin, userId]);
 
   // 1. حساب تسعيرة وغرامة الإلغاء
   const handleGetCancellationQuote = async () => {
@@ -335,12 +391,19 @@ export default function BookingDisputeScreen({ navigation, route }) {
                 </View>
                 <Text style={styles.existingTitle}>يوجد نزاع مفتوح بالفعل لهذا الحجز</Text>
                 <Text style={styles.existingStatusBadge}>
-                  الحالة: {existingDispute.status || "قيد التحقيق والمراجعة"}
+                  الحالة: {existingDispute.status || "قيد المراجعة"}
                 </Text>
-                {existingDispute.reason ? (
-                  <Text style={styles.existingText}>تفاصيل النزاع: {existingDispute.reason}</Text>
+                {(existingDispute.reason || existingDispute.disputeDetails?.reason) &&
+                canViewSensitiveDisputeDetails ? (
+                  <Text style={styles.existingText}>
+                    تفاصيل النزاع: {existingDispute.reason || existingDispute.disputeDetails.reason}
+                  </Text>
                 ) : (
-                  <Text style={styles.existingText}>تم تعليق تسوية الحجز وتحويل الأمر للإدارة للتحكيم.</Text>
+                  <Text style={styles.existingText}>
+                    {canViewSensitiveDisputeDetails
+                      ? "تم تعليق تسوية الحجز وتحويل الأمر للإدارة للتحكيم."
+                      : "تفاصيل البلاغ متاحة للمبلّغ أو إدارة المنصة فقط."}
+                  </Text>
                 )}
               </View>
             ) : (

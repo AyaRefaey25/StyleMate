@@ -53,6 +53,23 @@ export default function ProcessClothScreen({ route, navigation }) {
     }
   };
 
+  const showWardrobeLimitAlert = () => {
+    const title = "سعة خزانتك اكتملت";
+    const message =
+      "لقد وصلتِ للحد الأقصى في باقتك الحالية. يمكنكِ حذف بعض القطع لتفريغ مساحة، أو الاطلاع على الباقات المتاحة لزيادة سعة الخزانة.";
+    const openPlans = () => navigation.navigate("SubscriptionPlans");
+
+    if (Platform.OS === "web") {
+      if (window.confirm(`${title}\n${message}`)) openPlans();
+      return;
+    }
+
+    Alert.alert(title, message, [
+      { text: "حسناً", style: "cancel" },
+      { text: "عرض الباقات", onPress: openPlans },
+    ]);
+  };
+
   const handleSaveToCloset = async () => {
     if (!processedUri || isSaving) return;
 
@@ -77,6 +94,11 @@ const uploadRef = await uploadImageToCloudinary(processedUri, "wardrobe");
       );
     } catch (error) {
       console.log("خطأ حفظ القطعة:", error?.response?.data || error.message);
+      if (error?.response?.status === 429) {
+        showWardrobeLimitAlert();
+        return;
+      }
+
       const serverMessage =
         error?.response?.data?.message ||
         error?.message ||

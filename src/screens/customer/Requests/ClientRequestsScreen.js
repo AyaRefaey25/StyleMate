@@ -9,6 +9,7 @@ import {
   RefreshControl,
   Image,
   Platform,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -30,6 +31,27 @@ const THEME = {
   border: "#ECE5DE",
   bg: "#FAF8FC",
   card: "#FFFFFF",
+};
+
+const extractOffers = (response) => {
+  const payload = response?.data?.data ?? response?.data ?? response;
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.offers)) return payload.offers;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+};
+
+const getReportedOffersCount = (request) => {
+  const value =
+    request?.offersCount ??
+    request?.offers_count ??
+    request?.activeOffersCount ??
+    (Array.isArray(request?.offers) ? request.offers.length : undefined);
+  const count = Number(value);
+  return value !== undefined && value !== null && value !== "" && Number.isFinite(count) && count >= 0
+    ? count
+    : null;
 };
 
 export default function ClientRequestsScreen({ navigation }) {
@@ -58,35 +80,20 @@ export default function ClientRequestsScreen({ navigation }) {
         list = payload.data;
       }
 
-      // فرز وتحديد أول 4 طلبات حديثة فقط لفحص عروضها (لحماية الـ Rate Limit)
-      const topActiveRequests = list.slice(0, 4);
+      const editableRequests = list.filter((req) =>
+        ["PENDING", "OPEN"].includes(String(req.status || "").toUpperCase())
+      );
 
       const offersChecks = await Promise.allSettled(
-        topActiveRequests.map(async (req) => {
+        editableRequests.map(async (req) => {
           const reqId = req._id || req.id;
-          const status = String(req.status || "").toUpperCase();
-          if (status === "CANCELLED" || status === "REJECTED") {
-            return { reqId, count: 0, latestOffer: null };
-          }
-
-          try {
-            const offersRes = await getOffersForRequest(reqId);
-            const offersData =
-              offersRes?.data?.offers ||
-              offersRes?.data?.items ||
-              offersRes?.data?.data ||
-              (Array.isArray(offersRes?.data) ? offersRes.data : []) ||
-              offersRes?.offers ||
-              [];
-            const validOffers = Array.isArray(offersData) ? offersData : [];
-            return {
-              reqId,
-              count: validOffers.length,
-              latestOffer: validOffers.length > 0 ? validOffers[0] : null,
-            };
-          } catch {
-            return { reqId, count: 0, latestOffer: null };
-          }
+          const offersRes = await getOffersForRequest(reqId);
+          const validOffers = extractOffers(offersRes);
+          return {
+            reqId,
+            count: validOffers.length,
+            latestOffer: validOffers.length > 0 ? validOffers[0] : null,
+          };
         })
       );
 
@@ -95,15 +102,22 @@ export default function ClientRequestsScreen({ navigation }) {
       offersChecks.forEach((result) => {
         if (result.status === "fulfilled" && result.value?.reqId) {
           offersMap[String(result.value.reqId)] = result.value;
+        } else if (result.status === "rejected") {
+          console.log(
+            "Error checking request offers:",
+            result.reason?.response?.data || result.reason?.message
+          );
         }
       });
 
       const enriched = list.map((item) => {
         const id = String(item._id || item.id);
         const check = offersMap[id];
+        const reportedCount = getReportedOffersCount(item);
         return {
           ...item,
-          liveOffersCount: check ? check.count : (item.offersCount || 0),
+          liveOffersCount: check ? check.count : reportedCount ?? 0,
+          offersCountVerified: Boolean(check),
           latestOffer: check ? check.latestOffer : null,
         };
       });
@@ -140,11 +154,8 @@ export default function ClientRequestsScreen({ navigation }) {
     const statusUpper = String(item.status || "").toUpperCase();
 
     const offersCount =
-      Number(item.liveOffersCount) ||
-      Number(item.offersCount) ||
-      Number(item.offers_count) ||
-      Number(item.activeOffersCount) ||
-      (Array.isArray(item.offers) ? item.offers.length : 0);
+      Number(item.liveOffersCount ?? getReportedOffersCount(item) ?? 0);
+    const editableStatus = ["PENDING", "OPEN"].includes(statusUpper);
 
     const isRejected =
       statusUpper === "REJECTED" ||
@@ -166,10 +177,52 @@ export default function ClientRequestsScreen({ navigation }) {
       isDirect,
       isBroadcast: !isDirect,
       offersCount,
+      canEdit: editableStatus && offersCount === 0 && item.offersCountVerified === true,
       isRejected,
       hasActiveOffers,
       isBooked,
     };
+  };
+
+  const handleEditRequest = async (item) => {
+    const requestId = item._id || item.id;
+    if (!requestId) return;
+
+    try {
+      const latestOffers = extractOffers(await getOffersForRequest(requestId));
+      const latestCount = latestOffers.length;
+      setRequests((current) =>
+        current.map((request) =>
+          String(request._id || request.id) === String(requestId)
+            ? {
+                ...request,
+                liveOffersCount: latestCount,
+                offersCountVerified: true,
+                latestOffer: latestOffers[0] || null,
+              }
+            : request
+        )
+      );
+      if (latestCount > 0) {
+        if (Platform.OS === "web") {
+          window.alert("لم يعد بالإمكان تعديل الطلب بعد استلام عرض واحد أو أكثر.");
+        } else {
+          Alert.alert("تعذر تعديل الطلب", "لم يعد بالإمكان تعديل الطلب بعد استلام عرض واحد أو أكثر.");
+        }
+        return;
+      }
+
+      navigation.navigate("PostRequest", {
+        editRequest: item,
+        editRequestId: requestId,
+      });
+    } catch (error) {
+      console.log("Error verifying request offers before edit:", error?.response?.data || error.message);
+      const message =
+        "تعذر التحقق من العروض الحالية، لذلك لم نفتح التعديل. حدّث قائمة الطلبات وحاول مرة أخرى.";
+      if (Platform.OS === "web") window.alert(message);
+      else Alert.alert("تعذر التحقق", message);
+    }
   };
 
   const handleCardPress = (item) => {
@@ -185,8 +238,15 @@ export default function ClientRequestsScreen({ navigation }) {
   };
 
   const renderItem = ({ item }) => {
-    const { isDirect, isBroadcast, offersCount, isRejected, hasActiveOffers, isBooked } =
-      getRequestStatusInfo(item);
+    const {
+      isDirect,
+      isBroadcast,
+      offersCount,
+      isRejected,
+      hasActiveOffers,
+      isBooked,
+      canEdit,
+    } = getRequestStatusInfo(item);
 
     const stylistObj = item.stylist || item.stylistId || {};
     const stylistName = stylistObj.name || stylistObj.nameAr || (isDirect ? "خبير مظهر خاص" : null);
@@ -337,6 +397,16 @@ export default function ClientRequestsScreen({ navigation }) {
                 {isBroadcast ? "بانتظار تقديم العروض..." : "بانتظار رد وموافقة المرافق..."}
               </Text>
             </View>
+            {canEdit ? (
+              <TouchableOpacity
+                style={styles.editRequestButton}
+                onPress={() => handleEditRequest(item)}
+                activeOpacity={0.85}
+              >
+                <Feather name="edit-2" size={13} color={THEME.primary} />
+                <Text style={styles.editRequestButtonText}>تعديل الطلب</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
         )}
       </View>
@@ -524,6 +594,18 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: THEME.gold,
   },
+  editRequestButton: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 7,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: THEME.primaryBorder,
+    backgroundColor: THEME.primaryLight,
+  },
+  editRequestButtonText: { color: THEME.primary, fontSize: 11.5, fontWeight: "800" },
   statusTextRejected: {
     fontSize: 12,
     fontWeight: "700",

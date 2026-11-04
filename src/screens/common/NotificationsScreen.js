@@ -264,7 +264,7 @@ function unreadMessage(count) {
 /* ------------------------------------------------------------------ */
 /* تحديد وجهة الإشعار (دالة نقية ومباشرة بدون استدعاءات شبكة)         */
 /* ------------------------------------------------------------------ */
-function resolveTarget(notification, isStylist) {
+function resolveTarget(notification, isStylist, user) {
   const raw = notification.raw || notification;
   const fallback = {
     screen: isStylist ? SCREENS.stylistHome : SCREENS.clientFallback,
@@ -387,12 +387,115 @@ function resolveTarget(notification, isStylist) {
       asId(notification.targetId) ||
       related;
     if (!noShowBookingId) return fallback;
-    return isStylist
-      ? {
-          screen: SCREENS.bookingDetails,
-          params: { bookingId: noShowBookingId, isNoShowAlert: true },
-        }
-      : { screen: SCREENS.noShow, params: { bookingId: noShowBookingId } };
+
+    const noShowStatuses = [
+      data.noShowStatus,
+      data.bookingStatus,
+      data.status,
+      data.booking?.status,
+      data.noShowReport?.status,
+      data.noShow?.status,
+      raw.noShowStatus,
+      raw.bookingStatus,
+      raw.status,
+    ].map((status) =>
+      String(status || "").toLowerCase().replace(/[_\s]+/g, "-")
+    );
+    const isClosedNoShow =
+      noShowStatuses.some(
+        (status) =>
+          ["no-show-client", "no-show-stylist", "resolved", "closed", "completed"].includes(
+            status
+          ) ||
+          status.includes("resolved") ||
+          status.includes("closed")
+      ) ||
+      /^system[-_]no[-_]show[-_](?:client|stylist)$/.test(type) ||
+      /(?:resolved|closed|حسم|إغلاق|اغلاق|تم إغلاق)/i.test(noShowLabel);
+
+    const userId = asId(user?._id || user?.id);
+    const userRole = isStylist ? "stylist" : "client";
+    const partyValues = [
+      data.accusedRole,
+      data.reportedPartyRole,
+      data.respondentRole,
+      data.reportedUserRole,
+      data.accusedPartyRole,
+      data.responseRequiredFrom,
+      data.accusedParty,
+      data.reportedParty,
+      data.respondent,
+      raw.accusedRole,
+      raw.reportedPartyRole,
+      raw.respondentRole,
+      raw.reportedUserRole,
+      raw.accusedPartyRole,
+      raw.accusedParty,
+      raw.reportedParty,
+      raw.respondent,
+    ];
+    const partyIds = [
+      data.accusedUserId,
+      data.reportedPartyId,
+      data.respondentId,
+      data.reportedUserId,
+      data.responseRequiredFromId,
+      data.accusedParty?.id || data.accusedParty?._id,
+      data.reportedParty?.id || data.reportedParty?._id,
+      data.respondent?.id || data.respondent?._id,
+      raw.accusedUserId,
+      raw.reportedPartyId,
+      raw.respondentId,
+      raw.reportedUserId,
+      raw.accusedParty?.id || raw.accusedParty?._id,
+      raw.reportedParty?.id || raw.reportedParty?._id,
+      raw.respondent?.id || raw.respondent?._id,
+    ]
+      .map(asId)
+      .filter(Boolean);
+    const accusedRole = partyValues
+      .map((value) =>
+        String(typeof value === "object" ? value?.role || value?.userRole || "" : value || "")
+          .toLowerCase()
+          .replace(/s$/, "")
+      )
+      .find((role) => ["client", "customer", "stylist", "companion", "helper"].includes(role));
+    const roleMatchesUser =
+      accusedRole &&
+      ((["client", "customer"].includes(accusedRole) && userRole === "client") ||
+        (["stylist", "companion", "helper"].includes(accusedRole) && userRole === "stylist"));
+    const idMatchesUser = userId && partyIds.includes(userId);
+    const explicitResponseRequest =
+      data.requiresResponse === true ||
+      data.responseRequired === true ||
+      data.actionRequired === true ||
+      raw.requiresResponse === true ||
+      raw.responseRequired === true ||
+      raw.actionRequired === true ||
+      /^(?:respond|counter-response|no-show-response)$/.test(
+        String(data.action || raw.action || "").toLowerCase()
+      ) ||
+      /^(?:no[-_]show[-_]pending|no[-_]show[-_]response[-_]required)$/.test(type);
+    const callerIsReportedParty =
+      Boolean(roleMatchesUser || idMatchesUser) &&
+      (!accusedRole || Boolean(roleMatchesUser) || Boolean(idMatchesUser));
+
+    if (!isClosedNoShow && explicitResponseRequest && callerIsReportedParty) {
+      return {
+        screen: SCREENS.noShow,
+        params: {
+          bookingId: noShowBookingId,
+          requiresResponse: true,
+          reportedPartyRole: accusedRole || userRole,
+          reportedPartyId: userId,
+        },
+      };
+    }
+
+    return {
+      screen: SCREENS.bookingDetails,
+      params: { bookingId: noShowBookingId, isNoShowAlert: true },
+    };
   }
 
   const isRequestNotification =
@@ -652,14 +755,18 @@ const currentNotifications = useMemo(
     }
 
     const raw = notification.raw || notification;
-    const target = resolveTarget(notification, isStylist);
-    if (target.screen === SCREENS.noShow || target.params?.isNoShowAlert) {
+    const target = resolveTarget(notification, isStylist, user);
+    if (target.screen === SCREENS.noShow) {
       if (!target.params?.bookingId) {
         console.warn("Cannot open no-show notification without a valid booking ID.", notification);
         navigation.navigate(isStylist ? SCREENS.stylistHome : SCREENS.clientFallback);
         return;
       }
       navigation.navigate(target.screen, target.params);
+      return;
+    }
+    if (target.params?.isNoShowAlert) {
+      navigation.navigate(SCREENS.bookingDetails, { bookingId: target.params.bookingId });
       return;
     }
 
@@ -724,7 +831,7 @@ const currentNotifications = useMemo(
       ]
         .map(asId)
         .find(Boolean) || null;
-    const resolvedTarget = resolveTarget({ ...notification, targetId }, isStylist);
+    const resolvedTarget = resolveTarget({ ...notification, targetId }, isStylist, user);
     const targetBookingId =
       resolvedTarget.screen === SCREENS.bookingDetails
         ? asId(resolvedTarget.params?.bookingId ?? resolvedTarget.params?.id ?? targetId)

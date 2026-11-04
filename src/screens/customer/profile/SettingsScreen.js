@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../../context/AuthContext";
+import { logoutAllDevices } from "../../../api/auth";
 
 // روابط المتاجر الرسمية
 const STORE_LINKS = {
@@ -39,6 +40,39 @@ export default function SettingsScreen({ navigation }) {
         onPress: async () => {
           await logout();
         },
+      },
+    ]);
+  };
+
+  const handleLogoutAllDevices = () => {
+    const performLogout = async () => {
+      try {
+        await logoutAllDevices();
+        await logout();
+      } catch (error) {
+        const message =
+          error?.response?.data?.message || "تعذر تسجيل الخروج من جميع الأجهزة.";
+        if (Platform.OS === "web") {
+          window.alert(message);
+        } else {
+          Alert.alert("خطأ", message);
+        }
+      }
+    };
+
+    if (Platform.OS === "web") {
+      if (window.confirm("هل تريد تسجيل الخروج من جميع الأجهزة النشطة؟")) {
+        performLogout();
+      }
+      return;
+    }
+
+    Alert.alert("تسجيل الخروج من جميع الأجهزة", "هل تريد تسجيل الخروج من جميع الأجهزة النشطة؟", [
+      { text: "إلغاء", style: "cancel" },
+      {
+        text: "تسجيل الخروج",
+        style: "destructive",
+        onPress: performLogout,
       },
     ]);
   };
@@ -225,6 +259,24 @@ export default function SettingsScreen({ navigation }) {
               <Text style={styles.rowText}>الأمان وكلمة المرور والجلسات</Text>
             </View>
             <Ionicons name="chevron-back" size={18} color="#A89F97" />
+          </TouchableOpacity>
+
+          <View style={styles.separator} />
+
+          <TouchableOpacity
+            style={styles.row}
+            activeOpacity={0.7}
+            onPress={handleLogoutAllDevices}
+          >
+            <View style={styles.rowRight}>
+              <View style={[styles.iconCircle, { backgroundColor: "#FFF5F5" }]}>
+                <Ionicons name="phone-portrait-outline" size={19} color="#DC2626" />
+              </View>
+              <Text style={[styles.rowText, { color: "#DC2626" }]}>
+                تسجيل الخروج من جميع الأجهزة
+              </Text>
+            </View>
+            <Ionicons name="chevron-back" size={18} color="#FCA5A5" />
           </TouchableOpacity>
 
           <View style={styles.separator} />

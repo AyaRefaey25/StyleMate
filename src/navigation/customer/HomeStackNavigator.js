@@ -19,6 +19,7 @@ import BookingDisputeScreen from "../../screens/BookingDisputeScreen";
 import SecuritySettingsScreen from "../../screens/settings/SecuritySettingsScreen";
 import ReportProblemScreen from '../../screens/settings/ReportProblemScreen';
 import NoShowResponseScreen from '../../screens/common/NoShowResponseScreen';
+import BookingReviewsScreen from '../../screens/common/BookingReviewsScreen';
 import ForgotPasswordScreen from "../../screens/auth/ForgotPasswordScreen";
 import VerificationScreen from "../../screens/auth/VerificationScreen";
 import ExploreScreen from "../../screens/customer/helper/ExploreScreen";
@@ -55,6 +56,7 @@ export default function HomeStackNavigator() {
 <Stack.Screen name="SecuritySettings" component={SecuritySettingsScreen} />
 <Stack.Screen name="ReportProblem" component={ReportProblemScreen} />
 <Stack.Screen name="NoShowResponse" component={NoShowResponseScreen} />
+<Stack.Screen name="BookingReviews" component={BookingReviewsScreen} />
 <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
 <Stack.Screen name="Verification" component={VerificationScreen} />
 <Stack.Screen name="HelperProfile" component={HelperProfileScreen} />

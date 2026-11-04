@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -15,7 +15,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-import { createServiceRequest } from "../../../api/requests";
+import { createServiceRequest, updateServiceRequest } from "../../../api/requests";
 import LuxuryDatePickerModal from "../../../components/shared/LuxuryDatePickerModal";
 import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
 
@@ -41,6 +41,14 @@ const toEnglishDigits = (value) =>
   });
 
 const normalizeTimeDigits = (value) => toEnglishDigits(value).replace(/[^0-9]/g, "").slice(0, 2);
+
+const DURATION_OPTIONS = [
+  { hours: 1, label: "ساعة واحدة" },
+  { hours: 2, label: "ساعتان" },
+  { hours: 3, label: "3 ساعات" },
+  { hours: 4, label: "4 ساعات" },
+  { hours: 5, label: "5 ساعات" },
+];
 
 const showMessage = (title, message) => {
   if (Platform.OS === "web") window.alert(`${title}\n${message}`);
@@ -69,9 +77,22 @@ function FormCard({ icon, title, tone = "white", children, style }) {
 }
 
 export default function PostRequestScreen({ navigation, route }) {
-  const targetStylistId = route?.params?.stylistId || route?.params?.targetStylistId;
+  const editRequest = route?.params?.editRequest || null;
+  const editRequestId =
+    route?.params?.editRequestId || editRequest?._id || editRequest?.id || null;
+  const targetStylistId =
+    route?.params?.stylistId ||
+    route?.params?.targetStylistId ||
+    editRequest?.targetStylistId?._id ||
+    editRequest?.targetStylistId?.id ||
+    (typeof editRequest?.targetStylistId === "string" ? editRequest.targetStylistId : null) ||
+    editRequest?.stylistId?._id ||
+    editRequest?.stylistId?.id ||
+    (typeof editRequest?.stylistId === "string" ? editRequest.stylistId : null) ||
+    editRequest?.stylist?._id ||
+    editRequest?.stylist?.id;
   const targetStylistName = route?.params?.stylistName;
-  const isDirectRequest = Boolean(targetStylistId);
+  const isDirectRequest = Boolean(targetStylistId || editRequest?.visibility === "direct");
 
   const [title, setTitle] = useState(
     isDirectRequest ? `طلب مرافقة خاص مع ${targetStylistName || "المنسق"}` : ""
@@ -89,9 +110,65 @@ export default function PostRequestScreen({ navigation, route }) {
   const [hour, setHour] = useState("4");
   const [minute, setMinute] = useState("00");
   const [period, setPeriod] = useState("PM");
+  const [durationHours, setDurationHours] = useState(2);
 
   const [preferredGender, setPreferredGender] = useState("any");
   const [loading, setLoading] = useState(false);
+  const isEditing = Boolean(editRequestId);
+
+  useEffect(() => {
+    if (!editRequest) return;
+
+    setTitle(editRequest.title || "");
+    setDescription(editRequest.description || "");
+    const storedDuration = Number(editRequest.duration ?? editRequest.durationMinutes);
+    const descriptionDuration = toEnglishDigits(editRequest.description || "").match(
+      /(?:مدة الجلسة|لمدة)\D{0,10}(\d{1,2})\s*(?:ساعات|ساعة)/
+    );
+    const parsedDurationHours =
+      Number.isFinite(storedDuration) && storedDuration > 0
+        ? Math.round(storedDuration / 60)
+        : Number(descriptionDuration?.[1]);
+    if (parsedDurationHours >= 1 && parsedDurationHours <= 5) {
+      setDurationHours(parsedDurationHours);
+    }
+    const minBudget =
+      editRequest.budgetRange?.min ??
+      editRequest.budget ??
+      editRequest.price ??
+      "";
+    setBudget(minBudget === "" ? "" : String(minBudget));
+    setPreferredGender(editRequest.preferredStylistGender || "any");
+
+    const location = editRequest.meetingLocation || {};
+    const coordinates = location.location?.coordinates || location.coordinates;
+    if (Array.isArray(coordinates) && coordinates.length >= 2) {
+      setPlace({
+        address: location.address || "",
+        name: location.name || "",
+        lng: Number(coordinates[0]),
+        lat: Number(coordinates[1]),
+      });
+      setManualLocation("");
+    } else {
+      setPlace(null);
+      setManualLocation(location.address || "");
+    }
+
+    const dateValue = editRequest.date || editRequest.meetingDate || editRequest.scheduledDate;
+    const parsedDate = dateValue ? new Date(dateValue) : null;
+    if (parsedDate && !Number.isNaN(parsedDate.getTime())) setSelectedDate(parsedDate);
+
+    const timeMatch = String(editRequest.time || editRequest.preferredTime || "").match(
+      /^(\d{1,2}):(\d{2})/
+    );
+    if (timeMatch) {
+      const hours = Number(timeMatch[1]);
+      setHour(String(hours % 12 || 12));
+      setMinute(timeMatch[2]);
+      setPeriod(hours >= 12 ? "PM" : "AM");
+    }
+  }, [editRequest]);
 
   const resetForm = () => {
     setTitle("");
@@ -103,6 +180,7 @@ export default function PostRequestScreen({ navigation, route }) {
     setHour("4");
     setMinute("00");
     setPeriod("PM");
+    setDurationHours(2);
     setPreferredGender("any");
   };
 
@@ -157,7 +235,11 @@ export default function PostRequestScreen({ navigation, route }) {
     };
 
     if (isDirectRequest) payload.targetStylistId = targetStylistId;
-    if (description.trim()) payload.description = description.trim();
+    const durationPrefix = `مدة الجلسة: ${durationHours} ساعات`;
+    const cleanDesc = description.replace(/^\s*مدة الجلسة\s*:.*$/gm, "").trim();
+    payload.description = cleanDesc ? `${durationPrefix}\n${cleanDesc}` : durationPrefix;
+    payload.duration = durationHours * 60;
+    payload.durationMinutes = durationHours * 60;
 
     // مكان اللقاء: الاسم المقروء + نقطة GPS للمكان بالضبط
     if (place) {
@@ -181,32 +263,67 @@ export default function PostRequestScreen({ navigation, route }) {
     try {
       setLoading(true);
 
-      try {
-        await createServiceRequest(payload);
-      } catch (firstError) {
-        // لو رفض السيرفر حقل الإحداثيات، نعيد المحاولة مرة واحدة بالعنوان فقط
-        const hasCoords = Boolean(payload.meetingLocation?.location);
-        if (firstError?.response?.status === 400 && hasCoords) {
-          if (__DEV__) console.log("Retrying without coordinates:", firstError?.response?.data?.message);
-          await createServiceRequest({
-            ...payload,
-            meetingLocation: { address: payload.meetingLocation.address },
-          });
-        } else {
-          throw firstError;
+      if (isEditing) {
+        const editPayload = {
+          title: payload.title,
+          description: payload.description || "",
+          date: payload.date,
+          time: payload.time,
+          duration: payload.duration,
+          durationMinutes: payload.durationMinutes,
+        };
+
+        if (place) {
+          editPayload.meetingLocation = {
+            address: placeLabel.slice(0, 200),
+            ...(Number.isFinite(Number(place.lat)) ? { lat: Number(place.lat) } : {}),
+            ...(Number.isFinite(Number(place.lng)) ? { lng: Number(place.lng) } : {}),
+          };
+        } else if (manualLocation.trim()) {
+          editPayload.meetingLocation = { address: manualLocation.trim() };
+        }
+
+        if (payload.budgetRange) {
+          editPayload.budgetRange = payload.budgetRange;
+        }
+
+        await updateServiceRequest(editRequestId, editPayload);
+      } else {
+        try {
+          await createServiceRequest(payload);
+        } catch (firstError) {
+          // لو رفض السيرفر حقل الإحداثيات، نعيد المحاولة مرة واحدة بالعنوان فقط
+          const hasCoords = Boolean(payload.meetingLocation?.location);
+          if (firstError?.response?.status === 400 && hasCoords) {
+            if (__DEV__) console.log("Retrying without coordinates:", firstError?.response?.data?.message);
+            await createServiceRequest({
+              ...payload,
+              meetingLocation: { address: payload.meetingLocation.address },
+            });
+          } else {
+            throw firstError;
+          }
         }
       }
 
-      const successTitle = "تم إرسال الطلب بنجاح ";
-      const successMessage = isDirectRequest
+      const successTitle = isEditing ? "تم تحديث الطلب بنجاح" : "تم إرسال الطلب بنجاح ";
+      const successMessage = isEditing
+        ? "تم حفظ التعديلات على طلبك."
+        : isDirectRequest
         ? `تم إرسال طلبك مباشرة إلى ${targetStylistName || "المنسق"}، وبانتظار تقديمه للعرض.`
         : "تم نشر طلبك لجميع خبراء المظهر المتاحين في منطقتك.";
 
       if (Platform.OS === "web") {
         window.alert(`${successTitle}\n${successMessage}`);
-        navigateBackHome();
+        if (isEditing) navigation.goBack();
+        else navigateBackHome();
       } else {
-        Alert.alert(successTitle, successMessage, [{ text: "العودة للرئيسية", onPress: navigateBackHome }]);
+        Alert.alert(successTitle, successMessage, [
+          {
+            text: isEditing ? "العودة إلى طلباتي" : "العودة للرئيسية",
+            onPress: isEditing ? () => navigation.goBack() : navigateBackHome,
+          },
+        ]);
       }
     } catch (error) {
       console.log("Error posting request:", error?.response?.data || error.message);
@@ -258,10 +375,16 @@ export default function PostRequestScreen({ navigation, route }) {
           </View>
 
           <Text style={styles.pageTitle}>
-            {isDirectRequest ? "طلب مرافقة خاص" : "نشر طلب مرافقة جديد"}
+            {isEditing
+              ? "تعديل الطلب"
+              : isDirectRequest
+              ? "طلب مرافقة خاص"
+              : "نشر طلب مرافقة جديد"}
           </Text>
           <Text style={styles.pageSubtitle}>
-            {isDirectRequest
+            {isEditing
+              ? "حدّث تفاصيل طلبك قبل استلام العروض"
+              : isDirectRequest
               ? `طلب مخصص سيصل مباشرة إلى ${targetStylistName || "المنسق"}`
               : "انشر طلبك  من هنا "}
           </Text>
@@ -413,6 +536,32 @@ export default function PostRequestScreen({ navigation, route }) {
             </View>
           </FormCard>
 
+          <FormCard icon="hourglass-outline" title="مدة الجلسة المتوقعة" tone="beige">
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.durationChipsRow}
+            >
+              {DURATION_OPTIONS.map((option) => {
+                const active = durationHours === option.hours;
+                return (
+                  <TouchableOpacity
+                    key={option.hours}
+                    style={[styles.durationChip, active && styles.durationChipActive]}
+                    onPress={() => setDurationHours(option.hours)}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                      {option.label}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+          </FormCard>
+
           {/* الميزانية */}
           <FormCard icon="pricetag-outline" title="الميزانية المقترحة" tone="beige">
             <View style={styles.budgetWrap}>
@@ -463,7 +612,11 @@ export default function PostRequestScreen({ navigation, route }) {
               <ActivityIndicator color="#FFFFFF" />
             ) : (
               <Text style={styles.buttonText}>
-                {isDirectRequest ? "إرسال الطلب للمنسق الآن" : "نشر الطلب الآن"}
+                {isEditing
+                  ? "حفظ تعديلات الطلب"
+                  : isDirectRequest
+                  ? "إرسال الطلب للمنسق الآن"
+                  : "نشر الطلب الآن"}
               </Text>
             )}
           </TouchableOpacity>
@@ -653,6 +806,18 @@ const styles = StyleSheet.create({
   budgetSuffix: { fontSize: 14, fontWeight: "800", color: C.primary, marginRight: 10 },
 
   chipsRow: { flexDirection: "row-reverse", gap: 8 },
+  durationChipsRow: { flexDirection: "row-reverse", gap: 8, paddingVertical: 2 },
+  durationChip: {
+    minWidth: 86,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    backgroundColor: C.field,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: C.border,
+    alignItems: "center",
+  },
+  durationChipActive: { backgroundColor: C.primary, borderColor: C.primary },
   chipBtn: {
     flex: 1,
     paddingVertical: 13,

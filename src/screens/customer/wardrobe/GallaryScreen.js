@@ -1,9 +1,10 @@
 ﻿/**
  * GallaryScreen.js - شاشة الخزانة الرقمية الذكية (Smart Wardrobe)
+ * التعديلات: أعداد الأقسام من GET /wardrobe/categories + فلترة وترقيم الصفحات من السيرفر.
+ * عدّلي مسارات الـ hooks لو مكانها مختلف.
  */
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useMemo, useRef } from "react";
 import {
- 
   View,
   Text,
   StyleSheet,
@@ -18,11 +19,15 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
+import axiosInstance from "../../../liv/axios";
 import { getMyWardrobe, deleteWardrobeItem } from "../../../api/wardrobe";
 import { requestAiStyling } from "../../../api/ai";
 import { getOutfitsLocal } from "../../../utils/outfitStorage";
+import useWardrobeCategories from "../../../hooks/useWardrobeCategories";
+import { FEATURES } from "../../../config/features";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const PAGE_SIZE = 20;
 
 // مصفوفة التصنيفات مطابقة 100% لـ WARDROBE_CATEGORY_METADATA في الباك إند
 const CATEGORY_SECTIONS = [
@@ -40,7 +45,6 @@ const VALID_KEYS = new Set(["top", "bottom", "dress", "outerwear", "shoes", "acc
 const detectItemSlot = (item) => {
   if (!item) return "others";
 
-  // استخراج الفئة من مختلف مستويات الكائن (سواء كائن مباشر أو عبر الـ normalizer / attributes)
   const rawCandidate =
     (typeof item.category === "string" ? item.category : item.category?.id || item.category?.name) ||
     item.attributes?.category ||
@@ -74,47 +78,115 @@ const getItemImage = (item) =>
   item.url ||
   (item.uploadRef ? `https://res.cloudinary.com/s2mm691a/image/upload/${item.uploadRef}` : null);
 
+// استخراج القائمة من أي شكل رد
+const extractList = (res) =>
+  res?.data?.items ||
+  res?.items ||
+  (Array.isArray(res?.data) ? res.data : null) ||
+  (Array.isArray(res) ? res : null) ||
+  [];
+
 export default function GallaryScreen({ navigation }) {
+  // wardrobe = أول صفحة بدون فلتر (للقطع غير المنسقة واقتراحات الـ AI)
   const [wardrobe, setWardrobe] = useState([]);
+  // gridItems = القطع المعروضة في الشبكة (فلتر + ترقيم من السيرفر)
+  const [gridItems, setGridItems] = useState([]);
+  const [gridPage, setGridPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [loadingAi, setLoadingAi] = useState(false);
   const [deletingId, setDeletingId] = useState(null);
   const [clearingAll, setClearingAll] = useState(false);
 
-  // القطعة المختارة لعرض خياراتها
   const [selectedItemForAction, setSelectedItemForAction] = useState(null);
-  // القطعة في وضع المعاينة بالحجم الكامل
   const [previewItem, setPreviewItem] = useState(null);
 
   const [aiSuggestions, setAiSuggestions] = useState([]);
   const [recentOutfits, setRecentOutfits] = useState([]);
+  const [wardrobeCapacity, setWardrobeCapacity] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const selectedRef = useRef("all");
+
+  // أعداد الأقسام من السيرفر بدل الحساب المحلي
+  const { categories, total, refresh: refreshCategories } = useWardrobeCategories();
 
   useFocusEffect(
     useCallback(() => {
       fetchWardrobe();
       loadRecentOutfits();
+      loadWardrobeCapacity();
     }, [])
   );
+
+  const loadWardrobeCapacity = async () => {
+    try {
+      const response = await axiosInstance.get("/subscriptions/me");
+      const subscriptionData = response?.data?.data ?? response?.data ?? {};
+      const wardrobeMetric = subscriptionData.capacity?.["wardrobe.photos.max"];
+      const limit =
+        wardrobeMetric?.limit ??
+        subscriptionData.entitlements?.["wardrobe.photos.max"];
+      const used = wardrobeMetric?.used;
+
+      if (Number.isFinite(limit) && Number.isFinite(used)) {
+        setWardrobeCapacity({ limit, used });
+      } else {
+        throw new Error("Wardrobe capacity missing from subscription response");
+      }
+    } catch (error) {
+      console.log("Failed to load wardrobe capacity:", error?.message);
+      setWardrobeCapacity(null);
+    }
+  };
 
   const loadRecentOutfits = async () => {
     const outfits = await getOutfitsLocal();
     setRecentOutfits(outfits || []);
   };
 
+  // جلب صفحة من الشبكة (فلتر الفئة + الترقيم من السيرفر)
+  const fetchGrid = async (category, page = 1) => {
+    try {
+      if (page === 1) setLoading(true);
+      else setLoadingMore(true);
+
+      const res = await getMyWardrobe({
+        page,
+        limit: PAGE_SIZE,
+        ...(category !== "all" ? { category } : {}),
+      });
+      const list = extractList(res);
+
+      setGridItems((prev) => (page === 1 ? list : [...prev, ...list]));
+      setGridPage(page);
+      setHasMore(list.length >= PAGE_SIZE);
+    } catch (err) {
+      console.log("GallaryScreen grid fetch error:", err?.message);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
   const fetchWardrobe = async () => {
     try {
       setLoading(true);
-      const res = await getMyWardrobe();
-      const list =
-        res?.data?.items ||
-        res?.items ||
-        (Array.isArray(res?.data) ? res.data : []) ||
-        (Array.isArray(res) ? res : []) ||
-        [];
+      const res = await getMyWardrobe({ page: 1, limit: PAGE_SIZE });
+      const list = extractList(res);
       setWardrobe(list);
 
-      // جلب اقتراحات الذكاء الاصطناعي إذا كانت هناك قطع مسجلة
+      if (selectedRef.current === "all") {
+        setGridItems(list);
+        setGridPage(1);
+        setHasMore(list.length >= PAGE_SIZE);
+      } else {
+        await fetchGrid(selectedRef.current, 1);
+      }
+
+      refreshCategories();
+
       if (list.length >= 2) {
         fetchAiSuggestions();
       }
@@ -138,6 +210,17 @@ export default function GallaryScreen({ navigation }) {
     }
   };
 
+  const handleSelectCategory = (key) => {
+    setSelectedCategory(key);
+    selectedRef.current = key;
+    fetchGrid(key, 1);
+  };
+
+  const handleLoadMore = () => {
+    if (loadingMore || !hasMore) return;
+    fetchGrid(selectedRef.current, gridPage + 1);
+  };
+
   const handleItemPress = (item) => {
     setSelectedItemForAction(item);
   };
@@ -148,7 +231,7 @@ export default function GallaryScreen({ navigation }) {
     navigation.navigate("Outfits", { incomingItem: item });
   };
 
-  // 👈 تجربة القطعة بالذكاء الاصطناعي في غرفة القياس الافتراضية
+  // تجربة القطعة بالذكاء الاصطناعي في غرفة القياس الافتراضية
   const handleVirtualTryOn = (item) => {
     setSelectedItemForAction(null);
     setPreviewItem(null);
@@ -162,7 +245,10 @@ export default function GallaryScreen({ navigation }) {
     try {
       setDeletingId(itemId);
       await deleteWardrobeItem(itemId);
-      setWardrobe((prev) => prev.filter((i) => (i._id || i.id) !== itemId));
+      const keep = (i) => (i._id || i.id) !== itemId;
+      setWardrobe((prev) => prev.filter(keep));
+      setGridItems((prev) => prev.filter(keep));
+      refreshCategories();
     } catch (err) {
       console.log("Delete item error:", err?.message);
       Alert.alert("خطأ", "تعذر حذف القطعة، حاولي مرة أخرى.");
@@ -171,17 +257,22 @@ export default function GallaryScreen({ navigation }) {
     }
   };
 
+  // يمسح كل القطع على السيرفر (مش أول صفحة بس)
   const handleClearWardrobe = async () => {
-    if (wardrobe.length === 0) return;
+    if (total === 0 && wardrobe.length === 0) return;
     try {
       setClearingAll(true);
-      for (const item of wardrobe) {
-        const id = item._id || item.id;
-        if (id) {
-          await deleteWardrobeItem(id).catch((e) => console.log(e));
+      for (let round = 0; round < 50; round++) {
+        const res = await getMyWardrobe({ page: 1, limit: 50 });
+        const list = extractList(res);
+        if (list.length === 0) break;
+        for (const item of list) {
+          const id = item._id || item.id;
+          if (id) await deleteWardrobeItem(id).catch((e) => console.log(e));
         }
       }
       setWardrobe([]);
+      setGridItems([]);
     } finally {
       setClearingAll(false);
       fetchWardrobe();
@@ -192,25 +283,31 @@ export default function GallaryScreen({ navigation }) {
     (item) => !item.lastWornAt && (item.wearCount || 0) === 0
   );
 
-  const renderGarmentCard = (item, { withDelete = true } = {}) => {
-    const itemId = item._id || item.id;
-    const isDeleting = deletingId === itemId;
+  // أعداد الأقسام: من السيرفر، ومعها fallback محلي لو الطلب فشل
+  const serverCounts = useMemo(() => {
+    const map = {};
+    categories.forEach((c) => {
+      const slot = detectItemSlot({ category: c.key });
+      map[slot] = (map[slot] || 0) + (c.count || 0);
+    });
+    return map;
+  }, [categories]);
+  const hasServerCounts = categories.length > 0;
 
-    const categoryPillsData = [
-    { key: "all", label: "الكل", count: wardrobe.length },
+  const categoryPillsData = [
+    { key: "all", label: "الكل", count: hasServerCounts ? total : wardrobe.length },
     ...CATEGORY_SECTIONS.map((section) => ({
       key: section.key,
       label: section.label,
-      count: wardrobe.filter((item) => detectItemSlot(item) === section.key).length,
+      count: hasServerCounts
+        ? serverCounts[section.key] || 0
+        : wardrobe.filter((item) => detectItemSlot(item) === section.key).length,
     })),
   ];
 
-  const filteredGridItems =
-    selectedCategory === "all"
-      ? wardrobe
-      : wardrobe.filter((item) => detectItemSlot(item) === selectedCategory);
-
-
+  const renderGarmentCard = (item, { withDelete = true } = {}) => {
+    const itemId = item._id || item.id;
+    const isDeleting = deletingId === itemId;
 
     return (
       <View key={itemId} style={styles.garmentCardWrapper}>
@@ -274,20 +371,6 @@ export default function GallaryScreen({ navigation }) {
     );
   };
 
-  const categoryPillsData = [
-    { key: "all", label: "الكل", count: wardrobe.length },
-    ...CATEGORY_SECTIONS.map((section) => ({
-      key: section.key,
-      label: section.label,
-      count: wardrobe.filter((item) => detectItemSlot(item) === section.key).length,
-    })),
-  ];
-
-  const filteredGridItems =
-    selectedCategory === "all"
-      ? wardrobe
-      : wardrobe.filter((item) => detectItemSlot(item) === selectedCategory);
-
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
@@ -296,114 +379,167 @@ export default function GallaryScreen({ navigation }) {
           <Text style={styles.pageTitle}>خزانتي </Text>
         </View>
 
-        {/* 1. آخر الإطلالات */}
-        <View style={styles.sectionRow}>
-          <Text style={styles.sectionTitle}>آخر الإطلالات المنسقة</Text>
-        </View>
-        {recentOutfits.length === 0 ? (
-          <View style={styles.horizontalList}>
-            <View style={styles.emptyMoodCard}>
-              <View style={styles.emptyMoodInner}>
-                <Ionicons name="sparkles-outline" size={24} color="#DFCEB4" />
-                <Text style={styles.emptyHintText}>نسّقي إطلالتك الأولى الآن</Text>
+        {!FEATURES.ENABLE_VIRTUAL_TRY_ON && (
+          <>
+            <View style={styles.capacityCard}>
+              <View style={styles.capacityHeader}>
+                <Ionicons name="archive-outline" size={18} color="#7C313D" />
+                <Text style={styles.capacityText}>
+                  {wardrobeCapacity
+                    ? `${wardrobeCapacity.used} / ${wardrobeCapacity.limit} قطع مستخدمة`
+                    : "سعة الخزانة غير متاحة حالياً"}
+                </Text>
+              </View>
+              <View style={styles.capacityTrack}>
+                <View
+                  style={[
+                    styles.capacityProgress,
+                    {
+                      width: wardrobeCapacity
+                        ? `${Math.min(
+                            (wardrobeCapacity.used / Math.max(wardrobeCapacity.limit, 1)) * 100,
+                            100
+                          )}%`
+                        : "0%",
+                    },
+                  ]}
+                />
               </View>
             </View>
-          </View>
-        ) : (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
-            {recentOutfits.map((outfit) => {
-              const outfitItems = outfit.items || [];
-              return (
-                <View key={outfit.id} style={styles.emptyMoodCard}>
-                  <View style={styles.outfitCollageWrap}>
-                    {outfitItems.length > 0 ? (
-                      <View style={styles.collageGrid}>
-                        {outfitItems.slice(0, 4).map((piece, pIdx) => (
+
+            <TouchableOpacity
+              style={styles.aiChatBanner}
+              activeOpacity={0.85}
+              onPress={() => navigation.navigate("AIChatScreen")}
+            >
+              <View style={styles.aiChatIcon}>
+                <Ionicons name="sparkles" size={20} color="#FFFFFF" />
+              </View>
+              <View style={styles.aiChatCopy}>
+                <Text style={styles.aiChatTitle}>استشيري خبير المظهر الذكي</Text>
+                <Text style={styles.aiChatSubtitle}>AI Stylist</Text>
+              </View>
+              <Ionicons name="chevron-back" size={18} color="#7C313D" />
+            </TouchableOpacity>
+          </>
+        )}
+
+        {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
+          <>
+            {/* آخر الإطلالات */}
+            <View style={styles.sectionRow}>
+              <Text style={styles.sectionTitle}>آخر الإطلالات المنسقة</Text>
+            </View>
+            {recentOutfits.length === 0 ? (
+              <View style={styles.horizontalList}>
+                <View style={styles.emptyMoodCard}>
+                  <View style={styles.emptyMoodInner}>
+                    <Ionicons name="sparkles-outline" size={24} color="#DFCEB4" />
+                    <Text style={styles.emptyHintText}>نسّقي إطلالتك الأولى الآن</Text>
+                  </View>
+                </View>
+              </View>
+            ) : (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
+                {recentOutfits.map((outfit) => {
+                  const outfitItems = outfit.items || [];
+                  return (
+                    <View key={outfit.id} style={styles.emptyMoodCard}>
+                      <View style={styles.outfitCollageWrap}>
+                        {outfitItems.length > 0 ? (
+                          <View style={styles.collageGrid}>
+                            {outfitItems.slice(0, 4).map((piece, pIdx) => (
+                              <Image
+                                key={pIdx}
+                                source={{ uri: piece.imageUrl }}
+                                style={{
+                                  width: outfitItems.length === 1 ? "90%" : "45%",
+                                  height: outfitItems.length === 1 ? "90%" : "45%",
+                                }}
+                                resizeMode="contain"
+                              />
+                            ))}
+                          </View>
+                        ) : (
                           <Image
-                            key={pIdx}
-                            source={{ uri: piece.imageUrl }}
-                            style={{
-                              width: outfitItems.length === 1 ? "90%" : "45%",
-                              height: outfitItems.length === 1 ? "90%" : "45%",
-                            }}
+                            source={{ uri: outfit.imageUrl }}
+                            style={{ width: "90%", height: "90%" }}
                             resizeMode="contain"
                           />
-                        ))}
+                        )}
                       </View>
-                    ) : (
-                      <Image
-                        source={{ uri: outfit.imageUrl }}
-                        style={{ width: "90%", height: "90%" }}
-                        resizeMode="contain"
-                      />
-                    )}
-                  </View>
-                  <Text style={styles.outfitTitleText}>
-                    {outfit.title || "إطلالة خاصة"}
-                  </Text>
-                </View>
-              );
-            })}
-          </ScrollView>
+                      <Text style={styles.outfitTitleText}>
+                        {outfit.title || "إطلالة خاصة"}
+                      </Text>
+                    </View>
+                  );
+                })}
+              </ScrollView>
+            )}
+          </>
         )}
 
-        {/* 2. اقتراحات الذكاء الاصطناعي (AI Stylist) */}
-        <View style={styles.sectionRow}>
-          <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 6 }}>
-            <Ionicons name="sparkles" size={16} color="#7C313D" />
-            <Text style={styles.sectionTitle}>اقتراحات المساعد الذكي </Text>
-          </View>
-          {wardrobe.length >= 2 && (
-            <TouchableOpacity onPress={fetchAiSuggestions} disabled={loadingAi}>
-              <Text style={styles.refreshAiLink}>
-                {loadingAi ? "جاري التنسيق..." : "اقتراح جديد "}
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {loadingAi ? (
-          <View style={styles.aiLoadingBox}>
-            <ActivityIndicator size="small" color="#7C313D" />
-            <Text style={styles.aiLoadingText}>مساعدك الذكي  يقوم بتحليل وتنسيق قطعك...</Text>
-          </View>
-        ) : aiSuggestions.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
-            {aiSuggestions.map((item, index) => (
-              <TouchableOpacity
-                key={index}
-                style={styles.emptyMoodCard}
-                activeOpacity={0.85}
-                onPress={() => navigation.navigate("Outfits", { aiOutfit: item })}
-              >
-                <View style={styles.outfitCollageWrap}>
-                  <Image source={{ uri: item.imageUrl || item.coverImage }} style={{ width: "85%", height: "85%" }} resizeMode="contain" />
-                </View>
-                <Text style={styles.outfitTitleText}>{item.title || `تنسيق ${index + 1}`}</Text>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        ) : (
-          <View style={styles.emptyAiBox}>
-            <Ionicons name="bulb-outline" size={24} color="#DFCEB4" />
-            <Text style={styles.emptyCategoryText}>
-              {wardrobe.length < 2
-                ? "أضيفي قطعتين على الأقل ليقوم المساعد الذكي باقتراح إطلالاتك"
-                : "انقري على 'اقتراح جديد' لتوليد أطقم منسقة من خزانتك"}
-            </Text>
-          </View>
-        )}
-
-        {/* 3. قطع لسه ما اتلبستش */}
-        {unwornItems.length > 0 && (
+        {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
           <>
+            {/* 2. اقتراحات الذكاء الاصطناعي (AI Stylist) */}
             <View style={styles.sectionRow}>
-              <Text style={styles.sectionTitle}>قطع لم تُنسّق بعد</Text>
-              <Text style={styles.sectionSubtitle}>جربي تنسيقها في إطلالة جديدة </Text>
+              <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 6 }}>
+                <Ionicons name="sparkles" size={16} color="#7C313D" />
+                <Text style={styles.sectionTitle}>اقتراحات المساعد الذكي </Text>
+              </View>
+              {wardrobe.length >= 2 && (
+                <TouchableOpacity onPress={fetchAiSuggestions} disabled={loadingAi}>
+                  <Text style={styles.refreshAiLink}>
+                    {loadingAi ? "جاري التنسيق..." : "اقتراح جديد "}
+                  </Text>
+                </TouchableOpacity>
+              )}
             </View>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
-              {unwornItems.map((item) => renderGarmentCard(item, { withDelete: false }))}
-            </ScrollView>
+
+            {loadingAi ? (
+              <View style={styles.aiLoadingBox}>
+                <ActivityIndicator size="small" color="#7C313D" />
+                <Text style={styles.aiLoadingText}>مساعدك الذكي  يقوم بتحليل وتنسيق قطعك...</Text>
+              </View>
+            ) : aiSuggestions.length > 0 ? (
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
+                {aiSuggestions.map((item, index) => (
+                  <TouchableOpacity
+                    key={index}
+                    style={styles.emptyMoodCard}
+                    activeOpacity={0.85}
+                    onPress={() => navigation.navigate("Outfits", { aiOutfit: item })}
+                  >
+                    <View style={styles.outfitCollageWrap}>
+                      <Image source={{ uri: item.imageUrl || item.coverImage }} style={{ width: "85%", height: "85%" }} resizeMode="contain" />
+                    </View>
+                    <Text style={styles.outfitTitleText}>{item.title || `تنسيق ${index + 1}`}</Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            ) : (
+              <View style={styles.emptyAiBox}>
+                <Ionicons name="bulb-outline" size={24} color="#DFCEB4" />
+                <Text style={styles.emptyCategoryText}>
+                  {wardrobe.length < 2
+                    ? "أضيفي قطعتين على الأقل ليقوم المساعد الذكي باقتراح إطلالاتك"
+                    : "انقري على 'اقتراح جديد' لتوليد أطقم منسقة من خزانتك"}
+                </Text>
+              </View>
+            )}
+
+            {/* 3. قطع لسه ما اتلبستش */}
+            {unwornItems.length > 0 && (
+              <>
+                <View style={styles.sectionRow}>
+                  <Text style={styles.sectionTitle}>قطع لم تُنسّق بعد</Text>
+                  <Text style={styles.sectionSubtitle}>جربي تنسيقها في إطلالة جديدة </Text>
+                </View>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
+                  {unwornItems.map((item) => renderGarmentCard(item, { withDelete: false }))}
+                </ScrollView>
+              </>
+            )}
           </>
         )}
 
@@ -419,46 +555,58 @@ export default function GallaryScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
+        {/* فلتر الفئات - Pills (الأعداد من GET /wardrobe/categories) */}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.pillsRow}
+        >
+          {categoryPillsData.map((cat) => {
+            const isActive = selectedCategory === cat.key;
+            return (
+              <TouchableOpacity
+                key={cat.key}
+                style={[styles.pill, isActive && styles.pillActive]}
+                activeOpacity={0.8}
+                onPress={() => handleSelectCategory(cat.key)}
+              >
+                <Text style={[styles.pillText, isActive && styles.pillTextActive]}>
+                  {cat.label}
+                </Text>
+                <Text style={[styles.pillCount, isActive && styles.pillCountActive]}>
+                  {cat.count}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+
         {loading ? (
           <ActivityIndicator size="small" color="#7C313D" style={{ marginVertical: 30 }} />
+        ) : gridItems.length === 0 ? (
+          <View style={styles.emptyCategoryBox}>
+            <Ionicons name="shirt-outline" size={24} color="#DFCEB4" />
+            <Text style={styles.emptyCategoryText}>لا توجد قطع مسجلة في هذا القسم بعد</Text>
+          </View>
         ) : (
           <>
-            {/* فلتر الفئات - Pills */}
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.pillsRow}
-            >
-              {categoryPillsData.map((cat) => {
-                const isActive = selectedCategory === cat.key;
-                return (
-                  <TouchableOpacity
-                    key={cat.key}
-                    style={[styles.pill, isActive && styles.pillActive]}
-                    activeOpacity={0.8}
-                    onPress={() => setSelectedCategory(cat.key)}
-                  >
-                    <Text style={[styles.pillText, isActive && styles.pillTextActive]}>
-                      {cat.label}
-                    </Text>
-                    <Text style={[styles.pillCount, isActive && styles.pillCountActive]}>
-                      {cat.count}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
+            <View style={styles.gridWrap}>
+              {gridItems.map((item) => renderGridCard(item))}
+            </View>
 
-            {/* الشبكة الموحدة لنتيجة الفلترة */}
-            {filteredGridItems.length === 0 ? (
-              <View style={styles.emptyCategoryBox}>
-                <Ionicons name="shirt-outline" size={24} color="#DFCEB4" />
-                <Text style={styles.emptyCategoryText}>لا توجد قطع مسجلة في هذا القسم بعد</Text>
-              </View>
-            ) : (
-              <View style={styles.gridWrap}>
-                {filteredGridItems.map((item) => renderGridCard(item))}
-              </View>
+            {hasMore && (
+              <TouchableOpacity
+                style={styles.loadMoreBtn}
+                activeOpacity={0.8}
+                onPress={handleLoadMore}
+                disabled={loadingMore}
+              >
+                {loadingMore ? (
+                  <ActivityIndicator size="small" color="#7C313D" />
+                ) : (
+                  <Text style={styles.loadMoreText}>عرض المزيد</Text>
+                )}
+              </TouchableOpacity>
             )}
           </>
         )}
@@ -476,17 +624,17 @@ export default function GallaryScreen({ navigation }) {
             <Text style={styles.actionModalTitle}>خيارات القطعة </Text>
             <Text style={styles.actionModalSubtitle}>حددي الإجراء المطلوب لهذه القطعة</Text>
 
-            {/* تجربة بالذكاء الاصطناعي */}
-            <TouchableOpacity
-              style={styles.modalActionBtnAi}
-              activeOpacity={0.85}
-              onPress={() => handleVirtualTryOn(selectedItemForAction)}
-            >
-              <Ionicons name="sparkles" size={17} color="#FFFFFF" />
-              <Text style={styles.modalActionBtnAiText}>تجربة القطعة  (Virtual Try-On)</Text>
-            </TouchableOpacity>
+            {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
+              <TouchableOpacity
+                style={styles.modalActionBtnAi}
+                activeOpacity={0.85}
+                onPress={() => handleVirtualTryOn(selectedItemForAction)}
+              >
+                <Ionicons name="sparkles" size={17} color="#FFFFFF" />
+                <Text style={styles.modalActionBtnAiText}>تجربة القطعة  (Virtual Try-On)</Text>
+              </TouchableOpacity>
+            )}
 
-            {/* إرسال للاستوديو */}
             <TouchableOpacity
               style={styles.modalActionBtnPrimary}
               activeOpacity={0.8}
@@ -496,7 +644,6 @@ export default function GallaryScreen({ navigation }) {
               <Text style={styles.modalActionBtnPrimaryText}>إرسال إلى استوديو التنسيق</Text>
             </TouchableOpacity>
 
-            {/* معاينة بالحجم الكامل */}
             <TouchableOpacity
               style={styles.modalActionBtnSecondary}
               activeOpacity={0.8}
@@ -546,14 +693,16 @@ export default function GallaryScreen({ navigation }) {
                   resizeMode="contain"
                 />
 
-                <TouchableOpacity
-                  style={styles.modalActionBtnAi}
-                  activeOpacity={0.85}
-                  onPress={() => handleVirtualTryOn(previewItem)}
-                >
-                  <Ionicons name="sparkles" size={17} color="#FFFFFF" />
-                  <Text style={styles.modalActionBtnAiText}>تجربة القطعة  (Virtual Try-On)</Text>
-                </TouchableOpacity>
+                {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
+                  <TouchableOpacity
+                    style={styles.modalActionBtnAi}
+                    activeOpacity={0.85}
+                    onPress={() => handleVirtualTryOn(previewItem)}
+                  >
+                    <Ionicons name="sparkles" size={17} color="#FFFFFF" />
+                    <Text style={styles.modalActionBtnAiText}>تجربة القطعة  (Virtual Try-On)</Text>
+                  </TouchableOpacity>
+                )}
               </>
             )}
           </View>
@@ -568,6 +717,55 @@ const styles = StyleSheet.create({
   scrollContent: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 40 },
   pageHeader: { marginBottom: 14 },
   pageTitle: { fontSize: 22, fontWeight: "800", color: "#1F1A1B", textAlign: "right" },
+  capacityCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#ECE5DE",
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 10,
+  },
+  capacityHeader: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 9,
+  },
+  capacityText: { flex: 1, color: "#1F1A1B", fontSize: 12, fontWeight: "700", textAlign: "right" },
+  capacityTrack: {
+    height: 5,
+    backgroundColor: "#F1EAE4",
+    borderRadius: 3,
+    overflow: "hidden",
+  },
+  capacityProgress: {
+    height: "100%",
+    backgroundColor: "#7C313D",
+    borderRadius: 3,
+  },
+  aiChatBanner: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#ECE5DE",
+    padding: 12,
+    marginBottom: 4,
+  },
+  aiChatIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 14,
+    backgroundColor: "#7C313D",
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 11,
+  },
+  aiChatCopy: { flex: 1, alignItems: "flex-end" },
+  aiChatTitle: { color: "#1F1A1B", fontSize: 13, fontWeight: "800", textAlign: "right" },
+  aiChatSubtitle: { color: "#8A8183", fontSize: 11, marginTop: 3 },
   sectionRow: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -717,7 +915,7 @@ const styles = StyleSheet.create({
     width: "100%",
     height: 48,
     borderRadius: 16,
-    backgroundColor: "#7C313D", // البورجندي لزر الذكاء الاصطناعي المميز
+    backgroundColor: "#7C313D",
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
@@ -847,4 +1045,19 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   gridCardImage: { width: "78%", height: "78%" },
+
+  loadMoreBtn: {
+    alignSelf: "center",
+    marginTop: 16,
+    height: 42,
+    minWidth: 140,
+    paddingHorizontal: 22,
+    borderRadius: 16,
+    backgroundColor: "#FFFFFF",
+    borderWidth: 1.2,
+    borderColor: "#ECE5DE",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  loadMoreText: { fontSize: 12.5, fontWeight: "700", color: "#7C313D" },
 });

@@ -12,7 +12,8 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { getBookingDispute, respondToNoShow } from "../../api/bookings";
+import { getBookingDetails, getBookingDispute, respondToNoShow } from "../../api/bookings";
+import { useAuth } from "../../context/AuthContext";
 
 const THEME = {
   primary: "#6B1D2F",
@@ -28,14 +29,157 @@ const THEME = {
   goldSoft: "#F3E7D8",
 };
 
+const getPayload = (response) => response?.data?.data || response?.data || response || {};
+
+const getRecordList = (payload) =>
+  [
+    payload,
+    payload.dispute,
+    payload.noShowReport,
+    payload.noShow,
+    payload.noShowDetails,
+    payload.booking,
+    payload.booking?.dispute,
+    payload.booking?.noShowReport,
+    payload.booking?.noShow,
+    payload.booking?.noShowDetails,
+    payload.disputeDetails,
+    payload.disputeDetails?.noShowDetails,
+  ].filter((record) => record && typeof record === "object");
+
+const normalizePartyRole = (value) => {
+  const role = String(
+    typeof value === "object" ? value?.role || value?.userRole || value?.type || "" : value || ""
+  )
+    .toLowerCase()
+    .replace(/s$/, "");
+  if (["client", "customer"].includes(role)) return "client";
+  if (["stylist", "companion", "helper"].includes(role)) return "stylist";
+  return null;
+};
+
+const getId = (value) => {
+  if (!value) return null;
+  if (typeof value === "object") {
+    const id = value.id || value._id || value.user?.id || value.user?._id;
+    return id ? String(id) : null;
+  }
+  return String(value);
+};
+
+const isBookingParty = (records, role, userId) =>
+  Boolean(
+    userId &&
+      records.some((record) => {
+        const booking = record.booking || record;
+        const party =
+          role === "client"
+            ? booking.clientId || booking.client
+            : booking.stylistId || booking.stylist;
+        return getId(party) === String(userId);
+      })
+  );
+
+const resolveReportedParty = (records, routeParams, isStylist, userId) => {
+  const userRole = isStylist ? "stylist" : "client";
+  const statuses = records
+    .flatMap((record) => [record.status, record.noShowStatus, record.bookingStatus])
+    .map((status) => String(status || "").toLowerCase().replace(/[_\s]+/g, "-"));
+
+  if (
+    statuses.some(
+      (status) =>
+        ["no-show-client", "no-show-stylist", "resolved", "closed", "completed"].includes(
+          status
+        ) ||
+        status.includes("resolved") ||
+        status.includes("closed")
+    )
+  ) {
+    return false;
+  }
+
+  const partyFields = [
+    "accusedParty",
+    "accusedUser",
+    "accusedUserId",
+    "reportedParty",
+    "reportedUser",
+    "reportedPartyId",
+    "reportedUserId",
+    "respondent",
+    "respondentId",
+    "responseRequiredFrom",
+  ];
+  for (const record of records) {
+    const report = record.noShowDetails || record;
+    for (const field of [...partyFields, "reportedAgainst"]) {
+      const party = report[field];
+      if (!party) continue;
+
+      const role = normalizePartyRole(party);
+      if (role) return role === userRole && isBookingParty(records, userRole, userId);
+
+      const partyId =
+        typeof party === "object" ? party.id || party._id : party;
+      if (partyId && userId) return String(partyId) === String(userId);
+    }
+
+    const role =
+      normalizePartyRole(report.accusedRole) ||
+      normalizePartyRole(report.reportedPartyRole) ||
+      normalizePartyRole(report.reportedUserRole) ||
+      normalizePartyRole(report.accusedPartyRole) ||
+      normalizePartyRole(report.respondentRole) ||
+      normalizePartyRole(report.responseRequiredFrom);
+    if (role) return role === userRole && isBookingParty(records, userRole, userId);
+  }
+
+  const noShowStatus = statuses.find((status) =>
+    ["no-show-client", "no-show-stylist"].includes(status)
+  );
+  if (noShowStatus) {
+    const reportedRole = noShowStatus === "no-show-client" ? "client" : "stylist";
+    return reportedRole === userRole && isBookingParty(records, userRole, userId);
+  }
+
+  if (routeParams.requiresResponse === false) return false;
+  const routeRole = normalizePartyRole(routeParams.reportedPartyRole);
+  if (routeRole) {
+    return routeRole === userRole && isBookingParty(records, userRole, userId);
+  }
+  const routeReportedPartyId = getId(routeParams.reportedPartyId);
+  if (routeReportedPartyId && userId) {
+    return (
+      routeReportedPartyId === String(userId) &&
+      isBookingParty(records, userRole, userId)
+    );
+  }
+  if (routeParams.requiresResponse === true) {
+    return isBookingParty(records, userRole, userId);
+  }
+
+  return false;
+};
+
 export default function NoShowResponseScreen({ navigation, route }) {
-  const { bookingId } = route.params || {};
+  const routeParams = route.params || {};
+  const { bookingId } = routeParams;
+  const { user, isStylist } = useAuth();
+  const userId = user?._id || user?.id;
   const [contest, setContest] = useState(true); // true = اعتراض وتحويل للتحكيم، false = إقرار
   const [responseNotes, setResponseNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [statusLoading, setStatusLoading] = useState(true);
   const [responseSubmitted, setResponseSubmitted] = useState(false);
   const [statusError, setStatusError] = useState("");
+  const [isReportedParty, setIsReportedParty] = useState(
+    routeParams.requiresResponse === false
+      ? false
+      : routeParams.requiresResponse === true
+      ? true
+      : null
+  );
 
   const showAlert = (title, msg, onOk) => {
     if (Platform.OS === "web") {
@@ -56,18 +200,29 @@ export default function NoShowResponseScreen({ navigation, route }) {
     setStatusLoading(true);
     setStatusError("");
     try {
-      const res = await getBookingDispute(bookingId);
-      const payload = res?.data?.data || res?.data || {};
+      const [bookingResult, disputeResult] = await Promise.allSettled([
+        getBookingDetails(bookingId),
+        getBookingDispute(bookingId),
+      ]);
+      const bookingPayload =
+        bookingResult.status === "fulfilled" ? getPayload(bookingResult.value) : null;
+      const disputePayload =
+        disputeResult.status === "fulfilled" ? getPayload(disputeResult.value) : null;
       const records = [
-        payload,
-        payload.dispute,
-        payload.noShowReport,
-        payload.noShow,
-        payload.booking,
-        payload.booking?.dispute,
-        payload.booking?.noShowReport,
-        payload.booking?.noShow,
-      ].filter((record) => record && typeof record === "object");
+        ...(bookingPayload ? getRecordList(bookingPayload) : []),
+        ...(disputePayload ? getRecordList(disputePayload) : []),
+      ];
+      if (!records.length) {
+        const error =
+          disputeResult.status === "rejected" && disputeResult.reason?.response?.status !== 404
+            ? disputeResult.reason
+            : bookingResult.status === "rejected"
+            ? bookingResult.reason
+            : null;
+        if (error) throw error;
+      }
+
+      const reportedParty = resolveReportedParty(records, routeParams, isStylist, userId);
       const completedStatuses = new Set([
         "under-review",
         "disputed",
@@ -102,7 +257,10 @@ export default function NoShowResponseScreen({ navigation, route }) {
         );
       });
 
-      if (isMounted()) setResponseSubmitted(hasSubmittedResponse);
+      if (isMounted()) {
+        setIsReportedParty(reportedParty);
+        setResponseSubmitted(hasSubmittedResponse);
+      }
     } catch (error) {
       if (error?.response?.status === 404) {
         if (isMounted()) setResponseSubmitted(false);
@@ -114,7 +272,14 @@ export default function NoShowResponseScreen({ navigation, route }) {
     } finally {
       if (isMounted()) setStatusLoading(false);
     }
-  }, [bookingId]);
+  }, [
+    bookingId,
+    isStylist,
+    routeParams.reportedPartyId,
+    routeParams.reportedPartyRole,
+    routeParams.requiresResponse,
+    userId,
+  ]);
 
   useEffect(() => {
     let active = true;
@@ -125,6 +290,7 @@ export default function NoShowResponseScreen({ navigation, route }) {
   }, [fetchResponseStatus]);
 
   const handleSubmitResponse = async () => {
+    if (isReportedParty === false) return;
     if (!bookingId) {
       showAlert("خطأ", "تعذر تحديد الحجز المرتبط ببلاغ عدم الحضور.");
       return;
@@ -142,6 +308,14 @@ export default function NoShowResponseScreen({ navigation, route }) {
       await respondToNoShow(bookingId, contest, message);
       setResponseSubmitted(true);
     } catch (err) {
+      if (err?.response?.status === 403) {
+        showAlert(
+          "لا يمكن إرسال الرد",
+          "يقتصر الرد على الطرف المبلّغ عنه في هذا البلاغ.",
+          () => navigation.navigate("BookingDetails", { bookingId })
+        );
+        return;
+      }
       showAlert("خطأ", err?.response?.data?.message || "تعذر إرسال الرد حالياً");
     } finally {
       setLoading(false);
@@ -160,7 +334,9 @@ export default function NoShowResponseScreen({ navigation, route }) {
 
       <ScrollView
         contentContainerStyle={
-          statusLoading || statusError || responseSubmitted ? styles.statusContent : styles.content
+          statusLoading || statusError || responseSubmitted || isReportedParty === false
+            ? styles.statusContent
+            : styles.content
         }
         showsVerticalScrollIndicator={false}
       >
@@ -168,6 +344,20 @@ export default function NoShowResponseScreen({ navigation, route }) {
           <View style={styles.statusCard}>
             <ActivityIndicator size="large" color={THEME.primary} />
             <Text style={styles.statusDescription}>جارٍ التحقق من حالة ردك...</Text>
+          </View>
+        ) : isReportedParty === false ? (
+          <View style={styles.statusCard}>
+            <Ionicons name="information-circle-outline" size={30} color={THEME.primary} />
+            <Text style={styles.statusDescription}>
+              هذا البلاغ لا يتطلب رداً منك؛ يمكنك متابعة تفاصيل الحجز من صفحة الحجوزات
+            </Text>
+            <TouchableOpacity
+              style={styles.backToBookingButton}
+              onPress={() => navigation.navigate("BookingDetails", { bookingId })}
+              activeOpacity={0.88}
+            >
+              <Text style={styles.backToBookingText}>العودة إلى تفاصيل الحجز</Text>
+            </TouchableOpacity>
           </View>
         ) : statusError ? (
           <View style={styles.statusCard}>
@@ -269,7 +459,7 @@ export default function NoShowResponseScreen({ navigation, route }) {
         <TouchableOpacity
           style={[styles.submitBtn, loading && styles.btnDisabled]}
           onPress={handleSubmitResponse}
-          disabled={loading}
+          disabled={loading || isReportedParty === false}
           activeOpacity={0.88}
         >
           {loading ? (

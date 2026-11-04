@@ -127,7 +127,7 @@ export default function CategoryDetailScreen({ route, navigation }) {
         const uploadRef = await uploadImageToCloudinary(result.assets[0].uri, "wardrobe");
         await createWardrobeItem(uploadRef);
         await fetchCategoryItems();
-        showAlert("تم بنجاح ✨", `تمت إضافة القطعة وتحليلها بالذكاء الاصطناعي`);
+        showAlert("تم بنجاح", "تمت إضافة القطعة وتحليلها بالذكاء الاصطناعي");
       }
     } catch (err) {
       showAlert("خطأ", "تعذر رفع القطعة: " + (err.response?.data?.message || err.message));

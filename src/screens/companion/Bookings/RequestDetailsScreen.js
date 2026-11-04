@@ -19,6 +19,7 @@ import {
   getStylistBroadcastFeed,
   getStylistIncomingRequests,
 } from "../../../api/requests";
+import { getCompetingOffersForRequest } from "../../../api/offers";
 import axiosInstance from "../../../liv/axios";
 
 const C = {
@@ -84,6 +85,30 @@ const cleanDescription = (description) =>
     .replace(/^\s*مدة الجلسة\s*:.*$/gm, "")
     .trim();
 
+const extractCompetingOffers = (response) => {
+  const payload = response?.data?.data ?? response?.data ?? response;
+  if (Array.isArray(payload)) return payload;
+  if (Array.isArray(payload?.offers)) return payload.offers;
+  if (Array.isArray(payload?.items)) return payload.items;
+  if (Array.isArray(payload?.data)) return payload.data;
+  return [];
+};
+
+const getOfferStylist = (offer) =>
+  offer?.stylist || offer?.stylistId || offer?.companion || offer?.user || offer?.sender || {};
+
+const formatOfferTime = (value) => {
+  if (!value) return "وقت التقديم غير متاح";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "وقت التقديم غير متاح";
+  return date.toLocaleString("ar-EG", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+};
+
 function InfoCard({ icon, title, tone = "white", children }) {
   const tones = {
     white: { bg: C.card, bubble: C.beige, icon: C.primary, title: C.text },
@@ -116,6 +141,10 @@ export default function RequestDetailsScreen({ navigation, route }) {
   const [requestLoading, setRequestLoading] = useState(!initialRequest);
   const [requestError, setRequestError] = useState("");
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [competingOffers, setCompetingOffers] = useState([]);
+  const [competingOffersLoading, setCompetingOffersLoading] = useState(false);
+  const [competingOffersError, setCompetingOffersError] = useState("");
+  const [competingOffersExpanded, setCompetingOffersExpanded] = useState(true);
 
   const reqId = getSafeId(requestData?._id || requestData?.id || paramRequestId || routeRequestId);
 
@@ -162,6 +191,38 @@ export default function RequestDetailsScreen({ navigation, route }) {
     : Number(durationHoursRaw.toFixed(1));
 
   const descriptionText = cleanDescription(request?.description);
+
+  useEffect(() => {
+    if (!reqId || isDirect) {
+      setCompetingOffers([]);
+      setCompetingOffersLoading(false);
+      setCompetingOffersError("");
+      return undefined;
+    }
+
+    let cancelled = false;
+    setCompetingOffersLoading(true);
+    setCompetingOffersError("");
+
+    getCompetingOffersForRequest(reqId)
+      .then((response) => {
+        if (!cancelled) setCompetingOffers(extractCompetingOffers(response));
+      })
+      .catch((error) => {
+        if (!cancelled) {
+          setCompetingOffersError(
+            error?.response?.data?.message || "تعذر تحميل العروض المنافسة."
+          );
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setCompetingOffersLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [reqId, isDirect]);
 
   /* ------------------------------ مكان اللقاء ------------------------------ */
   const meeting = request?.meetingLocation || {};
@@ -434,6 +495,86 @@ export default function RequestDetailsScreen({ navigation, route }) {
               ) : null}
             </InfoCard>
 
+            {!isDirect ? (
+              <View style={styles.competingCard}>
+                <TouchableOpacity
+                  style={styles.competingHeader}
+                  onPress={() => setCompetingOffersExpanded((expanded) => !expanded)}
+                  activeOpacity={0.8}
+                >
+                  <Ionicons
+                    name={competingOffersExpanded ? "chevron-up" : "chevron-down"}
+                    size={18}
+                    color={C.primary}
+                  />
+                  <Text style={styles.competingTitle}>العروض المنافسة</Text>
+                  <View style={styles.competingCount}>
+                    <Text style={styles.competingCountText}>{competingOffers.length}</Text>
+                  </View>
+                </TouchableOpacity>
+
+                {competingOffersExpanded ? (
+                  <View>
+                    <Text style={styles.competingPrivacyNote}>
+                      الأسعار محجوبة للحفاظ على التنافسية العادلة
+                    </Text>
+
+                    {competingOffersLoading ? (
+                      <ActivityIndicator color={C.primary} style={styles.competingLoader} />
+                    ) : competingOffersError ? (
+                      <Text style={styles.competingEmpty}>{competingOffersError}</Text>
+                    ) : competingOffers.length === 0 ? (
+                      <View style={styles.firstOfferBadge}>
+                        <Ionicons name="sparkles-outline" size={15} color={C.warnText} />
+                        <Text style={styles.firstOfferText}>
+                          كن أول من يقدم عرضاً على هذا الطلب
+                        </Text>
+                      </View>
+                    ) : (
+                      competingOffers.map((offer, index) => {
+                        const stylist = getOfferStylist(offer);
+                        const name =
+                          stylist.name ||
+                          stylist.nameAr ||
+                          offer.stylistName ||
+                          offer.companionName ||
+                          "خبير مظهر";
+                        const avatar = stylist.profileImage || stylist.avatar;
+                        const submittedAt =
+                          offer.createdAt ||
+                          offer.submittedAt ||
+                          offer.created_at ||
+                          offer.updatedAt;
+
+                        return (
+                          <View
+                            key={offer._id || offer.id || index}
+                            style={styles.competingOfferRow}
+                          >
+                            {avatar ? (
+                              <Image source={{ uri: avatar }} style={styles.competingAvatar} />
+                            ) : (
+                              <View style={styles.competingAvatarFallback}>
+                                <Text style={styles.competingInitial}>
+                                  {name.trim().charAt(0).toUpperCase()}
+                                </Text>
+                              </View>
+                            )}
+                            <View style={styles.competingOfferInfo}>
+                              <Text style={styles.competingStylistName}>{name}</Text>
+                              <Text style={styles.competingSubmittedAt}>
+                                {formatOfferTime(submittedAt)}
+                              </Text>
+                            </View>
+                          </View>
+                        );
+                      })
+                    )}
+                  </View>
+                ) : null}
+              </View>
+            ) : null}
+
             {hasMeetingPlace ? (
               <InfoCard icon="location-outline" title="مكان اللقاء" tone="mauve">
                 <View style={styles.placeBox}>
@@ -578,6 +719,70 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.07,
     shadowRadius: 14,
   },
+  competingCard: {
+    backgroundColor: C.card,
+    borderRadius: 22,
+    padding: 15,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: C.border,
+  },
+  competingHeader: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 9,
+  },
+  competingTitle: { flex: 1, color: C.text, fontSize: 14.5, fontWeight: "800", textAlign: "right" },
+  competingCount: {
+    minWidth: 25,
+    height: 25,
+    borderRadius: 13,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.beige,
+  },
+  competingCountText: { color: C.primary, fontSize: 11, fontWeight: "800" },
+  competingPrivacyNote: {
+    marginTop: 11,
+    marginBottom: 8,
+    color: C.muted,
+    fontSize: 11,
+    textAlign: "right",
+  },
+  competingLoader: { marginVertical: 16 },
+  competingEmpty: { color: C.muted, fontSize: 12, textAlign: "right", paddingVertical: 10 },
+  firstOfferBadge: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 7,
+    alignSelf: "flex-end",
+    backgroundColor: C.warnBg,
+    borderRadius: 12,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  firstOfferText: { color: C.warnText, fontSize: 11.5, fontWeight: "700" },
+  competingOfferRow: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 10,
+    paddingVertical: 9,
+    borderTopWidth: 1,
+    borderTopColor: C.border,
+  },
+  competingAvatar: { width: 38, height: 38, borderRadius: 19, backgroundColor: C.beige },
+  competingAvatarFallback: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: C.beige,
+  },
+  competingInitial: { color: C.primary, fontSize: 15, fontWeight: "800" },
+  competingOfferInfo: { flex: 1, alignItems: "flex-end" },
+  competingStylistName: { color: C.text, fontSize: 12.5, fontWeight: "700" },
+  competingSubmittedAt: { color: C.muted, fontSize: 10.5, marginTop: 3 },
   cardDark: { borderColor: C.primaryDark },
   cardHeader: {
     flexDirection: "row-reverse",
