@@ -4,15 +4,14 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
-  Alert,
   ActivityIndicator,
-  Platform,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../../context/AuthContext";
+import { useAppAlert } from "../../../context/AlertContext";
 import { register } from "../../../api/auth";
 
 export default function RegisterHelperScreen({ navigation }) {
@@ -26,14 +25,7 @@ export default function RegisterHelperScreen({ navigation }) {
   const [loading, setLoading] = useState(false);
 
   const { loginWithApiUser } = useContext(AuthContext);
-
-  const showAlert = (title, message) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${message}`);
-    } else {
-      Alert.alert(title, message);
-    }
-  };
+  const { showAlert } = useAppAlert();
 
   const validateEmail = (rawEmail) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -50,19 +42,27 @@ export default function RegisterHelperScreen({ navigation }) {
 
     // 1. التحقق من الحقول الفارغة
     if (!trimmedName || !cleanEmail || !password || !confirmPassword) {
-      showAlert("تنبيه", "يرجى استكمال جميع البيانات المطلوبة للمتابعة.");
+      showAlert("تنبيه", "يرجى استكمال جميع البيانات المطلوبة للمتابعة.", {
+        type: "warning",
+      });
       return;
     }
 
     // 2. التحقق من صحة الاسم
     if (trimmedName.split(" ").filter(Boolean).length < 2) {
-      showAlert("تنبيه", "يرجى إدخال الاسم بالكامل (الاسم الأول واسم العائلة).");
+      showAlert("تنبيه", "يرجى إدخال الاسم بالكامل (الاسم الأول واسم العائلة).", {
+        type: "warning",
+      });
       return;
     }
 
     // 3. التحقق من صيغة البريد الإلكتروني
     if (!validateEmail(cleanEmail)) {
-      showAlert("صيغة غير صحيحة", "يرجى إدخال بريد إلكتروني صالح بالإنجليزية (مثل: name@example.com).");
+      showAlert(
+        "صيغة غير صحيحة",
+        "يرجى إدخال بريد إلكتروني صالح بالإنجليزية (مثل: name@example.com).",
+        { type: "warning" }
+      );
       return;
     }
 
@@ -70,26 +70,28 @@ export default function RegisterHelperScreen({ navigation }) {
     if (!isPasswordStrong(password)) {
       showAlert(
         "كلمة مرور ضعيفة",
-        "يجب أن تتكون كلمة المرور من 8 خانات على الأقل، وتحتوي على أحرف وأرقام باللغة الإنجليزية."
+        "يجب أن تتكون كلمة المرور من 8 خانات على الأقل، وتحتوي على أحرف وأرقام باللغة الإنجليزية.",
+        { type: "warning" }
       );
       return;
     }
 
     // 5. التحقق من تطابق كلمتي المرور
     if (password !== confirmPassword) {
-      showAlert("عدم تطابق", "كلمتا المرور غير متطابقتين، يرجى إعادة التأكد.");
+      showAlert("عدم تطابق", "كلمتا المرور غير متطابقتين، يرجى إعادة التأكد.", {
+        type: "warning",
+      });
       return;
     }
 
     setLoading(true);
     try {
-      // إرسال البيانات مع تحديد دور المنسق/المرافق
       const response = await register(
         trimmedName,
         cleanEmail,
         password,
         confirmPassword,
-        "stylist" // أو "helper" بحسب القيمة المعتمدة في الباك إند
+        "stylist"
       );
 
       const token =
@@ -103,20 +105,27 @@ export default function RegisterHelperScreen({ navigation }) {
         await loginWithApiUser({ user: newUser, token });
       }
 
-      showAlert("أهلاً بك معنا كمرافق", "تم إنشاء حسابك بنجاح، يرجى تأكيد الرمز المرسل لبريدك الإلكتروني.");
-      
-      // تمرير الإيميل والباسورد والدور لتمكين تسجيل الدخول التلقائي في OTPScreen
-      navigation.navigate("OTP", { 
-        email: cleanEmail, 
-        password,
-        role: "stylist"
-      });
+      showAlert(
+        "أهلاً بك معنا كمرافق",
+        "تم إنشاء حسابك بنجاح، يرجى تأكيد الرمز المرسل لبريدك الإلكتروني.",
+        {
+          type: "success",
+          confirmText: "متابعة لتأكيد الرمز",
+          onOk: () => {
+            navigation.navigate("OTP", {
+              email: cleanEmail,
+              password,
+              role: "stylist",
+            });
+          },
+        }
+      );
     } catch (error) {
       const message =
         error.response?.data?.message ||
         error.message ||
         "تعذر إنشاء الحساب في الوقت الحالي، يرجى المحاولة لاحقاً.";
-      showAlert("تعذر التسجيل", message);
+      showAlert("تعذر التسجيل", message, { type: "error" });
     } finally {
       setLoading(false);
     }
@@ -169,7 +178,7 @@ export default function RegisterHelperScreen({ navigation }) {
 
         {/* خانة البريد الإلكتروني */}
         <View style={styles.inputContainer}>
-          <Text style={styles.label}>البريد الإلكتروني المهني</Text>
+          <Text style={styles.label}>البريد الإلكتروني </Text>
           <View style={getInputWrapperStyle("email")}>
             <Ionicons
               name="mail-outline"

@@ -9,15 +9,16 @@ import {
   RefreshControl,
   Image,
   Platform,
-  Alert,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Feather from "@expo/vector-icons/Feather";
 import { useFocusEffect } from "@react-navigation/native";
 
+import axiosInstance from "../../../liv/axios";
 import { getMyClientRequests } from "../../../api/requests";
 import { getOffersForRequest } from "../../../api/offers";
+import { useAppAlert } from "../../../context/AlertContext";
 
 const THEME = {
   primary: "#7C313D",
@@ -26,6 +27,15 @@ const THEME = {
   gold: "#9E7844",
   goldLight: "#FAF6F0",
   goldBorder: "#EFE8DE",
+  success: "#15803D",
+  successLight: "#F0FDF4",
+  successBorder: "#BBF7D0",
+  danger: "#DC2626",
+  dangerLight: "#FEF2F2",
+  dangerBorder: "#FECACA",
+  slate: "#475569",
+  slateLight: "#F1F5F9",
+  slateBorder: "#CBD5E1",
   textDark: "#1F1A1B",
   textMuted: "#6B6264",
   border: "#ECE5DE",
@@ -54,13 +64,18 @@ const getReportedOffersCount = (request) => {
     : null;
 };
 
+const normalizeUpper = (val) => String(val || "").toUpperCase().trim();
+
 export default function ClientRequestsScreen({ navigation }) {
+  const insets = useSafeAreaInsets();
+  const { showAlert } = useAppAlert();
+
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [busyRequestId, setBusyRequestId] = useState(null);
   const isFetchingRef = useRef(false);
 
-  // جلب الطلبات وفحص العروض للطلبات الحديثة النشطة فقط لتفادي الـ Rate Limit
   const fetchRequests = async () => {
     if (isFetchingRef.current) return;
     isFetchingRef.current = true;
@@ -80,24 +95,42 @@ export default function ClientRequestsScreen({ navigation }) {
         list = payload.data;
       }
 
-      const editableRequests = list.filter((req) =>
-        ["PENDING", "OPEN"].includes(String(req.status || "").toUpperCase())
+      const checkableRequests = list.filter((req) =>
+        ["PENDING", "OPEN", "OFFERED", "MATCHED", "ACCEPTED", "CONFIRMED", "BOOKED", "COMPLETED"].includes(
+          normalizeUpper(req.status)
+        )
       );
 
       const offersChecks = await Promise.allSettled(
-        editableRequests.map(async (req) => {
+        checkableRequests.map(async (req) => {
           const reqId = req._id || req.id;
           const offersRes = await getOffersForRequest(reqId);
-          const validOffers = extractOffers(offersRes);
+          const allOffers = extractOffers(offersRes);
+
+          const acceptedOffer =
+            allOffers.find((o) =>
+              ["ACCEPTED", "APPROVED", "CONFIRMED", "BOOKED"].includes(normalizeUpper(o?.status))
+            ) || null;
+
+          const activeOffers = allOffers.filter((o) => {
+            const st = normalizeUpper(o?.status);
+            return !st || ["PENDING", "ACTIVE", "OPEN", "SENT", "SUBMITTED"].includes(st);
+          });
+
+          const hasExpiredOffer = allOffers.some((o) =>
+            ["EXPIRED", "TIMED_OUT", "OUTDATED"].includes(normalizeUpper(o?.status))
+          );
+
           return {
             reqId,
-            count: validOffers.length,
-            latestOffer: validOffers.length > 0 ? validOffers[0] : null,
+            count: activeOffers.length,
+            latestOffer: acceptedOffer || activeOffers[0] || allOffers[0] || null,
+            hasAcceptedOffer: Boolean(acceptedOffer),
+            hasExpiredOfferOnly: !acceptedOffer && activeOffers.length === 0 && hasExpiredOffer,
           };
         })
       );
 
-      // ربط نتائج العروض بالكروت
       const offersMap = {};
       offersChecks.forEach((result) => {
         if (result.status === "fulfilled" && result.value?.reqId) {
@@ -118,7 +151,9 @@ export default function ClientRequestsScreen({ navigation }) {
           ...item,
           liveOffersCount: check ? check.count : reportedCount ?? 0,
           offersCountVerified: Boolean(check),
-          latestOffer: check ? check.latestOffer : null,
+          latestOffer: check ? check.latestOffer : item.latestOffer || null,
+          hasVerifiedAcceptedOffer: check ? check.hasAcceptedOffer : false,
+          hasExpiredOfferOnly: check ? check.hasExpiredOfferOnly : false,
         };
       });
 
@@ -151,37 +186,176 @@ export default function ClientRequestsScreen({ navigation }) {
       Boolean(item.stylistId) ||
       String(item.title || "").includes("طلب حجز موعد خاص");
 
-    const statusUpper = String(item.status || "").toUpperCase();
+    const statusUpper = normalizeUpper(item.status);
+    const bookingStatusUpper = normalizeUpper(item.bookingStatus || item.booking?.status);
+    const offersCount = Number(item.liveOffersCount ?? getReportedOffersCount(item) ?? 0);
 
-    const offersCount =
-      Number(item.liveOffersCount ?? getReportedOffersCount(item) ?? 0);
-    const editableStatus = ["PENDING", "OPEN"].includes(statusUpper);
+    const isCompleted =
+      ["COMPLETED", "DONE", "FINISHED"].includes(statusUpper) ||
+      ["COMPLETED", "DONE", "FINISHED"].includes(bookingStatusUpper) ||
+      Boolean(item.completedAt);
 
-    const isRejected =
-      statusUpper === "REJECTED" ||
-      statusUpper === "DECLINED" ||
-      statusUpper === "CANCELLED";
-
-    const hasActiveOffers =
-      offersCount > 0 ||
-      Boolean(item.latestOffer) ||
-      statusUpper === "OFFERED" ||
-      statusUpper === "MATCHED";
+    const hasAcceptedOffer =
+      Boolean(item.hasVerifiedAcceptedOffer) ||
+      Boolean(item.acceptedOffer || item.acceptedOfferId || item.accepted_offer) ||
+      [item.offer, item.latestOffer, ...(Array.isArray(item.offers) ? item.offers : [])]
+        .some((offer) =>
+          ["ACCEPTED", "APPROVED", "CONFIRMED", "BOOKED"].includes(normalizeUpper(offer?.status))
+        );
 
     const isBooked =
-      statusUpper === "ACCEPTED" ||
-      statusUpper === "CONFIRMED" ||
-      statusUpper === "BOOKED";
+      !isCompleted &&
+      (hasAcceptedOffer ||
+        Boolean(item.bookingId || item.hasBooking) ||
+        ["ACCEPTED", "CONFIRMED", "BOOKED", "MATCHED"].includes(statusUpper) ||
+        ["ACCEPTED", "CONFIRMED", "BOOKED"].includes(bookingStatusUpper));
+
+    const isCancelled = ["CANCELLED", "CANCELED"].includes(statusUpper);
+    const isClosed = ["CLOSED", "EXPIRED"].includes(statusUpper);
+    const isRejected = ["REJECTED", "DECLINED"].includes(statusUpper);
+    const isPaused = ["PAUSED", "SUSPENDED", "INACTIVE"].includes(statusUpper);
+    const hasExpiredOfferOnly = Boolean(item.hasExpiredOfferOnly);
+
+    const isFinalState = isCompleted || isBooked || isCancelled || isClosed || isRejected;
+
+    const hasActiveOffers =
+      !isFinalState &&
+      !isPaused &&
+      (offersCount > 0 || statusUpper === "OFFERED");
+
+    const isWaitingForOffers =
+      !isFinalState &&
+      !isPaused &&
+      !hasActiveOffers &&
+      !hasExpiredOfferOnly &&
+      offersCount === 0;
+
+    const editableStatus = ["PENDING", "OPEN"].includes(statusUpper);
+    const reactivateCount = Number(
+      item.reactivationsCount ?? item.reactivateCount ?? item.reactivationCount ?? 0
+    );
+
+    const bookedStatusText = isDirect
+      ? "تم تأكيد الحجز مع المرافق"
+      : "تم قبول عرض وتأكيد الحجز";
+
+    const completedStatusText = "اكتمل الحجز بنجاح";
 
     return {
       isDirect,
       isBroadcast: !isDirect,
+      statusUpper,
       offersCount,
       canEdit: editableStatus && offersCount === 0 && item.offersCountVerified === true,
-      isRejected,
-      hasActiveOffers,
+      canCancel: !isFinalState && ["PENDING", "OPEN", "PAUSED"].includes(statusUpper),
+      canReactivate: isPaused && reactivateCount < 3,
+      canClose: !isFinalState && ["PENDING", "OPEN", "OFFERED", "PAUSED"].includes(statusUpper),
+      isCompleted,
       isBooked,
+      isRejected,
+      isCancelled,
+      isClosed,
+      isPaused,
+      hasExpiredOfferOnly,
+      hasActiveOffers,
+      isWaitingForOffers,
+      bookedStatusText,
+      completedStatusText,
     };
+  };
+
+  const runRequestPatch = async (item, endpointSuffix, successMessage, nextStatus) => {
+    const requestId = item._id || item.id;
+    if (!requestId) return;
+
+    setBusyRequestId(String(requestId));
+    try {
+      const res = await axiosInstance.patch(`/requests/${requestId}/${endpointSuffix}`);
+      const updatedFromApi = res?.data?.request || res?.data?.data || null;
+
+      setRequests((prev) =>
+        prev.map((req) => {
+          if (String(req._id || req.id) !== String(requestId)) return req;
+          if (updatedFromApi && typeof updatedFromApi === "object") {
+            return { ...req, ...updatedFromApi };
+          }
+          const prevReactivations = Number(
+            req.reactivationsCount ?? req.reactivateCount ?? req.reactivationCount ?? 0
+          );
+          return {
+            ...req,
+            status: nextStatus,
+            ...(endpointSuffix === "reactivate"
+              ? { reactivationsCount: prevReactivations + 1 }
+              : {}),
+          };
+        })
+      );
+
+      showAlert("تم بنجاح", successMessage, { type: "success" });
+    } catch (error) {
+      console.log(`Error calling /requests/${requestId}/${endpointSuffix}:`, error?.response?.data || error.message);
+      const errMsg = error?.response?.data?.message || "تعذر تنفيذ العملية، حاول مرة أخرى.";
+      showAlert("تنبيه", errMsg, { type: "error" });
+    } finally {
+      setBusyRequestId(null);
+    }
+  };
+
+  const handleCancelRequest = (item) => {
+    showAlert(
+      "إلغاء الطلب",
+      "هل أنتِ متأكدة من إلغاء هذا الطلب؟",
+      {
+        type: "warning",
+        buttons: [
+          { text: "تراجع", style: "cancel" },
+          {
+            text: "إلغاء الطلب",
+            style: "destructive",
+            onPress: () =>
+              runRequestPatch(item, "cancel", "تم إلغاء الطلب بنجاح.", "CANCELLED"),
+          },
+        ],
+      }
+    );
+  };
+
+  const handleReactivateRequest = (item) => {
+    showAlert(
+      "إعادة تفعيل الطلب",
+      "هل ترغبين في إعادة تفعيل هذا الطلب واستقبال العروض مرة أخرى؟ (الحد الأقصى 3 مرات)",
+      {
+        type: "info",
+        buttons: [
+          { text: "إلغاء", style: "cancel" },
+          {
+            text: "إعادة تفعيل",
+            onPress: () =>
+              runRequestPatch(item, "reactivate", "تمت إعادة تفعيل الطلب بنجاح.", "OPEN"),
+          },
+        ],
+      }
+    );
+  };
+
+  const handleCloseRequest = (item) => {
+    showAlert(
+      "إغلاق الطلب نهائياً",
+      "سيتم إغلاق هذا الطلب نهائياً ولن يستقبل عروضاً جديدة. هل تريدين المتابعة؟",
+      {
+        type: "warning",
+        buttons: [
+          { text: "تراجع", style: "cancel" },
+          {
+            text: "إغلاق نهائي",
+            style: "destructive",
+            onPress: () =>
+              runRequestPatch(item, "close", "تم إغلاق الطلب نهائياً.", "CLOSED"),
+          },
+        ],
+      }
+    );
   };
 
   const handleEditRequest = async (item) => {
@@ -204,11 +378,11 @@ export default function ClientRequestsScreen({ navigation }) {
         )
       );
       if (latestCount > 0) {
-        if (Platform.OS === "web") {
-          window.alert("لم يعد بالإمكان تعديل الطلب بعد استلام عرض واحد أو أكثر.");
-        } else {
-          Alert.alert("تعذر تعديل الطلب", "لم يعد بالإمكان تعديل الطلب بعد استلام عرض واحد أو أكثر.");
-        }
+        showAlert(
+          "تعذر تعديل الطلب",
+          "لم يعد بالإمكان تعديل الطلب بعد استلام عرض واحد أو أكثر.",
+          { type: "warning" }
+        );
         return;
       }
 
@@ -218,10 +392,11 @@ export default function ClientRequestsScreen({ navigation }) {
       });
     } catch (error) {
       console.log("Error verifying request offers before edit:", error?.response?.data || error.message);
-      const message =
-        "تعذر التحقق من العروض الحالية، لذلك لم نفتح التعديل. حدّث قائمة الطلبات وحاول مرة أخرى.";
-      if (Platform.OS === "web") window.alert(message);
-      else Alert.alert("تعذر التحقق", message);
+      showAlert(
+        "تعذر التحقق",
+        "تعذر التحقق من العروض الحالية، لذلك لم نفتح التعديل. حدّث قائمة الطلبات وحاول مرة أخرى.",
+        { type: "error" }
+      );
     }
   };
 
@@ -238,14 +413,28 @@ export default function ClientRequestsScreen({ navigation }) {
   };
 
   const renderItem = ({ item }) => {
+    const requestId = String(item.id || item._id);
+    const isRowBusy = busyRequestId === requestId;
+
     const {
       isDirect,
       isBroadcast,
       offersCount,
+      isCompleted,
       isRejected,
+      isCancelled,
+      isClosed,
+      isPaused,
+      hasExpiredOfferOnly,
       hasActiveOffers,
+      isWaitingForOffers,
       isBooked,
+      bookedStatusText,
+      completedStatusText,
       canEdit,
+      canCancel,
+      canReactivate,
+      canClose,
     } = getRequestStatusInfo(item);
 
     const stylistObj = item.stylist || item.stylistId || {};
@@ -270,9 +459,10 @@ export default function ClientRequestsScreen({ navigation }) {
       priceText = `${item.price || item.budget}`;
     }
 
+    const isInactiveCard = isRejected || isCancelled || isClosed;
+
     return (
-      <View style={[styles.card, isRejected && styles.cardRejected]}>
-        {/* Header الكارت */}
+      <View style={[styles.card, isInactiveCard && styles.cardRejected]}>
         <View style={styles.cardTopHeader}>
           <View style={styles.priceBadge}>
             <Text style={styles.priceNum}>{priceText}</Text>
@@ -301,7 +491,6 @@ export default function ClientRequestsScreen({ navigation }) {
           </View>
         </View>
 
-        {/* جسم الكارت الرئيسي */}
         <TouchableOpacity
           style={styles.cardBody}
           activeOpacity={0.85}
@@ -342,73 +531,139 @@ export default function ClientRequestsScreen({ navigation }) {
           )}
         </TouchableOpacity>
 
-        {/* سطر الإجراء السفلي بناءً على الحالة الحقيقية */}
-        {isRejected ? (
-          <View style={styles.actionRow}>
+        {/* سطر الحالة الدقيقة للطلب */}
+        <View style={styles.actionRow}>
+          {isCompleted ? (
             <View style={styles.statusInfoWrap}>
-              <View style={[styles.statusDot, { backgroundColor: "#DC2626" }]} />
-              <Text style={styles.statusTextRejected}>اعتذر المرافق عن هذا الموعد</Text>
+              <Ionicons name="checkmark-done-circle" size={16} color={THEME.success} />
+              <Text style={styles.statusTextCompleted}>{completedStatusText}</Text>
             </View>
-          </View>
-        ) : isBooked ? (
-          <View style={styles.actionRow}>
+          ) : isBooked ? (
             <View style={styles.statusInfoWrap}>
               <Ionicons name="shield-checkmark" size={16} color={THEME.gold} />
-              <Text style={styles.statusTextBooked}>تم تأكيد هذا الحجز رسمياً</Text>
+              <Text style={styles.statusTextBooked}>{bookedStatusText}</Text>
             </View>
-          </View>
-        ) : hasActiveOffers ? (
-          <View style={styles.actionRow}>
+          ) : isRejected ? (
             <View style={styles.statusInfoWrap}>
-              <View style={styles.statusDotLive} />
-              <Text style={styles.statusTextLive}>
-                {isDirect ? "وافق المرافق على طلبك" : `متوفر (${offersCount || 1}) عروض جاهزة`}
-              </Text>
+              <View style={[styles.statusDot, { backgroundColor: THEME.danger }]} />
+              <Text style={styles.statusTextRejected}>اعتذر المرافق عن هذا الموعد</Text>
             </View>
+          ) : isCancelled ? (
+            <View style={styles.statusInfoWrap}>
+              <View style={[styles.statusDot, { backgroundColor: THEME.danger }]} />
+              <Text style={styles.statusTextRejected}>تم إلغاء الطلب</Text>
+            </View>
+          ) : isClosed ? (
+            <View style={styles.statusInfoWrap}>
+              <View style={[styles.statusDot, { backgroundColor: THEME.slate }]} />
+              <Text style={styles.statusTextClosed}>تم إغلاق الطلب نهائياً</Text>
+            </View>
+          ) : isPaused ? (
+            <View style={styles.statusInfoWrap}>
+              <Ionicons name="pause-circle-outline" size={15} color={THEME.slate} />
+              <Text style={styles.statusTextClosed}>الطلب متوقف مؤقتاً</Text>
+            </View>
+          ) : hasExpiredOfferOnly ? (
+            <View style={styles.statusInfoWrap}>
+              <Ionicons name="hourglass-outline" size={15} color={THEME.slate} />
+              <Text style={styles.statusTextClosed}>انتهت صلاحية العرض السابق</Text>
+            </View>
+          ) : hasActiveOffers ? (
+            <>
+              <View style={styles.statusInfoWrap}>
+                <View style={styles.statusDotLive} />
+                <Text style={styles.statusTextLive}>
+                  {`متوفر (${offersCount || 1}) عروض جاهزة`}
+                </Text>
+              </View>
 
-            <TouchableOpacity
-              style={[
-                styles.confirmActionButton,
-                isBroadcast && styles.viewOffersButton,
-              ]}
-              activeOpacity={0.88}
-              onPress={() => handleCardPress(item)}
-            >
-              <Text
+              <TouchableOpacity
                 style={[
-                  styles.confirmActionButtonText,
-                  isBroadcast && styles.viewOffersButtonText,
+                  styles.confirmActionButton,
+                  isBroadcast && styles.viewOffersButton,
                 ]}
+                activeOpacity={0.88}
+                onPress={() => handleCardPress(item)}
               >
-                {isDirect ? "تأكيد الحجز" : " العروض"}
-              </Text>
-              {/* <Ionicons
-                name="arrow-back"
-                size={14}
-                color={isBroadcast ? THEME.gold : "#FFFFFF"}
-              /> */}
-            </TouchableOpacity>
-          </View>
-        ) : (
-          <View style={styles.actionRow}>
+                <Text
+                  style={[
+                    styles.confirmActionButtonText,
+                    isBroadcast && styles.viewOffersButtonText,
+                  ]}
+                >
+                  {isDirect ? "تأكيد الحجز" : "العروض"}
+                </Text>
+              </TouchableOpacity>
+            </>
+          ) : isWaitingForOffers ? (
             <View style={styles.statusInfoWrap}>
               <Ionicons name="time-outline" size={14} color={THEME.gold} />
               <Text style={styles.statusTextWaiting}>
                 {isBroadcast ? "بانتظار تقديم العروض..." : "بانتظار رد وموافقة المرافق..."}
               </Text>
             </View>
-            {canEdit ? (
-              <TouchableOpacity
-                style={styles.editRequestButton}
-                onPress={() => handleEditRequest(item)}
-                activeOpacity={0.85}
-              >
-                <Feather name="edit-2" size={13} color={THEME.primary} />
-                <Text style={styles.editRequestButtonText}>تعديل الطلب</Text>
-              </TouchableOpacity>
-            ) : null}
+          ) : (
+            <View style={styles.statusInfoWrap}>
+              <Ionicons name="information-circle-outline" size={15} color={THEME.slate} />
+              <Text style={styles.statusTextClosed}>الطلب غير نشط</Text>
+            </View>
+          )}
+        </View>
+
+        {/* شريط أزرار إدارة الطلب */}
+        {(canEdit || canReactivate || canCancel || canClose) ? (
+          <View style={styles.manageButtonsRow}>
+            {isRowBusy ? (
+              <ActivityIndicator size="small" color={THEME.primary} />
+            ) : (
+              <>
+                {canEdit ? (
+                  <TouchableOpacity
+                    style={styles.secondaryBtn}
+                    onPress={() => handleEditRequest(item)}
+                    activeOpacity={0.85}
+                  >
+                    <Feather name="edit-2" size={13} color={THEME.primary} />
+                    <Text style={styles.secondaryBtnText}>تعديل</Text>
+                  </TouchableOpacity>
+                ) : null}
+
+                {canReactivate ? (
+                  <TouchableOpacity
+                    style={styles.secondaryBtn}
+                    onPress={() => handleReactivateRequest(item)}
+                    activeOpacity={0.85}
+                  >
+                    <Ionicons name="refresh-outline" size={14} color={THEME.primary} />
+                    <Text style={styles.secondaryBtnText}>إعادة تفعيل</Text>
+                  </TouchableOpacity>
+                ) : null}
+
+                {canCancel ? (
+                  <TouchableOpacity
+                    style={styles.dangerBtn}
+                    onPress={() => handleCancelRequest(item)}
+                    activeOpacity={0.85}
+                  >
+                    <Ionicons name="close-circle-outline" size={14} color={THEME.danger} />
+                    <Text style={styles.dangerBtnText}>إلغاء</Text>
+                  </TouchableOpacity>
+                ) : null}
+
+                {canClose ? (
+                  <TouchableOpacity
+                    style={styles.closeBtn}
+                    onPress={() => handleCloseRequest(item)}
+                    activeOpacity={0.85}
+                  >
+                    <Ionicons name="lock-closed-outline" size={13} color={THEME.slate} />
+                    <Text style={styles.closeBtnText}>إغلاق</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </>
+            )}
           </View>
-        )}
+        ) : null}
       </View>
     );
   };
@@ -444,7 +699,10 @@ export default function ClientRequestsScreen({ navigation }) {
           data={requests}
           keyExtractor={(item) => String(item.id || item._id)}
           renderItem={renderItem}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={[
+            styles.listContent,
+            { paddingBottom: Math.max(insets.bottom + 96, 112) },
+          ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
             <RefreshControl
@@ -483,7 +741,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   headerTitle: { fontSize: 18, fontWeight: "800", color: THEME.textDark },
-  listContent: { padding: 16, paddingBottom: 40 },
+  listContent: { padding: 16 },
   card: {
     backgroundColor: THEME.card,
     borderRadius: 20,
@@ -594,28 +852,72 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: THEME.gold,
   },
-  editRequestButton: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: THEME.primaryBorder,
-    backgroundColor: THEME.primaryLight,
-  },
-  editRequestButtonText: { color: THEME.primary, fontSize: 11.5, fontWeight: "800" },
   statusTextRejected: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#DC2626",
+    color: THEME.danger,
+  },
+  statusTextClosed: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: THEME.slate,
   },
   statusTextBooked: {
     fontSize: 12,
     fontWeight: "800",
     color: THEME.gold,
   },
+  statusTextCompleted: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: THEME.success,
+  },
+  manageButtonsRow: {
+    flexDirection: "row-reverse",
+    flexWrap: "wrap",
+    alignItems: "center",
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#FAF5F0",
+  },
+  secondaryBtn: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: THEME.primaryBorder,
+    backgroundColor: THEME.primaryLight,
+  },
+  secondaryBtnText: { color: THEME.primary, fontSize: 11.5, fontWeight: "800" },
+  dangerBtn: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: THEME.dangerBorder,
+    backgroundColor: THEME.dangerLight,
+  },
+  dangerBtnText: { color: THEME.danger, fontSize: 11.5, fontWeight: "800" },
+  closeBtn: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: THEME.slateBorder,
+    backgroundColor: THEME.slateLight,
+  },
+  closeBtnText: { color: THEME.slate, fontSize: 11.5, fontWeight: "800" },
   confirmActionButton: {
     flexDirection: "row-reverse",
     alignItems: "center",

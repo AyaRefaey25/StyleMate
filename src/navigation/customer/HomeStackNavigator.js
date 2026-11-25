@@ -24,6 +24,7 @@ import ForgotPasswordScreen from "../../screens/auth/ForgotPasswordScreen";
 import VerificationScreen from "../../screens/auth/VerificationScreen";
 import ExploreScreen from "../../screens/customer/helper/ExploreScreen";
 import HelperProfileScreen from "../../screens/customer/helper/HelperPublicProfileScreen";
+import BookingRequestScreen from "../../screens/customer/helper/BookingRequestScreen";
 
 
 
@@ -47,6 +48,7 @@ export default function HomeStackNavigator() {
 <Stack.Screen name="ChatScreen" component={ChatScreen} />
 <Stack.Screen name="AIChatScreen" component={AIChatScreen} />
 <Stack.Screen name="ExploreMain" component={ExploreScreen} />
+ <Stack.Screen name="CreateBooking" component={BookingRequestScreen} />
 <Stack.Screen 
   name="BookingDetails" 
   component={BookingDetailsScreen} 

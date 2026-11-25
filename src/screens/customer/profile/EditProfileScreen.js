@@ -6,9 +6,7 @@ import {
   TouchableOpacity,
   TextInput,
   ScrollView,
- 
   Image,
-  Alert,
   Platform,
   ActivityIndicator,
 } from "react-native";
@@ -16,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { AuthContext } from "../../../context/AuthContext";
+import { useAppAlert } from "../../../context/AlertContext";
 import { getGovernorates } from "../../../api/locations";
 import { imageUpload, updateProfileImage } from "../../../api/users";
 import Dropdown from "../../../components/Dropdown";
@@ -23,6 +22,7 @@ import Dropdown from "../../../components/Dropdown";
 export default function EditProfileScreen({ navigation }) {
   const { user, updateUserProfile, updateProfileLocal, refreshUserProfile } =
     useContext(AuthContext);
+  const { showAlert } = useAppAlert();
 
   const [profileImage, setProfileImage] = useState(user?.profileImage || null);
   const [name, setName] = useState(user?.name || "");
@@ -35,15 +35,6 @@ export default function EditProfileScreen({ navigation }) {
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
-
-  const showAlert = (title, message, onOk) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${message}`);
-      if (onOk) onOk();
-    } else {
-      Alert.alert(title, message, [{ text: "حسناً", onPress: onOk }]);
-    }
-  };
 
   useEffect(() => {
     if (user) {
@@ -75,7 +66,7 @@ export default function EditProfileScreen({ navigation }) {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      showAlert("تنبيه", "يرجى إدخال الاسم بالكامل");
+      showAlert("تنبيه", "يرجى إدخال الاسم بالكامل", { type: "warning" });
       return;
     }
 
@@ -90,12 +81,15 @@ export default function EditProfileScreen({ navigation }) {
         area: area.trim(),
       });
 
-      showAlert("تم بنجاح ✔", "تم حفظ التعديلات بنجاح", () => navigation.goBack());
+      showAlert("تم بنجاح ✔", "تم حفظ التعديلات بنجاح", {
+        type: "success",
+        onOk: () => navigation.goBack(),
+      });
     } catch (error) {
       console.log("Save error:", error.response?.data || error.message);
       const message =
         error.response?.data?.message || "حدث خطأ أثناء حفظ التعديلات";
-      showAlert("خطأ", message);
+      showAlert("خطأ", message, { type: "error" });
     } finally {
       setSaving(false);
     }
@@ -109,7 +103,8 @@ export default function EditProfileScreen({ navigation }) {
       if (!permissionResult.granted) {
         showAlert(
           "الإذن مطلوب",
-          "نحتاج إذن الوصول لمعرض الصور لتتمكن من تغيير صورتك الشخصية"
+          "نحتاج إذن الوصول لمعرض الصور لتتمكن من تغيير صورتك الشخصية",
+          { type: "warning" }
         );
         return;
       }
@@ -142,13 +137,17 @@ export default function EditProfileScreen({ navigation }) {
         await refreshUserProfile();
       }
 
-      showAlert("تم بنجاح", "تم تحديث الصورة الشخصية بنجاح");
+      showAlert("تم بنجاح", "تم تحديث الصورة الشخصية بنجاح", { type: "success" });
     } catch (error) {
       console.log(
         "Profile image update error:",
         error?.response?.data || error.message
       );
-      showAlert("خطأ", error?.response?.data?.message || "فشل تحديث الصورة الشخصية");
+      showAlert(
+        "خطأ",
+        error?.response?.data?.message || "فشل تحديث الصورة الشخصية",
+        { type: "error" }
+      );
     } finally {
       setUploadingImage(false);
     }
@@ -161,7 +160,7 @@ export default function EditProfileScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* 1. Header علوي مستقل مع زر رجوع متناسق */}
+      {/* Header علوي مستقل مع زر رجوع متناسق */}
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -179,40 +178,40 @@ export default function EditProfileScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-   <View style={styles.avatarSection}>
-  <View style={styles.avatarWrapper}>
-    {profileImage || user?.profileImage ? (
-      <Image
-        source={{ uri: profileImage || user?.profileImage }}
-        style={styles.avatar}
-      />
-    ) : (
-      <View style={styles.avatarPlaceholder}>
-        <Ionicons name="person" size={44} color="#7C313D" />
-      </View>
-    )}
+        <View style={styles.avatarSection}>
+          <View style={styles.avatarWrapper}>
+            {profileImage || user?.profileImage ? (
+              <Image
+                source={{ uri: profileImage || user?.profileImage }}
+                style={styles.avatar}
+              />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <Ionicons name="person" size={44} color="#7C313D" />
+              </View>
+            )}
 
-    {uploadingImage && (
-      <View style={styles.avatarLoadingOverlay}>
-        <ActivityIndicator size="small" color="#FFFFFF" />
-      </View>
-    )}
-  </View>
+            {uploadingImage && (
+              <View style={styles.avatarLoadingOverlay}>
+                <ActivityIndicator size="small" color="#FFFFFF" />
+              </View>
+            )}
+          </View>
 
-  <TouchableOpacity
-    style={styles.changePhotoButton}
-    onPress={handleChangePhoto}
-    disabled={uploadingImage}
-    activeOpacity={0.8}
-  >
-    <Ionicons name="camera-outline" size={16} color="#7C313D" />
-    <Text style={styles.changePhotoText}>
-      {uploadingImage ? "جاري الرفع..." : "تغيير الصورة"}
-    </Text>
-  </TouchableOpacity>
-</View>
+          <TouchableOpacity
+            style={styles.changePhotoButton}
+            onPress={handleChangePhoto}
+            disabled={uploadingImage}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="camera-outline" size={16} color="#7C313D" />
+            <Text style={styles.changePhotoText}>
+              {uploadingImage ? "جاري الرفع..." : "تغيير الصورة"}
+            </Text>
+          </TouchableOpacity>
+        </View>
 
-        {/* 3. الاسم الكامل */}
+        {/* الاسم الكامل */}
         <View style={styles.card}>
           <Text style={styles.label}>الاسم بالكامل</Text>
           <TextInput
@@ -227,7 +226,7 @@ export default function EditProfileScreen({ navigation }) {
           />
         </View>
 
-        {/* 4. البريد الإلكتروني (للقراءة فقط) */}
+        {/* البريد الإلكتروني (للقراءة فقط) */}
         <View style={styles.card}>
           <Text style={styles.label}>البريد الإلكتروني (غير قابل للتعديل)</Text>
           <View style={styles.readOnlyBox}>
@@ -236,7 +235,7 @@ export default function EditProfileScreen({ navigation }) {
           </View>
         </View>
 
-        {/* 5. رقم الهاتف */}
+        {/* رقم الهاتف */}
         <View style={styles.card}>
           <Text style={styles.label}>رقم الهاتف</Text>
           <TextInput
@@ -252,7 +251,7 @@ export default function EditProfileScreen({ navigation }) {
           />
         </View>
 
-        {/* 6. الدولة */}
+        {/* الدولة */}
         <View style={styles.card}>
           <Text style={styles.label}>الدولة</Text>
           <TextInput
@@ -267,7 +266,7 @@ export default function EditProfileScreen({ navigation }) {
           />
         </View>
 
-        {/* 7. المحافظة (قائمة منسدلة) */}
+        {/* المحافظة (قائمة منسدلة) */}
         <View style={styles.card}>
           <Dropdown
             label="المحافظة"
@@ -278,7 +277,7 @@ export default function EditProfileScreen({ navigation }) {
           />
         </View>
 
-        {/* 8. المدينة / المركز */}
+        {/* المدينة / المركز */}
         <View style={styles.card}>
           <Text style={styles.label}>المدينة / المركز</Text>
           <TextInput
@@ -293,7 +292,7 @@ export default function EditProfileScreen({ navigation }) {
           />
         </View>
 
-        {/* 9. المنطقة / الحي */}
+        {/* المنطقة / الحي */}
         <View style={styles.card}>
           <Text style={styles.label}>المنطقة / تفاصيل العنوان</Text>
           <TextInput
@@ -308,7 +307,7 @@ export default function EditProfileScreen({ navigation }) {
           />
         </View>
 
-        {/* 10. زر الحفظ */}
+        {/* زر الحفظ */}
         <TouchableOpacity
           style={[styles.saveButton, saving && styles.saveButtonDisabled]}
           onPress={handleSave}
@@ -331,7 +330,7 @@ export default function EditProfileScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7", // أوف وايت عاجي هادئ
+    backgroundColor: "#FBF9F7",
   },
   header: {
     flexDirection: "row-reverse",
@@ -363,58 +362,57 @@ const styles = StyleSheet.create({
     padding: 18,
     paddingBottom: 40,
   },
-
   avatarSection: {
     alignItems: "center",
     marginBottom: 20,
   },
-avatarWrapper: {
-  width: 96,
-  height: 96,
-  borderRadius: 48,
-  position: "relative",
-  overflow: "hidden",
-  justifyContent: "center",
-  alignItems: "center",
-  backgroundColor: "#F7EEF0",
-  borderWidth: 2,
-  borderColor: "#EAD7DC",
-},
-avatar: {
-  width: "100%",
-  height: "100%",
-  resizeMode: "cover",
-},
-avatarPlaceholder: {
-  width: "100%",
-  height: "100%",
-  justifyContent: "center",
-  alignItems: "center",
-  backgroundColor: "#F7EEF0",
-},
-avatarLoadingOverlay: {
-  ...StyleSheet.absoluteFillObject,
-  backgroundColor: "rgba(31, 26, 27, 0.65)",
-  justifyContent: "center",
-  alignItems: "center",
-},
-changePhotoButton: {
-  flexDirection: "row-reverse",
-  alignItems: "center",
-  gap: 6,
-  marginTop: 12,
-  paddingHorizontal: 14,
-  paddingVertical: 7,
-  borderRadius: 14,
-  backgroundColor: "rgba(255, 255, 255, 0.9)",
-  borderWidth: 1.2,
-  borderColor: "#EAD7DC",
-},
-changePhotoText: {
-  fontSize: 12.5,
-  fontWeight: "700",
-  color: "#7C313D",
-},
+  avatarWrapper: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    position: "relative",
+    overflow: "hidden",
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F7EEF0",
+    borderWidth: 2,
+    borderColor: "#EAD7DC",
+  },
+  avatar: {
+    width: "100%",
+    height: "100%",
+    resizeMode: "cover",
+  },
+  avatarPlaceholder: {
+    width: "100%",
+    height: "100%",
+    justifyContent: "center",
+    alignItems: "center",
+    backgroundColor: "#F7EEF0",
+  },
+  avatarLoadingOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(31, 26, 27, 0.65)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  changePhotoButton: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderRadius: 14,
+    backgroundColor: "rgba(255, 255, 255, 0.9)",
+    borderWidth: 1.2,
+    borderColor: "#EAD7DC",
+  },
+  changePhotoText: {
+    fontSize: 12.5,
+    fontWeight: "700",
+    color: "#7C313D",
+  },
   card: {
     backgroundColor: "#FFFFFF",
     borderRadius: 18,
@@ -466,7 +464,6 @@ changePhotoText: {
     color: "#8A8183",
     fontWeight: "600",
   },
-
   saveButton: {
     backgroundColor: "#7C313D",
     borderRadius: 16,

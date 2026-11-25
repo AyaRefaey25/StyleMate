@@ -3,7 +3,6 @@
  */
 import React, { useState, useEffect } from "react";
 import {
-  
   View,
   Text,
   StyleSheet,
@@ -11,13 +10,13 @@ import {
   Image,
   FlatList,
   ActivityIndicator,
-  Alert,
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { getMyWardrobe, uploadImageToCloudinary, createWardrobeItem } from "../../../api/wardrobe";
+import { useAppAlert } from "../../../context/AlertContext";
 
 const SEASONS = [
   { id: "all", label: "الكل" },
@@ -61,6 +60,8 @@ const getItemImage = (item) =>
   (item.uploadRef ? `https://res.cloudinary.com/s2mm691a/image/upload/${item.uploadRef}` : null);
 
 export default function CategoryDetailScreen({ route, navigation }) {
+  const { showAlert } = useAppAlert();
+
   const { categoryId, categoryTitle } = route.params || {
     categoryId: "top",
     categoryTitle: "البلوزات والتيشيرتات",
@@ -71,11 +72,6 @@ export default function CategoryDetailScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [selectedSeason, setSelectedSeason] = useState("all");
   const [uploading, setUploading] = useState(false);
-
-  const showAlert = (title, msg) => {
-    if (Platform.OS === "web") window.alert(`${title}\n${msg}`);
-    else Alert.alert(title, msg);
-  };
 
   // جلب كافة عناصر الخزانة
   const fetchCategoryItems = async () => {
@@ -127,10 +123,16 @@ export default function CategoryDetailScreen({ route, navigation }) {
         const uploadRef = await uploadImageToCloudinary(result.assets[0].uri, "wardrobe");
         await createWardrobeItem(uploadRef);
         await fetchCategoryItems();
-        showAlert("تم بنجاح", "تمت إضافة القطعة وتحليلها بالذكاء الاصطناعي");
+        showAlert("تم بنجاح", "تمت إضافة القطعة وتحليلها بالذكاء الاصطناعي", {
+          type: "success",
+        });
       }
     } catch (err) {
-      showAlert("خطأ", "تعذر رفع القطعة: " + (err.response?.data?.message || err.message));
+      showAlert(
+        "خطأ",
+        "تعذر رفع القطعة: " + (err.response?.data?.message || err.message),
+        { type: "error" }
+      );
     } finally {
       setUploading(false);
     }

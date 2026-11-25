@@ -1,8 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
-  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -13,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "../../context/AuthContext";
+import { useAppAlert } from "../../context/AlertContext";
 import { getBookingDetails } from "../../api/bookings";
 import {
   getBookingReviews,
@@ -170,6 +169,8 @@ const ReviewListCard = ({ review }) => (
 
 export default function BookingReviewsScreen({ navigation, route }) {
   const { user, isStylist } = useAuth();
+  const { showAlert } = useAppAlert();
+
   const userId = user?._id || user?.id;
   const { bookingId, clientId } = route?.params || {};
   const isClientReviewList = Boolean(clientId);
@@ -221,7 +222,7 @@ export default function BookingReviewsScreen({ navigation, route }) {
       setError(
         loadError?.response?.data?.message ||
           loadError?.message ||
-          "تعذر تحميل التقييمات. يرجى المحاولة مرة أخرى."
+          "تعذر تحميل التقييمات. يرجى المحاولة مرة واحدة."
       );
     } finally {
       setLoading(false);
@@ -232,20 +233,24 @@ export default function BookingReviewsScreen({ navigation, route }) {
     loadData();
   }, [loadData]);
 
-  const clientReview = useMemo(
-    () => reviews.find((review) => getReviewDirection(review) === "client") || null,
-    [reviews]
-  );
-  const stylistReview = useMemo(
-    () => reviews.find((review) => getReviewDirection(review) === "stylist") || null,
-    [reviews]
-  );
+  // تصفية التقييمات بحيث يرى كل طرف ما يخصه فقط
+  const clientReview = useMemo(() => {
+    // تقييم العميل للمنسق (يظهر في صفحة المرافق/المنسق)
+    return reviews.find((review) => getReviewDirection(review) === "client") || null;
+  }, [reviews]);
+
+  const stylistReview = useMemo(() => {
+    // تقييم المنسق للعميل (يظهر في بروفايل العميل)
+    return reviews.find((review) => getReviewDirection(review) === "stylist") || null;
+  }, [reviews]);
+
   const hasSubmittedReview = reviews.some(
     (review) =>
       (userId && getReviewAuthorId(review) === String(userId)) ||
       getReviewDirection(review) === (isStylist ? "stylist" : "client")
   );
-  const isCompleted = ["completed", "fulfilled"].includes(getBookingStatus(booking)) ||
+  const isCompleted =
+    ["completed", "fulfilled"].includes(getBookingStatus(booking)) ||
     Boolean(booking?.completedAt);
   const ratingSummary = useMemo(() => {
     const calculated = calculateRatingSummary(reviews);
@@ -256,18 +261,12 @@ export default function BookingReviewsScreen({ navigation, route }) {
     };
   }, [publicSummary, reviews]);
 
-  const showMessage = (title, message) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${message}`);
-    } else {
-      Alert.alert(title, message);
-    }
-  };
-
   const handleSubmit = async () => {
     if (!bookingId || !isCompleted || hasSubmittedReview || submitting) return;
     if (!comment.trim()) {
-      showMessage("أضف تعليقاً", "يرجى كتابة ملاحظاتك قبل إرسال التقييم.");
+      showAlert("أضف تعليقاً", "يرجى كتابة ملاحظاتك قبل إرسال التقييم.", {
+        type: "warning",
+      });
       return;
     }
 
@@ -276,11 +275,14 @@ export default function BookingReviewsScreen({ navigation, route }) {
       await submitBookingReview(bookingId, { rating, comment: comment.trim() });
       setComment("");
       await loadData();
-      showMessage("تم إرسال التقييم", "شكراً لمشاركة تجربتك.");
+      showAlert("تم إرسال التقييم", "شكراً لمشاركة تجربتك.", {
+        type: "success",
+      });
     } catch (submitError) {
-      showMessage(
+      showAlert(
         "تعذر إرسال التقييم",
-        submitError?.response?.data?.message || "يرجى المحاولة مرة أخرى."
+        submitError?.response?.data?.message || "يرجى المحاولة مرة أخرى.",
+        { type: "error" }
       );
     } finally {
       setSubmitting(false);
@@ -336,8 +338,15 @@ export default function BookingReviewsScreen({ navigation, route }) {
           </>
         ) : (
           <>
-            <ReviewCard title="تقييم المنسق للعميل" review={stylistReview} />
-            <ReviewCard title="تقييم العميل للمنسق" review={clientReview} />
+            {/* إذا كان المستخدم الحالي هو المرافق، يرى تقييم العميل له فقط. إذا كان عميلاً، يرى تقييم المرافق له في مكانه المخصص */}
+            {isStylist ? (
+              <ReviewCard title="تقييم العميل لك" review={clientReview} />
+            ) : (
+              <>
+                <ReviewCard title="تقييم المنسق لك" review={stylistReview} />
+                <ReviewCard title="تقييمك للمنسق" review={clientReview} />
+              </>
+            )}
 
             {isCompleted && !hasSubmittedReview ? (
               <View style={styles.formCard}>

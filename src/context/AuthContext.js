@@ -53,12 +53,13 @@ export default function AuthProvider({ children }) {
       cancelled = true;
     };
   }, []);
-
-  const loginWithApiUser = useCallback(async (response) => {
+const loginWithApiUser = useCallback(async (response) => {
     const payload = response?.data?.data || response?.data || response || {};
-    const accessToken = payload.accessToken || payload.token;
-    const refreshToken = payload.refreshToken;
-    const apiUser = payload.user || response?.user || null;
+    const accessToken = payload.accessToken || payload.token || payload.data?.accessToken;
+    const refreshToken = payload.refreshToken || payload.data?.refreshToken;
+    
+    // استخدام دالة extractUser لضمان التقاط كائن المستخدم مهما كان شكل الـ Response
+    const apiUser = extractUser(response);
 
     if (accessToken) {
       await saveTokens(accessToken, refreshToken);
@@ -99,6 +100,9 @@ export default function AuthProvider({ children }) {
 
   const enterAsGuest = useCallback(() => setIsGuest(true), []);
 
+  // ✅ الخروج من وضع الضيف للرجوع لشاشة Welcome (بدون مسح أي توكنات)
+  const exitGuest = useCallback(() => setIsGuest(false), []);
+
   const logout = useCallback(async () => {
     setUser(null);
     setIsGuest(false);
@@ -122,6 +126,7 @@ export default function AuthProvider({ children }) {
       loginWithApiUser,
       logout,
       enterAsGuest,
+      exitGuest,
       updateProfileLocal,
       updateUserProfile,
       refreshUserProfile,
@@ -135,6 +140,7 @@ export default function AuthProvider({ children }) {
       loginWithApiUser,
       logout,
       enterAsGuest,
+      exitGuest,
       updateProfileLocal,
       updateUserProfile,
       refreshUserProfile,

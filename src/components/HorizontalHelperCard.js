@@ -38,7 +38,7 @@ export default function HorizontalHelperCard({
       ? helper.location
       : helper?.city || helper?.governorate || 'سوهاج';
 
-  const rating = getRatingSummary(helper);
+  const rating = getRatingSummary(helper || {});
 
   const hourlyPrice = helper?.hourlyRate || helper?.price || 150;
 

@@ -240,7 +240,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
         </View>
       </ScrollView>
 
-      {/* شريط الإجراء السفلي */}
+      {/* شريط الإجراء السفلي المعلق فوق شريط التنقل العائم */}
       <View style={styles.bottomBar}>
         <TouchableOpacity
           style={styles.chatBtn}
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
   backBtn: { padding: 4 },
-  scrollContent: { padding: 16, paddingBottom: 100 },
+  scrollContent: { padding: 16, paddingBottom: 110 }, // مساحة سفلية إضافية لعدم تغطية المحتوى
   card: { backgroundColor: "#fff", borderRadius: 18, padding: 16, marginBottom: 12, borderWidth: 1.2, borderColor: "#ECE5DE" },
   stylistHeader: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
   avatar: { width: 60, height: 60, borderRadius: 30 },
@@ -310,17 +310,22 @@ const styles = StyleSheet.create({
   messageText: { fontSize: 13, color: "#4A3E45", lineHeight: 22, textAlign: "right" },
   bottomBar: {
     position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
+    bottom: 75, // تعويم الشريط السفلي للأعلى ليكون فوق شريط التنقل تماماً
+    left: 16,
+    right: 16,
     backgroundColor: "#fff",
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: Platform.OS === "ios" ? 28 : 16,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 20,
     flexDirection: "row-reverse",
     gap: 10,
-    borderTopWidth: 1,
-    borderTopColor: "#ECE5DE",
+    borderWidth: 1,
+    borderColor: "#ECE5DE",
+    elevation: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
   },
   acceptBtn: {
     flex: 1,

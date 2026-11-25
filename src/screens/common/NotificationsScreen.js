@@ -36,7 +36,7 @@ const SCREENS = {
   chat: "ChatScreen",
   bookingDetails: "BookingDetails",
   noShow: "NoShowResponse",
-  offers: "Offers", // شاشة قائمة عروض الطلب للعميل
+  offers: "Offers",
   requestDetails: "RequestDetails",
   verification: "Verification",
   clientHome: "HomeMain",
@@ -46,7 +46,9 @@ const SCREENS = {
 
 const STYLIST_ROLES = ["stylist", "companion", "helper"];
 
-// أنواع الإشعارات التي relatedEntityId فيها = معرف الحجز
+// اسم افتراضي محايد عندما لا يتوفر اسم الطرف الآخر
+const NEUTRAL_PARTY = "الطرف الآخر";
+
 const BOOKING_TYPES = new Set([
   "booking",
   "payment",
@@ -59,6 +61,7 @@ const BOOKING_TYPES = new Set([
   "no-show-pending",
   "no_show_pending",
 ]);
+
 const REQUEST_CLOSED_TYPES = new Set([
   "booking_canceled",
   "booking_cancelled",
@@ -69,107 +72,225 @@ const REQUEST_CLOSED_TYPES = new Set([
 ]);
 
 /* ------------------------------------------------------------------ */
-/* الترجمة الشاملة: المفتاح هو عنوان الإشعار القادم من السيرفر        */
+/* الترجمة الشاملة لرسائل الإشعارات (بصيغة محايدة تناسب المذكر والمؤنث) */
+/*                                                                    */
+/* ملاحظة: بعض العبارات هنا تُستخدم أيضاً في التعرّف على نوع الإشعار   */
+/* داخل resolveTarget، فلا تحذف هذه الكلمات من العناوين:              */
+/*  - "قبول عرض"  - "بدأت الجلسة"  - "عدم حضور"  - "حسم"  - "إغلاق"   */
+/*  - "تم تسجيل الوصول"                                               */
 /* ------------------------------------------------------------------ */
 const AR_COPY = {
-  "New Styling Request": {
-    title: "طلب تنسيق ",
-    message: "وصلك طلب تنسيق جديد من أحد العملاء.",
+  "new styling request": {
+    title: "طلب تنسيق جديد",
+    message: "وصلك طلب تنسيق جديد، يمكنك مراجعة التفاصيل والرد من هنا.",
   },
-  "New Open Request Near You": {
+  "new direct request": {
+    title: "طلب مرافقة مباشر",
+    message: "وصلك طلب مرافقة مباشر جديد.",
+  },
+  "new open request near you": {
     title: "طلب مرافقة متاح جديد",
     message: "يوجد طلب جديد متاح لتقديم عرضك عليه بالقرب من منطقتك.",
   },
-  "Request Declined": {
+  "request accepted": {
+    title: "تم قبول طلبك",
+    message: "تمت الموافقة على طلبك! يمكنك الآن إتمام خطوات الحجز.",
+  },
+  "request declined": {
     title: "تم رفض طلبك",
-    message: "لم يتمكن خبير المظهر من قبول طلبك.",
+    message: "تعذر قبول طلبك هذه المرة.",
   },
-  "New Offer Received": {
+  "new offer received": {
     title: "عرض جديد",
-    message: "قدم لك المنسق عرض سعر جديد على طلبك.",
+    message: "وصلك عرض سعر جديد على طلبك.",
   },
-  "Offer Accepted! Booking Confirmed": {
-    title: "تم قبول عرضك بنجاح! ",
-    message: "قام العميل باعتماد عرضك وتم تحديد موعد الجلسة وفتح محادثة التنسيق.",
+  "new offer": {
+    title: "عرض جديد",
+    message: "وصلك عرض سعر جديد على طلبك.",
   },
-  "Offer Declined": {
+  "offer accepted! booking confirmed": {
+    title: "تم قبول عرضك بنجاح!",
+    message: "تم اعتماد عرضك وتحديد موعد الجلسة وفتح محادثة التنسيق.",
+  },
+  "offer accepted": {
+    title: "تم قبول عرضك بنجاح!",
+    message: "تم اعتماد عرضك وتأكيد الحجز.",
+  },
+  "booking confirmed": {
+    title: "تم تأكيد الحجز",
+    message: "تم تأكيد موعد جلستك بنجاح، والمحادثة متاحة الآن للتواصل.",
+  },
+  "offer declined": {
     title: "تم رفض عرضك",
-    message: "لم يقبل العميل عرضك هذه المرة.",
+    message: "لم يتم قبول عرضك هذه المرة.",
   },
-  "Stylist Checked In": {
-    title: "وصل المرافق",
-    message: "سجّل {stylistName} حضوره وبدأت جلسة التنسيق والمرافقة الآن.",
+  "stylist checked in": {
+    title: "تم تسجيل الوصول",
+    message: "تم تسجيل وصول {stylistName} إلى نقطة اللقاء.",
   },
-  "Payment Secured in Escrow": {
-    title: "تم تأكيد الدفع  ",
-    message: "تم تأمين المبلغ بنجاح  . المحادثة مفتوحة الآن لمتابعة تفاصيل موعدك.",
+  "client checked in": {
+    title: "تم تسجيل الوصول",
+    message: "تم تسجيل وصول الطرف الآخر إلى نقطة اللقاء.",
   },
-  "Payment Succeeded": {
+  "session started": {
+    title: "بدأت الجلسة",
+    message: "بدأت جلسة التنسيق والمرافقة الآن بنجاح.",
+  },
+  "styling session started": {
+    title: "بدأت جلسة التنسيق",
+    message: "بدأت جلسة التنسيق والمرافقة الآن بنجاح.",
+  },
+  "your session has started": {
+    title: "بدأت جلستك الآن",
+    message: "تم تأكيد حضور الطرفين وبدأت جلسة المرافقة بنجاح.",
+  },
+  "payment secured in escrow": {
+    title: "تم تأكيد الدفع",
+    message: "تم تأمين المبلغ بنجاح. المحادثة مفتوحة الآن لمتابعة تفاصيل موعدك.",
+  },
+  "payment succeeded": {
     title: "تمت عملية الدفع بنجاح",
-    message: "تم حفظ مبلغك في حساب الضمان ويمكنك الآن مراسلة خبير المظهر.",
+    message: "تم حفظ المبلغ في حساب الضمان، ويمكنك الآن التواصل عبر المحادثة.",
   },
-  "Payment Failed": {
+  "payment failed": {
     title: "فشلت عملية الدفع",
     message: "لم تنجح محاولة الدفع. يرجى التحقق من وسيلة الدفع وإعادة المحاولة.",
   },
-  "Refund Processed": {
+  "payout released": {
+    title: "تم تحويل مستحقاتك",
+    message: "تم تحويل أرباح الجلسة إلى محفظتك بنجاح.",
+  },
+  "refund processed": {
     title: "تم استرداد المبلغ",
     message: "تمت معالجة استرداد حجزك وفق سياسة الإلغاء.",
   },
-  "Styling Session Completed": {
+  "styling session completed": {
     title: "اكتملت جلسة التنسيق",
-    message: "انتهت جلستك! شاركنا تجربتك بتقييم خبير المظهر.",
+    message: "انتهت جلستك! يمكنك الآن تقييم تجربتك.",
   },
-  "Session Completed": {
+  "session completed": {
     title: "اكتملت الجلسة",
     message: "اكتملت جلسة المرافقة بنجاح.",
   },
-  "Booking Cancelled": {
+  "new review received": {
+    title: "تقييم جديد",
+    message: "وصلك تقييم جديد بعد جلستك الأخيرة.",
+  },
+  "booking cancelled": {
     title: "تم إلغاء الحجز",
     message: "تم إلغاء موعد الحجز المجدول مسبقاً.",
   },
-  "No-Show Reported": {
-    title: "بلاغ عدم حضور",
-    message: "أبلغ الطرف الآخر عن عدم حضورك. يرجى الرد لتوضيح موقفك تجنباً لاحتساب أي غرامات.",
+  "booking canceled": {
+    title: "تم إلغاء الحجز",
+    message: "تم إلغاء موعد الحجز المجدول مسبقاً.",
   },
-  "No-Show Resolved": {
+  "no-show reported": {
+    title: "بلاغ عدم حضور",
+    message: "تم تقديم بلاغ بعدم حضورك. يرجى الرد لتوضيح الموقف تجنباً لاحتساب أي غرامات.",
+  },
+  "no-show resolved": {
     title: "تم حسم بلاغ عدم الحضور",
     message: "تمت مراجعة البلاغ وحسمه بنجاح.",
   },
-  "Dispute Raised": {
+  "dispute raised": {
     title: "تم فتح نزاع على الحجز",
     message: "تم فتح بلاغ نزاع وجاري مراجعته من قبل الإدارة.",
   },
-  "New Message": {
+  "new message": {
     title: "رسالة جديدة",
   },
-  "Identity Verification Approved": {
+  "identity verification approved": {
     title: "تم توثيق هويتك",
     message: "تم التحقق من مستنداتك ويمكنك الآن استخدام جميع المزايا.",
   },
-  "Verification Action Required": {
+  "verification approved": {
+    title: "تم توثيق هويتك",
+    message: "تم التحقق من مستنداتك ويمكنك الآن استخدام جميع المزايا.",
+  },
+  "verification rejected": {
+    title: "تعذّر توثيق المستندات",
+    message: "يرجى مراجعة سبب الرفض وإعادة رفع مستندات الهوية بوضوح.",
+  },
+  "verification action required": {
     title: "التوثيق يحتاج إجراءً منك",
     message: "يرجى مراجعة مستندات الهوية لإتمام التوثيق.",
   },
-  "Upcoming Styling Session Reminder": {
+  "upcoming styling session reminder": {
     title: "تذكير بجلسة تسوق قادمة",
     message: "لديك موعد جلسة مرافقة وتنسيق قادمة مجدولة.",
   },
-  "Cash Payment Verified": {
+  "session reminder": {
+    title: "تذكير بموعد الجلسة",
+    message: "اقترب موعد جلسة المرافقة القادمة الخاصة بك.",
+  },
+  "cash payment verified": {
     title: "تم تأكيد الدفع النقدي",
     message: "تم تأكيد استلام الدفع النقدي للجلسة بنجاح.",
   },
 };
 
-/* ------------------------------------------------------------------ */
-/* دالة ذكية لترجمة النصوص الفرعية إذا وردت بالإنجليزية من الباك إند    */
-/* ------------------------------------------------------------------ */
-function translateBodyText(bodyText = "") {
+function findArabicCopy(rawTitle = "") {
+  if (!rawTitle || typeof rawTitle !== "string") return null;
+  const normalized = rawTitle
+    .trim()
+    .toLowerCase()
+    .replace(/[!.,؟?]+$/g, "")
+    .replace(/\s+/g, " ");
+
+  if (AR_COPY[normalized]) return AR_COPY[normalized];
+
+  // مطابقة مرنة للعناوين التي تحتوي على نصوص ديناميكية من السيرفر
+  if (normalized.includes("session") && normalized.includes("start")) {
+    return AR_COPY["session started"];
+  }
+  if (normalized.includes("session") && normalized.includes("complet")) {
+    return AR_COPY["session completed"];
+  }
+  if (normalized.includes("checked in") || normalized.includes("check in")) {
+    return AR_COPY["stylist checked in"];
+  }
+  if (normalized.includes("offer accepted")) {
+    return AR_COPY["offer accepted! booking confirmed"];
+  }
+  if (normalized.includes("new offer")) {
+    return AR_COPY["new offer received"];
+  }
+  if (normalized.includes("new message")) {
+    return AR_COPY["new message"];
+  }
+  if (normalized.includes("booking") && normalized.includes("cancel")) {
+    return AR_COPY["booking cancelled"];
+  }
+  if (normalized.includes("payment") && (normalized.includes("succeed") || normalized.includes("secured") || normalized.includes("confirm"))) {
+    return AR_COPY["payment secured in escrow"];
+  }
+  if (normalized.includes("no-show") || normalized.includes("no show")) {
+    return normalized.includes("resolv")
+      ? AR_COPY["no-show resolved"]
+      : AR_COPY["no-show reported"];
+  }
+  if (normalized.includes("reminder")) {
+    return AR_COPY["upcoming styling session reminder"];
+  }
+
+  return null;
+}
+
+function translateBodyText(bodyText = "", stylistName = NEUTRAL_PARTY) {
   if (!bodyText || typeof bodyText !== "string") return "";
+  // إذا كان النص بالعربية بالفعل نرجعه كما هو
+  if (/[\u0600-\u06FF]/.test(bodyText)) return bodyText;
+
   const lower = bodyText.toLowerCase();
 
-  if (lower.includes("session completed successfully")) {
-    return "اكتملت الجلسة بنجاح! شاركنا تجربتك بتقييم الطرف الآخر.";
+  if (lower.includes("session") && lower.includes("start")) {
+    return "بدأت جلسة التنسيق والمرافقة الآن بنجاح.";
+  }
+  if (lower.includes("session completed")) {
+    return "اكتملت الجلسة بنجاح! يمكنك الآن تقييم تجربتك.";
+  }
+  if (lower.includes("checked in") || lower.includes("arrived")) {
+    return `تم تسجيل وصول ${stylistName} إلى موقع اللقاء.`;
   }
   if (lower.includes("confirmed cash payment")) {
     const match = bodyText.match(/\d+/);
@@ -177,20 +298,38 @@ function translateBodyText(bodyText = "") {
     return `تم تأكيد الدفع النقدي ${amount}لهذه الجلسة بنجاح.`;
   }
   if (lower.includes("your session was closed due to non-attendance")) {
-    return "تم إغلاق الجلسة لعدم حضور المنسق. تم استرداد مستحقاتك دون أي رسوم.";
+    return "تم إغلاق الجلسة لعدم حضور الطرف الآخر. تم استرداد مستحقاتك دون أي رسوم.";
   }
-  if (lower.includes("you have an upcoming appointment")) {
+  if (lower.includes("upcoming appointment") || lower.includes("upcoming session") || lower.includes("starts in")) {
     const timeMatch = bodyText.match(/\d{1,2}:\d{2}/);
-    const timeStr = timeMatch ? `في تمام الساعة ${timeMatch[0]}` : "";
+    const timeStr = timeMatch ? `في تمام الساعة ${timeMatch[0]}` : "قريباً";
     return `لديك موعد جلسة قادمة ${timeStr}.`;
+  }
+  if (lower.includes("accepted your offer") || lower.includes("booking is confirmed")) {
+    return "تم قبول عرضك وتأكيد الحجز! يمكنك الآن التواصل عبر المحادثة.";
+  }
+  if (lower.includes("declined your offer") || lower.includes("rejected your offer")) {
+    return "لم يتم قبول عرضك هذه المرة.";
+  }
+  if (lower.includes("sent you a new offer") || lower.includes("submitted an offer")) {
+    return "وصلك عرض سعر جديد على طلبك.";
+  }
+  if (lower.includes("sent you a styling request") || lower.includes("new styling request")) {
+    return "وصلك طلب تنسيق جديد، يمكنك مراجعة التفاصيل والرد من هنا.";
+  }
+  if (lower.includes("cancel")) {
+    return "تم إلغاء الحجز أو الطلب المجدول مسبقاً.";
+  }
+  if (lower.includes("escrow") || lower.includes("payment") && lower.includes("success")) {
+    return "تم تأمين مبلغ الحجز بنجاح، والمحادثة مفتوحة الآن.";
+  }
+  if (lower.includes("left you a review") || lower.includes("new review")) {
+    return "وصلك تقييم جديد على جلستك الأخيرة.";
   }
 
   return bodyText;
 }
 
-/* ------------------------------------------------------------------ */
-/* أدوات مساعدة                                                       */
-/* ------------------------------------------------------------------ */
 const asId = (value) => {
   if (!value) return null;
   if (typeof value === "object") {
@@ -228,19 +367,7 @@ function groupNotificationsByDate(notifications) {
       d.getFullYear() === ref.getFullYear()
     );
   };
-// دالة استخراج الاسم والتعويض الذكي في النصوص
-function formatDynamicMessage(template = "", rawData = {}) {
-  const stylistName =
-    rawData.stylistName ||
-    rawData.companionName ||
-    rawData.senderName ||
-    rawData.helperName ||
-    rawData.stylist?.name ||
-    rawData.user?.name ||
-    "المرافق";
 
-  return template.replace(/\{stylistName\}/g, stylistName);
-}
   const todayList = [];
   const yesterdayList = [];
   const earlierList = [];
@@ -261,9 +388,6 @@ function unreadMessage(count) {
   return `لديك ${count} تنبيهاً جديداً يتطلب اهتمامك`;
 }
 
-/* ------------------------------------------------------------------ */
-/* تحديد وجهة الإشعار (دالة نقية ومباشرة بدون استدعاءات شبكة)         */
-/* ------------------------------------------------------------------ */
 function resolveTarget(notification, isStylist, user) {
   const raw = notification.raw || notification;
   const fallback = {
@@ -290,7 +414,7 @@ function resolveTarget(notification, isStylist, user) {
     /no[-_ ]show|عدم حضور|عدم الحضور|بلاغ غياب/.test(noShowLabel);
   const isCheckInNotification =
     /(?:check[\s_-]*in|checked[\s_-]*in)/i.test(`${type} ${title}`) ||
-    /وصل المرافق|وصل المنسق/.test(title);
+    /وصل المرافق|وصل المنسق|وصل العميل|تم تسجيل الوصول|بدأت الجلسة/.test(`${title} ${notification.title || ""}`);
   const completionLabel = `${rawType} ${raw.title || ""} ${raw.body || raw.message || ""} ${
     notification.title || ""
   } ${notification.message || ""}`
@@ -369,17 +493,17 @@ function resolveTarget(notification, isStylist, user) {
     isDirectRequest = false;
   }
 
-  // "Offer Accepted" يحمل معرف الطلب وليس الحجز
-  const isOfferAccepted = title.startsWith("offer accepted");
+  const isOfferAccepted = title.startsWith("offer accepted") || /offer accepted|تم قبول عرض/i.test(title);
 
   const bookingId =
-    explicitBookingId ||
-    ((BOOKING_TYPES.has(type) || isRequestClosure || isCheckInNotification) &&
-      !isOfferAccepted &&
-      !isRequestEntity &&
-      (isCheckInNotification || isConfirmedBooking)
-      ? related
-      : null);
+    !isOfferAccepted &&
+    (explicitBookingId ||
+      ((BOOKING_TYPES.has(type) || isRequestClosure || isCheckInNotification) &&
+        !isRequestEntity &&
+        (isCheckInNotification || isConfirmedBooking)
+        ? related
+        : null));
+
   if (isNoShowNotification) {
     const noShowBookingId =
       bookingId ||
@@ -499,6 +623,7 @@ function resolveTarget(notification, isStylist, user) {
   }
 
   const isRequestNotification =
+    isOfferAccepted ||
     isRequestEntity ||
     isRequestClosure ||
     type === "request" ||
@@ -524,9 +649,7 @@ function resolveTarget(notification, isStylist, user) {
       asId(data.related ?? raw.related ?? notification.related) ||
       related;
 
-    if (!completedBookingId) {
-      return fallback;
-    }
+    if (!completedBookingId) return fallback;
 
     return {
       screen: SCREENS.bookingDetails,
@@ -537,7 +660,6 @@ function resolveTarget(notification, isStylist, user) {
     };
   }
 
-  // 1) رسائل الشات
   if (type === "message") {
     const chatId = explicitConversationId || bookingId;
     if (!chatId) return fallback;
@@ -550,7 +672,7 @@ function resolveTarget(notification, isStylist, user) {
           data.senderName ||
           data.clientName ||
           data.sender?.name ||
-          (isStylist ? "العميل" : "خبير المظهر"),
+          NEUTRAL_PARTY,
         recipientAvatar:
           data.senderAvatar ||
           data.clientAvatar ||
@@ -561,7 +683,7 @@ function resolveTarget(notification, isStylist, user) {
     };
   }
 
-  if (isRequestEntity) {
+  if (isOfferAccepted || isRequestEntity) {
     const targetRequestId = requestId || explicitEntityId || related;
     if (targetRequestId) {
       return {
@@ -594,7 +716,6 @@ function resolveTarget(notification, isStylist, user) {
     return fallback;
   }
 
-  // 3) كل ما له حجز مؤكد: booking / payment / payout / review / dispute
   if (bookingId) {
     return {
       screen: SCREENS.bookingDetails,
@@ -606,8 +727,7 @@ function resolveTarget(notification, isStylist, user) {
     };
   }
 
-  // 4) عروض الأسعار للعميل: الذهاب مباشرة لقائمة عروض هذا الطلب
-  if (type === "offer" && !isOfferAccepted && !isStylist) {
+  if (type === "offer" && !isStylist) {
     const targetRequestId = explicitRequestId || (data.requestId ? asId(data.requestId) : null);
     if (targetRequestId) {
       return { screen: SCREENS.offers, params: { requestId: targetRequestId } };
@@ -615,7 +735,6 @@ function resolveTarget(notification, isStylist, user) {
     return fallback;
   }
 
-  // 5) الطلبات العامة
   if (requestId) {
     return {
       screen: SCREENS.requestDetails,
@@ -627,12 +746,10 @@ function resolveTarget(notification, isStylist, user) {
     };
   }
 
-  // 6) التوثيق
   if (type === "verification") {
     return { screen: SCREENS.verification, params: { fromProfile: true } };
   }
 
-  // 7) المسار البديل
   return fallback;
 }
 
@@ -655,23 +772,20 @@ export default function NotificationsScreen({ navigation }) {
 
   const [readingAll, setReadingAll] = useState(false);
 
-  // ترجمة العناوين والنصوص ديناميكياً مع الحفاظ على الكائن الأصلي
-const currentNotifications = useMemo(
+  const currentNotifications = useMemo(
     () =>
       notifications.map((n) => {
         const raw = n.raw || n;
         const originalTitle = String(raw.title || n.title || "");
         const rawBody = n.message || n.body || raw.body || raw.message || "";
-        const copy = AR_COPY[originalTitle];
+        const copy = findArabicCopy(originalTitle);
 
-        // 1. استخراج البيانات الإضافية من السيرفر
         const data = {
           ...toObject(raw.data),
           ...toObject(raw.metadata),
           ...toObject(raw.params),
         };
 
-        // 2. البحث عن اسم المرافق الفعلي
         const stylistName =
           data.stylistName ||
           data.companionName ||
@@ -679,17 +793,21 @@ const currentNotifications = useMemo(
           data.helperName ||
           data.stylist?.name ||
           data.user?.name ||
-          "المرافق";
+          NEUTRAL_PARTY;
 
-        // 3. تجهيز نص الرسالة وتطبيق الاسم ديناميكياً إذا وُجد قالب له
         const notificationType = String(raw.type || n.type || "")
           .toLowerCase()
           .replace(/[_-]+/g, " ");
+        const combinedLower = `${notificationType} ${originalTitle} ${rawBody}`.toLowerCase();
+
+        const isSessionStarted =
+          /session\s*(?:has\s*)?start(?:ed)?|بدأت الجلسة|بدأت جلستك/.test(combinedLower);
+
         const checkInNotification =
-          /\bcheck(?:ed)?\s*in\b/.test(notificationType) ||
-          /check[\s_-]*in|checked[\s_-]*in|وصل المرافق|وصل المنسق/i.test(
-            `${originalTitle} ${rawBody}`
-          );
+          !isSessionStarted &&
+          (/\bcheck(?:ed)?\s*in\b/.test(notificationType) ||
+            /check[\s_-]*in|checked[\s_-]*in|وصل المرافق|وصل المنسق|تم تسجيل الوصول/.test(combinedLower));
+
         const bookingStatus = String(
           data.bookingStatus ||
             data.booking?.status ||
@@ -701,11 +819,28 @@ const currentNotifications = useMemo(
         )
           .toLowerCase()
           .replace(/[_\s]+/g, "-");
-        let finalMessage = checkInNotification
-          ? ["in-progress", "ongoing"].includes(bookingStatus)
+
+        let finalTitle = copy?.title || originalTitle;
+        if (isSessionStarted && !copy) {
+          finalTitle = "بدأت الجلسة";
+        } else if (!/[\u0600-\u06FF]/.test(finalTitle) && finalTitle) {
+          // أي عنوان إنجليزي غير معروف من السيرفر يتحول لعنوان عربي عام
+          finalTitle = "تنبيه جديد";
+        }
+
+        let finalMessage;
+        if (isSessionStarted) {
+          finalMessage = "بدأت جلسة التنسيق والمرافقة الآن بنجاح.";
+        } else if (checkInNotification) {
+          finalMessage = ["in-progress", "ongoing"].includes(bookingStatus)
             ? "بدأت الجلسة بنجاح"
-            : "سجل أحد الأطراف وصوله وفي انتظار اكتمال الوصول"
-          : copy?.message || translateBodyText(rawBody);
+            : "تم تسجيل وصول أحد الطرفين، في انتظار اكتمال الوصول";
+        } else if (copy?.message) {
+          finalMessage = copy.message;
+        } else {
+          finalMessage = translateBodyText(rawBody, stylistName);
+        }
+
         if (finalMessage.includes("{stylistName}")) {
           finalMessage = finalMessage.replace(/\{stylistName\}/g, stylistName);
         }
@@ -713,7 +848,7 @@ const currentNotifications = useMemo(
         return {
           ...n,
           raw,
-          title: copy?.title || originalTitle,
+          title: finalTitle,
           message: finalMessage,
         };
       }),
@@ -743,9 +878,6 @@ const currentNotifications = useMemo(
   };
 
   const handlePressNotification = (notification) => {
-    console.log("Full Notification Object:", notification);
-
-    // التعليم كمقروء لا يعطّل التنقل
     const notifId = notification.id || notification._id;
     const alreadyRead = notification.isRead === true || notification.read === true;
     if (notifId && !alreadyRead && markAsRead) {
@@ -755,116 +887,43 @@ const currentNotifications = useMemo(
     }
 
     const raw = notification.raw || notification;
-    const target = resolveTarget(notification, isStylist, user);
-    if (target.screen === SCREENS.noShow) {
-      if (!target.params?.bookingId) {
-        console.warn("Cannot open no-show notification without a valid booking ID.", notification);
-        navigation.navigate(isStylist ? SCREENS.stylistHome : SCREENS.clientFallback);
-        return;
-      }
-      navigation.navigate(target.screen, target.params);
-      return;
-    }
-    if (target.params?.isNoShowAlert) {
-      navigation.navigate(SCREENS.bookingDetails, { bookingId: target.params.bookingId });
-      return;
-    }
+    const notificationData = {
+      ...toObject(raw.data),
+      ...toObject(raw.params),
+      ...toObject(notification.data),
+      ...toObject(notification.params),
+    };
 
     const type = String(notification.type || raw.type || "").toLowerCase();
     const title = String(raw.title || notification.title || "").toLowerCase();
-    const action = String(notification.action || raw.action || "").toLowerCase();
-    const confirmationLabel = `${type} ${action} ${title}`;
-    const isOfferAccepted = /offer accepted|تم قبول عرض/.test(confirmationLabel);
-    const isOfferNotification =
-      !isOfferAccepted &&
-      (type === "offer" || title.includes("offer") || title.includes("عرض"));
-    const isBookingDetailsNotification =
+
+    const bookingId =
+      asId(notification.bookingId) ||
+      asId(raw.bookingId) ||
+      asId(notificationData.bookingId) ||
+      asId(notification.params?.bookingId) ||
+      asId(notification.params?.id) ||
+      asId(notificationData.id) ||
+      asId(notification.relatedEntityId) ||
+      asId(raw.relatedEntityId);
+
+    const isBookingRelated =
       type === "booking" ||
-      isOfferAccepted ||
-      /(?:booking|session).{0,30}(?:confirm|start)|(?:confirm|start).{0,30}(?:booking|session)|تم تأكيد الحجز|بدأت الجلسة|بدء الجلسة/.test(
-        confirmationLabel
-      );
-    const isConfirmedRequestNotification =
-      /(?:request).{0,30}confirm|confirm.{0,30}(?:request)|تم تأكيد الطلب/.test(
-        confirmationLabel
-      );
-    const isNewStylistRequestNotification =
-      title.includes("new open request") || title.includes("طلب مرافقة متاح");
-    const entityId =
-      asId(notification.relatedEntityId) || asId(raw.relatedEntityId);
+      title.includes("offer accepted") ||
+      title.includes("session started") ||
+      title.includes("قبول عرض") ||
+      title.includes("بدأت الجلسة");
 
-    if (
-      isOfferNotification ||
-      isBookingDetailsNotification ||
-      isConfirmedRequestNotification ||
-      isNewStylistRequestNotification
-    ) {
-      if (!entityId) {
-        console.warn("Notification has no valid relatedEntityId:", notification);
-        return;
-      }
-
-      if (isOfferNotification) {
-        navigation.navigate("OfferDetailsScreen", { offerId: entityId });
-      } else if (isBookingDetailsNotification) {
-        navigation.navigate(SCREENS.bookingDetails, { bookingId: entityId });
-      } else {
-        navigation.navigate(SCREENS.requestDetails, {
-          requestId: entityId,
-          id: entityId,
-        });
-      }
+    if (isBookingRelated && bookingId) {
+      navigation.navigate(SCREENS.bookingDetails, {
+        bookingId: String(bookingId),
+        id: String(bookingId),
+      });
       return;
     }
 
-    const notificationData = toObject(notification.data);
-    const targetId =
-      [
-        notification.relatedEntityId,
-        notification.raw?.relatedEntityId,
-        notification.bookingId,
-        notification.requestId,
-        notificationData.bookingId,
-        notificationData.requestId,
-        notificationData.id,
-        notification.targetId,
-      ]
-        .map(asId)
-        .find(Boolean) || null;
-    const resolvedTarget = resolveTarget({ ...notification, targetId }, isStylist, user);
-    const targetBookingId =
-      resolvedTarget.screen === SCREENS.bookingDetails
-        ? asId(resolvedTarget.params?.bookingId ?? resolvedTarget.params?.id ?? targetId)
-        : null;
-
-    if (resolvedTarget.screen === SCREENS.bookingDetails && !targetBookingId) {
-      console.warn("Cannot open booking notification without a valid booking ID.", {
-        type: notification.type,
-        relatedEntityId: notification.relatedEntityId ?? notification.raw?.relatedEntityId,
-      });
-      navigation.navigate(isStylist ? SCREENS.stylistHome : SCREENS.clientFallback);
-      return;
-    }
-
-    if (resolvedTarget.screen === SCREENS.requestDetails && !resolvedTarget.params?.requestId && targetId) {
-      resolvedTarget.params = { ...resolvedTarget.params, requestId: targetId, id: targetId };
-    }
-
-    if (__DEV__) {
-      console.log("Notification target:", {
-        type: notification.type,
-        title: notification.raw?.title,
-        related: notification.relatedEntityId,
-        target: resolvedTarget,
-      });
-    }
-
-    navigation.navigate(
-      resolvedTarget.screen,
-      resolvedTarget.screen === SCREENS.bookingDetails
-        ? { ...resolvedTarget.params, bookingId: targetBookingId, id: targetBookingId }
-        : resolvedTarget.params
-    );
+    const resolvedTarget = resolveTarget(notification, isStylist, user);
+    navigation.navigate(resolvedTarget.screen, resolvedTarget.params);
   };
 
   const handleBack = () => {
@@ -874,8 +933,6 @@ const currentNotifications = useMemo(
       navigation.navigate(isStylist ? SCREENS.stylistHome : SCREENS.clientHome);
     }
   };
-
-  const hasNoNotifications = currentNotifications.length === 0;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -962,7 +1019,7 @@ const currentNotifications = useMemo(
             />
           )}
 
-          {hasNoNotifications && (
+          {currentNotifications.length === 0 && (
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
                 <Ionicons name="notifications-outline" size={32} color={THEME.primary} />

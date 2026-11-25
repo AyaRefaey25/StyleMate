@@ -14,6 +14,13 @@ import {
   markNotificationAsRead,
   markAllNotificationsAsRead,
 } from "../api/notifications";
+import axiosInstance from "../liv/axios";
+import {
+  collection,
+  onSnapshot,
+} from "firebase/firestore";
+import { signInWithCustomToken } from "firebase/auth";
+import { auth, db } from "../config/firebase";
 import { AuthContext } from "./AuthContext";
 import { getAccessToken } from "../liv/tokenStorage";
 
@@ -148,6 +155,30 @@ function deduplicateNotifications(notifications) {
   });
 }
 
+function getBookingList(response) {
+  const payload = response?.data?.data ?? response?.data ?? response;
+  if (Array.isArray(payload)) return payload;
+  return [
+    payload?.bookings,
+    payload?.items,
+    payload?.data?.bookings,
+    payload?.data?.items,
+  ].find(Array.isArray) || [];
+}
+
+function getFirebaseCustomToken(response) {
+  const token =
+    response?.data?.customToken ||
+    response?.data?.firebaseCustomToken ||
+    response?.data?.firebaseToken ||
+    response?.data?.token ||
+    response?.data?.data?.customToken ||
+    response?.data?.data?.firebaseCustomToken ||
+    response?.data?.data?.firebaseToken ||
+    response?.data?.data?.token;
+  return typeof token === "string" && !token.startsWith("mock_") ? token : null;
+}
+
 export function NotificationProvider({ children }) {
   const { user } = useContext(AuthContext);
   const userId = user?._id || user?.id || null;
@@ -158,10 +189,47 @@ export function NotificationProvider({ children }) {
   const [refreshing, setRefreshing] = useState(false);
   const [socket, setSocket] = useState(null);
   const [socketConnected, setSocketConnected] = useState(false);
+  const [unreadChats, setUnreadChats] = useState({});
 
   const lastFetchRef = useRef(0);
   const inFlightRef = useRef(null);
   const socketNotificationIdsRef = useRef(new Set());
+  const activeChatConversationIdRef = useRef(null);
+  const chatMessageIdsRef = useRef(new Map());
+  const readChatMessageIdsRef = useRef(new Map());
+  const unreadChatMessageIdsRef = useRef(new Map());
+  const chatBookingIdsCacheRef = useRef({ userId: null, role: null, ids: [] });
+  const refreshChatBookingsRef = useRef(null);
+  const chatBookingRefreshTimerRef = useRef(null);
+  const chatBookingsInFlightRef = useRef(new Set());
+  const lastChatBookingsFetchRef = useRef(new Map());
+
+  const setActiveChatConversationId = useCallback((conversationId) => {
+    activeChatConversationIdRef.current = conversationId ? String(conversationId) : null;
+  }, []);
+
+  const markChatConversationRead = useCallback((conversationId) => {
+    if (!conversationId) return;
+    const id = String(conversationId);
+    const readIds =
+      readChatMessageIdsRef.current.get(id) || new Set();
+    (chatMessageIdsRef.current.get(id) || []).forEach((messageId) =>
+      readIds.add(messageId)
+    );
+    readChatMessageIdsRef.current.set(id, readIds);
+    unreadChatMessageIdsRef.current.set(id, new Set());
+    setUnreadChats((previous) => {
+      if (!previous[id]) return previous;
+      const next = { ...previous };
+      delete next[id];
+      return next;
+    });
+  }, []);
+
+  const unreadChatCount = Object.values(unreadChats).reduce(
+    (total, count) => total + count,
+    0
+  );
 
   // دالة الجلب الذكية والمحمية من تكرار الطلبات (Throttled & Single-flight)
   const fetchNotifications = useCallback(
@@ -226,9 +294,20 @@ export function NotificationProvider({ children }) {
     if (!userId) {
       setNotifications([]);
       setUnreadCount(0);
+      setUnreadChats({});
+      activeChatConversationIdRef.current = null;
+      chatMessageIdsRef.current.clear();
+      readChatMessageIdsRef.current.clear();
+      unreadChatMessageIdsRef.current.clear();
       socketNotificationIdsRef.current.clear();
       return;
     }
+
+    setUnreadChats({});
+    activeChatConversationIdRef.current = null;
+    chatMessageIdsRef.current.clear();
+    readChatMessageIdsRef.current.clear();
+    unreadChatMessageIdsRef.current.clear();
 
     // جلب أولي عند تسجيل الدخول
     fetchNotifications({ silent: false });
@@ -304,6 +383,15 @@ export function NotificationProvider({ children }) {
       if (!item || typeof item !== "object") return;
 
       const formatted = formatNotification(item);
+      const notificationType = String(formatted.type || "").toLowerCase();
+      if (
+        notificationType !== "message" &&
+        (BOOKING_NOTIFICATION_TYPES.has(notificationType) ||
+          notificationType === "request" ||
+          notificationType === "offer")
+      ) {
+        refreshChatBookingsRef.current?.();
+      }
       if (!formatted.id) return;
       if (socketNotificationIdsRef.current.has(formatted.id)) return;
       socketNotificationIdsRef.current.add(formatted.id);
@@ -329,6 +417,7 @@ export function NotificationProvider({ children }) {
     };
 
     const refreshForOfferOrRequest = () => {
+      refreshChatBookingsRef.current?.();
       fetchNotifications({ silent: true });
     };
 
@@ -342,6 +431,235 @@ export function NotificationProvider({ children }) {
       socket.off("request:new", refreshForOfferOrRequest);
     };
   }, [socket, fetchNotifications, notifications]);
+
+  useEffect(() => {
+    let cancelled = false;
+    const unsubscribeListeners = new Map();
+    const role = String(user?.role || "").toLowerCase();
+    const isStylist = ["stylist", "companion", "helper"].includes(role);
+    const cachedBookings = chatBookingIdsCacheRef.current;
+    let conversationIds =
+      String(cachedBookings.userId) === String(userId)
+        ? cachedBookings.ids
+        : [];
+
+    const attachListeners = (ids) => {
+      ids.forEach((conversationId) => {
+        if (cancelled || unsubscribeListeners.has(conversationId)) return;
+        const unsubscribe = onSnapshot(
+          collection(db, "conversations", conversationId, "messages"),
+          (snapshot) => {
+            if (cancelled) return;
+
+            const isInitialSnapshot = !chatMessageIdsRef.current.has(conversationId);
+            const messageIds = new Set(snapshot.docs.map((messageDoc) => messageDoc.id));
+            const previousMessageIds =
+              chatMessageIdsRef.current.get(conversationId) || new Set();
+            const readIds =
+              readChatMessageIdsRef.current.get(conversationId) || new Set();
+            const unreadIds =
+              unreadChatMessageIdsRef.current.get(conversationId) || new Set();
+
+            const isIncomingMessage = (message) => {
+              const senderValue = message.senderId || message.sender;
+              const senderId =
+                typeof senderValue === "object"
+                  ? senderValue?._id || senderValue?.id
+                  : senderValue;
+              return senderId && String(senderId) !== String(userId);
+            };
+
+            if (activeChatConversationIdRef.current === conversationId) {
+              messageIds.forEach((messageId) => {
+                readIds.add(messageId);
+                unreadIds.delete(messageId);
+              });
+            } else if (isInitialSnapshot) {
+              snapshot.docs.forEach((messageDoc) => {
+                const message = messageDoc.data();
+                const explicitlyUnread =
+                  message.isRead === false || message.read === false;
+                if (isIncomingMessage(message) && explicitlyUnread) {
+                  unreadIds.add(messageDoc.id);
+                }
+              });
+            } else {
+              snapshot.docChanges().forEach((change) => {
+                const messageId = change.doc.id;
+                const message = change.doc.data();
+                const markedRead = message.isRead === true || message.read === true;
+
+                if (change.type === "removed") {
+                  unreadIds.delete(messageId);
+                } else if (
+                  markedRead ||
+                  !isIncomingMessage(message) ||
+                  readIds.has(messageId) ||
+                  activeChatConversationIdRef.current === conversationId
+                ) {
+                  unreadIds.delete(messageId);
+                } else if (
+                  change.type === "added" ||
+                  message.isRead === false ||
+                  message.read === false
+                ) {
+                  unreadIds.add(messageId);
+                }
+              });
+            }
+
+            previousMessageIds.forEach((messageId) => {
+              if (!messageIds.has(messageId)) unreadIds.delete(messageId);
+            });
+            chatMessageIdsRef.current.set(conversationId, messageIds);
+            readChatMessageIdsRef.current.set(conversationId, readIds);
+            unreadChatMessageIdsRef.current.set(conversationId, unreadIds);
+
+            const conversationUnreadCount = unreadIds.size;
+            setUnreadChats((previous) => {
+              if (conversationUnreadCount === 0 && !previous[conversationId]) {
+                return previous;
+              }
+              if (previous[conversationId] === conversationUnreadCount) {
+                return previous;
+              }
+
+              const next = { ...previous };
+              if (conversationUnreadCount > 0) {
+                next[conversationId] = conversationUnreadCount;
+              } else {
+                delete next[conversationId];
+              }
+              return next;
+            });
+          },
+          (error) => {
+            if (!cancelled) {
+              console.warn(
+                `Firestore chat listener failed for ${conversationId}:`,
+                error?.message
+              );
+            }
+          }
+        );
+        unsubscribeListeners.set(conversationId, unsubscribe);
+      });
+    };
+
+    const fetchMyBookings = async ({ force = false } = {}) => {
+      const fetchKey = `${userId}:${role}`;
+      const now = Date.now();
+      const lastFetch = lastChatBookingsFetchRef.current.get(fetchKey) || 0;
+      if (chatBookingsInFlightRef.current.has(fetchKey)) return;
+      if (!force && now - lastFetch < MIN_FETCH_GAP_MS) return;
+
+      chatBookingsInFlightRef.current.add(fetchKey);
+      lastChatBookingsFetchRef.current.set(fetchKey, now);
+      try {
+        if (auth.currentUser?.uid !== String(userId)) {
+          const tokenResponse = await axiosInstance.post("/chat/token", {});
+          const customToken = getFirebaseCustomToken(tokenResponse);
+          if (!customToken) {
+            throw new Error("Chat token response did not include a Firebase custom token");
+          }
+          await signInWithCustomToken(auth, customToken);
+        }
+        if (cancelled) return;
+
+        const response = await axiosInstance.get(
+          isStylist ? "/bookings/stylist" : "/bookings/mine"
+        );
+        if (cancelled) return;
+
+        const conversationIds = [
+          ...new Set(
+            getBookingList(response).flatMap((booking) => {
+              const value =
+                booking?.bookingId ||
+                booking?._id ||
+                booking?.id ||
+                booking?.conversationId;
+              const id =
+                value && typeof value === "object"
+                  ? value._id || value.id
+                  : value;
+              return id ? [String(id)] : [];
+            })
+          ),
+        ];
+
+        const nextIds = new Set(conversationIds);
+        unsubscribeListeners.forEach((unsubscribe, conversationId) => {
+          if (!nextIds.has(conversationId)) {
+            unsubscribe();
+            unsubscribeListeners.delete(conversationId);
+            chatMessageIdsRef.current.delete(conversationId);
+            readChatMessageIdsRef.current.delete(conversationId);
+            unreadChatMessageIdsRef.current.delete(conversationId);
+            setUnreadChats((previous) => {
+              if (!previous[conversationId]) return previous;
+              const next = { ...previous };
+              delete next[conversationId];
+              return next;
+            });
+          }
+        });
+        conversationIds = [...nextIds];
+        chatBookingIdsCacheRef.current = {
+          userId: String(userId),
+          role,
+          ids: conversationIds,
+        };
+        attachListeners(conversationIds);
+      } catch (error) {
+        if (!cancelled) {
+          console.warn(
+            "Unable to refresh Firestore chat unread bookings; keeping cached listeners:",
+            error?.response?.data || error?.message
+          );
+        }
+      } finally {
+        chatBookingsInFlightRef.current.delete(fetchKey);
+      }
+    };
+
+    const debounceBookingRefresh = () => {
+      if (chatBookingRefreshTimerRef.current) {
+        clearTimeout(chatBookingRefreshTimerRef.current);
+      }
+      chatBookingRefreshTimerRef.current = setTimeout(() => {
+        chatBookingRefreshTimerRef.current = null;
+        fetchMyBookings({ force: false });
+      }, 1000);
+    };
+
+    if (userId) {
+      refreshChatBookingsRef.current = debounceBookingRefresh;
+      if (conversationIds.length > 0) attachListeners(conversationIds);
+      const cacheIsCurrent =
+        String(cachedBookings.userId) === String(userId) &&
+        cachedBookings.role === role;
+      if (!cacheIsCurrent) fetchMyBookings({ force: true });
+    } else {
+      chatBookingIdsCacheRef.current = { userId: null, role: null, ids: [] };
+      setUnreadChats({});
+      chatMessageIdsRef.current.clear();
+      readChatMessageIdsRef.current.clear();
+      unreadChatMessageIdsRef.current.clear();
+    }
+
+    return () => {
+      cancelled = true;
+      if (refreshChatBookingsRef.current === debounceBookingRefresh) {
+        refreshChatBookingsRef.current = null;
+      }
+      if (chatBookingRefreshTimerRef.current) {
+        clearTimeout(chatBookingRefreshTimerRef.current);
+        chatBookingRefreshTimerRef.current = null;
+      }
+      unsubscribeListeners.forEach((unsubscribe) => unsubscribe());
+    };
+  }, [userId, user?.role]);
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -398,6 +716,9 @@ export function NotificationProvider({ children }) {
       refreshing,
       socket,
       socketConnected,
+      unreadChatCount,
+      setActiveChatConversationId,
+      markChatConversationRead,
       refresh,
       fetchNotifications,
       markAsRead,
@@ -411,6 +732,9 @@ export function NotificationProvider({ children }) {
       refreshing,
       socket,
       socketConnected,
+      unreadChatCount,
+      setActiveChatConversationId,
+      markChatConversationRead,
       refresh,
       fetchNotifications,
       markAsRead,
@@ -428,22 +752,3 @@ export function NotificationProvider({ children }) {
 export function useNotification() {
   return useContext(NotificationContext);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

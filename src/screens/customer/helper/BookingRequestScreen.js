@@ -6,12 +6,12 @@ import {
   TouchableOpacity,
   ScrollView,
   TextInput,
-  Alert,
   Platform,
   ActivityIndicator,
   Image,
   Linking,
   KeyboardAvoidingView,
+  Modal,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -43,10 +43,9 @@ const toEnglishDigits = (value) =>
 
 const normalizeTimeDigits = (value) => toEnglishDigits(value).replace(/[^0-9]/g, "").slice(0, 2);
 
-// السيرفر لا يخزّن حقل duration، لذلك نكتب المدة داخل الوصف بصيغة ثابتة
-// تقرأها شاشة المرافق (RequestDetailsScreen) وتعرضها كشارة مستقلة.
 const DURATION_LABEL = "مدة الجلسة";
-const buildDurationLine = (hours) => `${DURATION_LABEL}: ${hours} ${hours === 1 ? "ساعة" : "ساعات"}`;
+const hoursLabel = (hours) => `${hours} ${hours === 1 ? "ساعة" : "ساعات"}`;
+const buildDurationLine = (hours) => `${DURATION_LABEL}: ${hoursLabel(hours)}`;
 
 function FormCard({ icon, title, tone = "white", children }) {
   const tones = {
@@ -74,7 +73,6 @@ export default function BookingRequestScreen({ navigation, route }) {
 
   const stylist = route.params?.stylist || {};
 
-  // استخراج المعرف الصافي وتفادي أخطاء الـ Buffer
   const rawId =
     stylist.userId ||
     stylist.user?._id ||
@@ -97,14 +95,12 @@ export default function BookingRequestScreen({ navigation, route }) {
   const [chosenDate, setChosenDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
 
-  // الوقت: ساعة ودقائق وصباحاً/مساءً (الافتراضي 6:00 مساءً = 18:00 كما كان)
   const [hour, setHour] = useState("6");
   const [minute, setMinute] = useState("00");
   const [period, setPeriod] = useState("PM");
 
   const [durationHours, setDurationHours] = useState(2);
 
-  // مكان اللقاء من الخريطة: { lat, lng, name, address }
   const [place, setPlace] = useState(null);
   const [manualLocation, setManualLocation] = useState("");
   const [showMap, setShowMap] = useState(false);
@@ -112,20 +108,36 @@ export default function BookingRequestScreen({ navigation, route }) {
   const [notes, setNotes] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  const showAlert = (title, message, onOk) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${message}`);
-      if (onOk) onOk();
-    } else {
-      Alert.alert(title, message, [{ text: "حسناً", onPress: onOk }]);
-    }
+  // التنبيه المخصص: بيظهر الآن في Modal فوق الشاشة كلها
+  const [alertState, setAlertState] = useState({
+    visible: false,
+    title: "",
+    message: "",
+    onOk: null,
+    isError: false,
+  });
+
+  const showAlert = (title, message, onOk, isError = false) => {
+    setAlertState({
+      visible: true,
+      title,
+      message,
+      onOk: onOk || null,
+      isError,
+    });
+  };
+
+  const handleAlertClose = () => {
+    const callback = alertState.onOk;
+    setAlertState({ visible: false, title: "", message: "", onOk: null, isError: false });
+    if (callback) callback();
   };
 
   const totalPrice = pricePerHour * durationHours;
 
   const placeLabel = place
     ? place.name && place.address && !place.address.includes(place.name)
-      ? `${place.name} - ${place.address}`
+      ? `${place.name}\n${place.address}`
       : place.name || place.address || "موقع محدد على الخريطة"
     : "";
 
@@ -141,27 +153,26 @@ export default function BookingRequestScreen({ navigation, route }) {
   const openInMaps = () => {
     if (!place) return;
     const url = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
-    Linking.openURL(url).catch(() => showAlert("تنبيه", "تعذر فتح الخرائط."));
+    Linking.openURL(url).catch(() => showAlert("تنبيه", "تعذر فتح الخرائط.", null, true));
   };
 
   const handleConfirmBooking = async () => {
-    // حماية فورية لمنع إرسال الطلب مرتين
     if (submitting) return;
 
     if (!isFormValid) {
-      showAlert("بيانات ناقصة", "يرجى تحديد عنوان اللقاء بدقة");
+      showAlert("بيانات ناقصة", "يرجى تحديد عنوان اللقاء بدقة", null, true);
       return;
     }
 
     if (!stylistTargetId) {
-      showAlert("خطأ", "تعذر تحديد خبير المظهر المستهدف، يرجى إعادة المحاولة");
+      showAlert("خطأ", "تعذر تحديد خبير المظهر المستهدف، يرجى إعادة المحاولة", null, true);
       return;
     }
 
     const hourValue = Number(hour);
     const minuteValue = Number(minute);
     if (!hour || !minute || hourValue < 1 || hourValue > 12 || minuteValue < 0 || minuteValue > 59) {
-      showAlert("تنبيه", "يرجى إدخال ساعة من 1 إلى 12 ودقائق من 00 إلى 59");
+      showAlert("تنبيه", "يرجى إدخال ساعة من 1 إلى 12 ودقائق من 00 إلى 59", null, true);
       return;
     }
 
@@ -187,7 +198,6 @@ export default function BookingRequestScreen({ navigation, route }) {
         country: "Egypt",
       };
 
-      // الوصف = ملاحظات العميل (أو نص افتراضي) + سطر المدة في النهاية
       const baseDescription = notes.trim() || "جلسة استشارة ومرافقة مظهر خاصة";
 
       const payload = {
@@ -204,7 +214,6 @@ export default function BookingRequestScreen({ navigation, route }) {
         },
       };
 
-      // نقطة GPS للمكان بالضبط (تُضاف فقط عند الاختيار من الخريطة)
       if (place) {
         payload.meetingLocation = {
           ...meetingLocation,
@@ -215,7 +224,6 @@ export default function BookingRequestScreen({ navigation, route }) {
       try {
         await createServiceRequest(payload);
       } catch (firstError) {
-        // لو رفض السيرفر حقل الإحداثيات، نعيد المحاولة مرة واحدة بدونه
         if (firstError?.response?.status === 400 && payload.meetingLocation.location) {
           if (__DEV__) console.log("Retrying without coordinates:", firstError?.response?.data?.message);
           await createServiceRequest({ ...payload, meetingLocation });
@@ -225,18 +233,29 @@ export default function BookingRequestScreen({ navigation, route }) {
       }
 
       showAlert(
-        "تم إرسال طلب الحجز بنجاح 🎉",
+        "تم إرسال طلب الحجز بنجاح",
         `تم إرسال طلب الموعد المباشر إلى ${stylistName}. ستصلك إشعارات فور اعتماده الموعد.`,
         () => {
           navigation.navigate("ExploreMain");
-        }
+        },
+        false
       );
     } catch (err) {
-      console.log("Create Request Error:", err?.response?.data || err.message);
-      const msg =
-        err?.response?.data?.message ||
-        "تعذر إرسال الطلب، يرجى التأكد من حالة الاتصال وإعادة المحاولة";
-      showAlert("فشل إرسال الطلب", msg);
+      const status = err?.response?.status;
+      const serverMsg = err?.response?.data?.message;
+      const fallbackMsg =
+        err?.message === "Network Error"
+          ? "تعذر الاتصال بالسيرفر، يرجى التأكد من الإنترنت وإعادة المحاولة"
+          : "تعذر إرسال الطلب، يرجى إعادة المحاولة";
+
+      console.log("Create Request Error:", status, err?.response?.data || err?.message);
+
+      showAlert(
+        "فشل إرسال الطلب",
+        `${serverMsg || fallbackMsg}${status ? `  (${status})` : ""}`,
+        null,
+        true
+      );
     } finally {
       setSubmitting(false);
     }
@@ -251,7 +270,11 @@ export default function BookingRequestScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior="padding"
+        keyboardVerticalOffset={Platform.OS === "android" ? 20 : 0}
+      >
         <ScrollView
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.content}
@@ -261,12 +284,13 @@ export default function BookingRequestScreen({ navigation, route }) {
           {/* الهيدر */}
           <View style={styles.headerRow}>
             <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="chevron-forward" size={22} color={C.text} />
-            </TouchableOpacity>
+  style={styles.backBtn}
+  onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
+  activeOpacity={0.7}
+  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+>
+  <Ionicons name="chevron-forward" size={18} color={C.text} />
+</TouchableOpacity>
           </View>
 
           <Text style={styles.pageTitle}>طلب حجز موعد خاص</Text>
@@ -380,9 +404,7 @@ export default function BookingRequestScreen({ navigation, route }) {
                     style={[styles.chipBtn, active && styles.chipBtnActive]}
                     onPress={() => setDurationHours(hours)}
                   >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                      {hours} {hours === 1 ? "ساعة" : "ساعات"}
-                    </Text>
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{hoursLabel(hours)}</Text>
                   </TouchableOpacity>
                 );
               })}
@@ -456,7 +478,7 @@ export default function BookingRequestScreen({ navigation, route }) {
               <Text style={styles.summaryKey}>أتعاب الساعة الواحدة</Text>
             </View>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryVal}>{durationHours} ساعات</Text>
+              <Text style={styles.summaryVal}>{hoursLabel(durationHours)}</Text>
               <Text style={styles.summaryKey}>إجمالي مدة الجلسة</Text>
             </View>
 
@@ -468,7 +490,7 @@ export default function BookingRequestScreen({ navigation, route }) {
                 <Text style={styles.totalNum}>{totalPrice}</Text>
               </View>
               <View style={{ alignItems: "flex-end" }}>
-                <Text style={styles.totalLabel}>المبلغ الإجمالي المتوقع</Text>
+                <Text style={styles.totalLabel}>المبلغ الإجمالي </Text>
                 <Text style={styles.escrowNote}>دفع نقدي (كاش) عند المقابلة</Text>
               </View>
             </View>
@@ -480,7 +502,7 @@ export default function BookingRequestScreen({ navigation, route }) {
           <TouchableOpacity
             style={[styles.confirmButton, (!isFormValid || submitting) && styles.confirmButtonDisabled]}
             onPress={handleConfirmBooking}
-            disabled={!isFormValid || submitting}
+            disabled={submitting}
             activeOpacity={0.88}
           >
             {submitting ? (
@@ -501,10 +523,37 @@ export default function BookingRequestScreen({ navigation, route }) {
         onConfirm={handlePlaceConfirmed}
         initial={place}
       />
+
+      {/* التنبيه المخصص: يظهر فوق كل شيء بغض النظر عن مكان التمرير */}
+      <Modal
+        visible={alertState.visible}
+        transparent
+        animationType="fade"
+        statusBarTranslucent
+        onRequestClose={handleAlertClose}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.customAlertBox}>
+            <View style={styles.customAlertHeader}>
+              <Ionicons
+                name={alertState.isError ? "alert-circle" : "checkmark-circle"}
+                size={24}
+                color={alertState.isError ? "#B91C1C" : C.primary}
+              />
+              <Text style={[styles.customAlertTitle, alertState.isError && { color: "#B91C1C" }]}>
+                {alertState.title}
+              </Text>
+            </View>
+            <Text style={styles.customAlertMessage}>{alertState.message}</Text>
+            <TouchableOpacity style={styles.customAlertBtn} onPress={handleAlertClose} activeOpacity={0.85}>
+              <Text style={styles.customAlertBtnText}>حسناً</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
     </SafeAreaView>
   );
 }
-
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flex: 1, backgroundColor: C.bg },
@@ -535,7 +584,57 @@ const styles = StyleSheet.create({
     fontWeight: "600",
   },
 
-  /* بطاقة المرافق */
+  /* التنبيه المخصص داخل Modal */
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  customAlertBox: {
+    backgroundColor: C.card,
+    borderRadius: 22,
+    padding: 18,
+    borderWidth: 1.5,
+    borderColor: C.primary,
+    elevation: 8,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+  },
+  customAlertHeader: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 10,
+  },
+  customAlertTitle: {
+    flex: 1,
+    fontSize: 15.5,
+    fontWeight: "800",
+    color: C.primary,
+    textAlign: "right",
+  },
+  customAlertMessage: {
+    fontSize: 14,
+    color: C.text,
+    textAlign: "right",
+    lineHeight: 22,
+    marginBottom: 16,
+  },
+  customAlertBtn: {
+    backgroundColor: C.primary,
+    borderRadius: 14,
+    paddingVertical: 12,
+    alignItems: "center",
+  },
+  customAlertBtnText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+
   stylistCard: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -566,7 +665,6 @@ const styles = StyleSheet.create({
   stylistRate: { fontSize: 12, color: "#EADCD4", marginTop: 3 },
   rateHighlight: { fontWeight: "800", color: C.gold },
 
-  /* الكروت */
   card: {
     borderRadius: 26,
     padding: 16,
@@ -584,7 +682,6 @@ const styles = StyleSheet.create({
   iconBubble: { width: 38, height: 38, borderRadius: 14, justifyContent: "center", alignItems: "center" },
   cardTitle: { flex: 1, fontSize: 14.5, fontWeight: "800", textAlign: "right" },
 
-  /* حقول */
   input: {
     backgroundColor: C.field,
     borderWidth: 1,
@@ -599,7 +696,6 @@ const styles = StyleSheet.create({
   inputOnTint: { backgroundColor: "#FFFFFF" },
   textArea: { minHeight: 92 },
 
-  /* التاريخ */
   dateSelector: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -612,7 +708,6 @@ const styles = StyleSheet.create({
   dateValue: { fontSize: 14.5, fontWeight: "800", color: C.text, textAlign: "right" },
   dateHint: { fontSize: 11.5, color: C.muted, marginTop: 3, textAlign: "right" },
 
-  /* الوقت (LTR ليُقرأ 6 : 00) */
   timeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
   timeField: {
     flex: 1,
@@ -645,7 +740,6 @@ const styles = StyleSheet.create({
   periodText: { color: "rgba(255,255,255,0.85)", fontSize: 12.5, fontWeight: "800" },
   periodTextActive: { color: C.primaryDark },
 
-  /* المدة */
   chipsRow: { flexDirection: "row-reverse", gap: 8 },
   chipBtn: {
     flex: 1,
@@ -660,7 +754,6 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 12.5, fontWeight: "700", color: C.muted },
   chipTextActive: { color: "#FFFFFF" },
 
-  /* مكان اللقاء */
   mapBtn: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -694,7 +787,6 @@ const styles = StyleSheet.create({
   placeActionText: { fontSize: 12, fontWeight: "800", color: C.primary },
   placeDot: { color: "#CDBFB0", fontSize: 10 },
 
-  /* الملخص */
   summaryRow: { flexDirection: "row-reverse", justifyContent: "space-between", marginBottom: 10 },
   summaryKey: { fontSize: 12.5, color: "rgba(255,255,255,0.7)", fontWeight: "600" },
   summaryVal: { fontSize: 13.5, fontWeight: "800", color: "#FFFFFF" },
@@ -711,7 +803,6 @@ const styles = StyleSheet.create({
   totalLabel: { fontSize: 13.5, fontWeight: "800", color: "#FFFFFF" },
   escrowNote: { fontSize: 11, color: "rgba(255,255,255,0.65)", marginTop: 3 },
 
-  /* الزر السفلي */
   footer: {
     paddingHorizontal: 18,
     paddingTop: 14,

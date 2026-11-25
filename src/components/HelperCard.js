@@ -1,7 +1,6 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { formatAverageRating, getRatingSummary } from "../utils/reviewUtils";
 
 const LUXURY_PALETTE = {
   primary: "#7C313D",
@@ -15,7 +14,24 @@ const LUXURY_PALETTE = {
 };
 
 export default function HelperCard({ helper, onPress }) {
-  const rating = getRatingSummary(helper);
+  // استخراج متوسط التقييم وعدد التقييمات باحتياط لكل أسماء الحقول المحتملة في الـ Backend
+  const rawRating = 
+    helper.averageRating ?? 
+    helper.avgRating ?? 
+    helper.rating ?? 
+    helper.ratingsAverage ?? 
+    0;
+
+  const totalReviews = 
+    helper.totalReviews ?? 
+    helper.ratingsQuantity ?? 
+    helper.reviewsCount ?? 
+    helper.reviews?.length ?? 
+    0;
+
+  // تنسيق عرض رقم التقييم (مثال: 4.5 أو 5)
+  const formattedRating = Number(rawRating).toFixed(1);
+
   const specialtyLabel =
     helper.specialty === "personal_shopper" ? "مرافق تسوق شخصي" : "مستشار وخبير مظهر";
 
@@ -26,6 +42,7 @@ export default function HelperCard({ helper, onPress }) {
           source={{
             uri:
               helper.profileImage ||
+              helper.avatar ||
               "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=300",
           }}
           style={styles.avatar}
@@ -40,7 +57,7 @@ export default function HelperCard({ helper, onPress }) {
           <View style={styles.ratingBadge}>
             <Ionicons name="star" size={12} color={LUXURY_PALETTE.star} />
             <Text style={styles.ratingText}>
-              {formatAverageRating(rating.averageRating)} ({rating.totalReviews})
+              {formattedRating} ({totalReviews})
             </Text>
           </View>
         </View>
@@ -55,7 +72,7 @@ export default function HelperCard({ helper, onPress }) {
 
         <View style={styles.footerRow}>
           <View style={styles.priceRow}>
-            <Text style={styles.priceNum}>{helper.hourlyPrice || 150}</Text>
+            <Text style={styles.priceNum}>{helper.hourlyPrice || helper.price || 150}</Text>
             <Text style={styles.currencyText}>ج.م / ساعة</Text>
           </View>
 

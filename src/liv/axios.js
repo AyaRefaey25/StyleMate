@@ -3,7 +3,7 @@ import { getAccessToken, getRefreshToken, saveTokens, clearTokens } from "./toke
 
 const API_BASE_URL =
   process.env.EXPO_PUBLIC_API_URL ||
-  "https://medication-host-flood-acceptance.trycloudflare.com/api/demo";
+  "https://api.murafiq-app.tech/api/demo";
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -129,3 +129,7 @@ axiosInstance.interceptors.response.use(
 );
 
 export default axiosInstance;
+
+
+
+

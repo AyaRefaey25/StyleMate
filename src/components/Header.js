@@ -31,17 +31,17 @@ export default function Header({ onNotificationPress }) {
       <View style={styles.topCard}>
         {/* صف أيقونات الحساب والإشعارات والبلانر */}
         <View style={styles.leftIconsRow}>
-    <TouchableOpacity
-  style={styles.iconCircle}
-  onPress={() => navigation.navigate("ProfileStack")}
-  activeOpacity={0.7}
->
-  {user?.profileImage ? (
-    <Image source={{ uri: user.profileImage }} style={styles.avatarImg} />
-  ) : (
-    <Ionicons name="person-outline" size={19} color="#7C313D" />
-  )}
-</TouchableOpacity>
+          <TouchableOpacity
+            style={styles.iconCircle}
+            onPress={() => navigation.navigate("ProfileStack")}
+            activeOpacity={0.7}
+          >
+            {user?.profileImage ? (
+              <Image source={{ uri: user.profileImage }} style={styles.avatarImg} />
+            ) : (
+              <Ionicons name="person-outline" size={18} color="#7C313D" />
+            )}
+          </TouchableOpacity>
 
           {/* زر الإشعارات مع شارة التنبيه */}
           <TouchableOpacity
@@ -52,7 +52,7 @@ export default function Header({ onNotificationPress }) {
               else alert("لا توجد إشعارات جديدة حالياً");
             }}
           >
-            <Ionicons name="notifications-outline" size={18} color="#1F1A1B" />
+            <Ionicons name="notifications-outline" size={17} color="#1F1A1B" />
             {unreadCount > 0 && <View style={styles.badgeDot} />}
           </TouchableOpacity>
 
@@ -62,7 +62,7 @@ export default function Header({ onNotificationPress }) {
             activeOpacity={0.7}
             onPress={() => navigation.navigate("PlannerStack")}
           >
-            <Ionicons name="calendar-outline" size={18} color="#1F1A1B" />
+            <Ionicons name="calendar-outline" size={17} color="#1F1A1B" />
           </TouchableOpacity>
         </View>
 
@@ -80,13 +80,12 @@ export default function Header({ onNotificationPress }) {
 const styles = StyleSheet.create({
   headerBanner: {
     width: "100%",
-    paddingBottom: 14,
   },
   topCard: {
-    backgroundColor: "#7C313D", // طبقة شبه شفافة راقية تندمج مع خلفية البورجندي
-    borderRadius: 22,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
+    backgroundColor: "#7C313D", // بورجندي متناسق مع الهوية
+    borderRadius: 20,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
@@ -97,45 +96,45 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   greetingText: {
-    fontSize: 14,
-    color: "#E8DCC4", // بيج كريمي دافئ (Accent)
+    fontSize: 13,
+    color: "#E8DCC4",
     fontWeight: "600",
   },
   userNameText: {
-    fontSize: 16.5,
+    fontSize: 15,
     fontWeight: "800",
     color: "#FFFFFF",
   },
   leftIconsRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 8,
+    gap: 6,
   },
   iconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FBF9F7", // أوف وايت عاجي
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#FBF9F7",
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
     borderColor: "#ECE5DE",
     position: "relative",
   },
- avatarImg: {
-  width: "100%",
-  height: "100%",
-  borderRadius: 20,
-},
+  avatarImg: {
+    width: "100%",
+    height: "100%",
+    borderRadius: 17,
+  },
   badgeDot: {
     position: "absolute",
     top: 2,
     left: 2,
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-    backgroundColor: "#7C313D", // بورجندي صريح للإشعار
-    borderWidth: 1.5,
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#7C313D",
+    borderWidth: 1,
     borderColor: "#FFFFFF",
   },
 });

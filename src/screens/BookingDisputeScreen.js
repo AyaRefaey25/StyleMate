@@ -6,8 +6,6 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
-  Platform,
   ScrollView,
   Image,
   Keyboard,
@@ -18,6 +16,7 @@ import * as ImagePicker from "expo-image-picker";
 import axiosInstance from "../liv/axios";
 import { imageUpload } from "../api/users";
 import { useAuth } from "../context/AuthContext";
+import { useAppAlert } from "../context/AlertContext";
 
 const isHttpUrl = (value) => {
   if (typeof value !== "string" || !value.trim()) return false;
@@ -60,6 +59,7 @@ const getReporterIds = (record) =>
 export default function BookingDisputeScreen({ navigation, route }) {
   const { bookingId } = route.params || {};
   const { user } = useAuth();
+  const { showAlert } = useAppAlert();
 
   const [activeTab, setActiveTab] = useState("noshow"); // 'cancel' | 'noshow' | 'dispute'
   const [loading, setLoading] = useState(false);
@@ -87,15 +87,6 @@ export default function BookingDisputeScreen({ navigation, route }) {
   ].filter(Boolean);
   const canViewSensitiveDisputeDetails =
     isAdmin || Boolean(userId && reportRecords.some((record) => getReporterIds(record).includes(userId)));
-
-  const showAlert = (title, msg, onOk) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${msg}`);
-      if (onOk) onOk();
-    } else {
-      Alert.alert(title, msg, [{ text: "حسناً", onPress: onOk }]);
-    }
-  };
 
   useEffect(() => {
     let isMounted = true;
@@ -129,7 +120,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
     };
   }, [bookingId, isAdmin, userId]);
 
-  // 1. حساب تسعيرة وغرامة الإلغاء
+  // حساب تسعيرة وغرامة الإلغاء
   const handleGetCancellationQuote = async () => {
     setQuoteLoading(true);
     try {
@@ -137,16 +128,18 @@ export default function BookingDisputeScreen({ navigation, route }) {
       const data = res?.data?.data || res?.data;
       setCancellationQuote(data);
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر حساب رسوم الإلغاء حالياً");
+      showAlert("تنبيه", err?.response?.data?.message || "تعذر حساب رسوم الإلغاء حالياً", {
+        type: "warning",
+      });
     } finally {
       setQuoteLoading(false);
     }
   };
 
-  // 2. تأكيد الإلغاء
+  // تأكيد الإلغاء
   const handleConfirmCancel = async () => {
     if (!cancelReason.trim()) {
-      showAlert("تنبيه", "يرجى توضيح سبب الإلغاء");
+      showAlert("تنبيه", "يرجى توضيح سبب الإلغاء", { type: "warning" });
       return;
     }
     Keyboard.dismiss();
@@ -155,17 +148,21 @@ export default function BookingDisputeScreen({ navigation, route }) {
       await axiosInstance.patch(`/bookings/${bookingId}/cancel`, {
         reason: cancelReason.trim(),
       });
-      showAlert("تم الإلغاء", "تم إلغاء الحجز بنجاح وتطبيق سياسة الرسوم.", () => {
-        navigation.navigate("Home");
+      showAlert("تم الإلغاء", "تم إلغاء الحجز بنجاح وتطبيق سياسة الرسوم.", {
+        type: "success",
+        confirmText: "حسناً",
+        onOk: () => navigation.navigate("Home"),
       });
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "تعذر إلغاء الحجز");
+      showAlert("خطأ", err?.response?.data?.message || "تعذر إلغاء الحجز", {
+        type: "error",
+      });
     } finally {
       setLoading(false);
     }
   };
 
-  // 3. توثيق بلاغ عدم الحضور
+  // توثيق بلاغ عدم الحضور
   const handleReportNoShow = async () => {
     Keyboard.dismiss();
     setLoading(true);
@@ -177,10 +174,16 @@ export default function BookingDisputeScreen({ navigation, route }) {
       showAlert(
         "تم تسجيل البلاغ",
         "تم إرسال إشعار عدم الحضور ومنح الطرف الآخر مهلة ساعتين لتوضيح موقفه.",
-        () => navigation.goBack()
+        {
+          type: "success",
+          confirmText: "حسناً",
+          onOk: () => navigation.goBack(),
+        }
       );
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر تسجيل بلاغ عدم الحضور");
+      showAlert("تنبيه", err?.response?.data?.message || "تعذر تسجيل بلاغ عدم الحضور", {
+        type: "warning",
+      });
     } finally {
       setLoading(false);
     }
@@ -190,7 +193,9 @@ export default function BookingDisputeScreen({ navigation, route }) {
   const pickEvidenceImage = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      showAlert("إذن مطلوب", "نحتاج الوصول لمكتبة الصور لاختيار الإثبات");
+      showAlert("إذن مطلوب", "نحتاج الوصول لمكتبة الصور لاختيار الإثبات", {
+        type: "warning",
+      });
       return;
     }
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -203,10 +208,10 @@ export default function BookingDisputeScreen({ navigation, route }) {
     }
   };
 
-  // 4. فتح نزاع وإرفاق الدليل
+  // فتح نزاع وإرفاق الدليل
   const handleFileDispute = async () => {
     if (!disputeReason.trim()) {
-      showAlert("تنبيه", "يرجى كتابة سبب النزاع بالتفصيل");
+      showAlert("تنبيه", "يرجى كتابة سبب النزاع بالتفصيل", { type: "warning" });
       return;
     }
     Keyboard.dismiss();
@@ -232,10 +237,16 @@ export default function BookingDisputeScreen({ navigation, route }) {
       showAlert(
         "تم فتح النزاع",
         "تم تعليق تسوية الحجز وتحويل الأمر للإدارة للتحكيم والفصل.",
-        () => navigation.goBack()
+        {
+          type: "success",
+          confirmText: "حسناً",
+          onOk: () => navigation.goBack(),
+        }
       );
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "تعذر تسجيل النزاع");
+      showAlert("خطأ", err?.response?.data?.message || "تعذر تسجيل النزاع", {
+        type: "error",
+      });
     } finally {
       setLoading(false);
       setUploadingEvidence(false);

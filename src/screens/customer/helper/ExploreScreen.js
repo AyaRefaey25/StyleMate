@@ -15,7 +15,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 
 import HelperCard from "../../../components/HelperCard";
-import { searchStylists, getNearbyStylists } from "../../../api/stylists";
+import { searchStylists } from "../../../api/stylists";
 import { useUserLocation } from "../../../hooks/useUserLocation";
 
 const LUXURY_PALETTE = {
@@ -33,20 +33,19 @@ const LUXURY_PALETTE = {
   nearBorder: "#D2DDD0",
 };
 
-const MIN_RESULTS_BEFORE_MERGE = 5;
-
 const filters = [
   { key: "All", label: "الكل" },
   { key: "stylist", label: "ستايلست" },
   { key: "personal_shopper", label: "مرافق تسوق" },
 ];
 
-// يستخرج مصفوفة المرافقين من أي شكل محتمل للرد
 const extractList = (res) => {
-  const p = res?.data ?? res;
-  if (Array.isArray(p)) return p;
-  const candidates = [p?.items, p?.stylists, p?.data?.items, p?.data?.stylists, p?.data];
-  return candidates.find(Array.isArray) || [];
+  const root = res?.data ?? res;
+  if (Array.isArray(root)) return root;
+  if (Array.isArray(root?.data)) return root.data;
+  if (Array.isArray(root?.items)) return root.items;
+  if (Array.isArray(root?.stylists)) return root.stylists;
+  return [];
 };
 
 const getId = (item) => String(item?.id || item?._id || "");
@@ -84,29 +83,18 @@ export default function ExploreScreen({ navigation }) {
     setError(null);
 
     try {
-      const filtersToSend = activeFilter !== "All" ? { specialty: activeFilter } : {};
+      const queryParams = { limit: 50 };
 
-      // القريبون (فقط عند عدم وجود فلتر تخصص، لأن endpoint القرب لا يدعمه)
-      let nearby = [];
-      if (lat && lng && activeFilter === "All") {
-        try {
-          nearby = extractList(await getNearbyStylists(lat, lng));
-        } catch (e) {
-          console.log("nearby failed:", e?.response?.status, e?.message);
-        }
+      if (activeFilter !== "All") {
+        queryParams.specialty = activeFilter;
       }
 
-      // نكمّل من البحث العام إذا كانت النتائج قليلة
-      let merged = nearby;
-      if (nearby.length < MIN_RESULTS_BEFORE_MERGE) {
-        const general = extractList(await searchStylists(filtersToSend));
-        const seen = new Set(nearby.map(getId));
-        merged = [...nearby, ...general.filter((s) => !seen.has(getId(s)))];
+      const response = await searchStylists(queryParams);
+      const list = extractList(response);
+
+      if (seq === requestSeq.current) {
+        setStylists(list);
       }
-
-      if (__DEV__) console.log("explore stylists:", { nearby: nearby.length, total: merged.length });
-
-      if (seq === requestSeq.current) setStylists(merged);
     } catch (err) {
       console.log("خطأ في جلب المرافقين:", err?.response?.data?.message || err?.message);
       if (seq === requestSeq.current) {
@@ -118,7 +106,7 @@ export default function ExploreScreen({ navigation }) {
         setRefreshing(false);
       }
     }
-  }, [activeFilter, lat, lng]);
+  }, [activeFilter]);
 
   useFocusEffect(
     useCallback(() => {
@@ -172,8 +160,8 @@ export default function ExploreScreen({ navigation }) {
   }, [stylists, searchText, lat, lng]);
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* الهيدر */}
+    <SafeAreaView style={styles.container} edges={['top']}>
+      {/* الهيدر المدمج والمرتب */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <TouchableOpacity
@@ -184,10 +172,12 @@ export default function ExploreScreen({ navigation }) {
           >
             <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
           </TouchableOpacity>
+          <Text style={styles.headerTitleText}>اختر مرافقك</Text>
+          <View style={{ width: 36 }} />
         </View>
 
         <View style={styles.searchContainer}>
-          <Ionicons name="search-outline" size={19} color={LUXURY_PALETTE.gold} />
+          <Ionicons name="search-outline" size={18} color={LUXURY_PALETTE.gold} />
           <TextInput
             value={searchText}
             onChangeText={setSearchText}
@@ -198,7 +188,7 @@ export default function ExploreScreen({ navigation }) {
           />
           {searchText.length > 0 && (
             <TouchableOpacity onPress={() => setSearchText("")} activeOpacity={0.7}>
-              <Ionicons name="close-circle" size={18} color="#A89F97" />
+              <Ionicons name="close-circle" size={17} color="#A89F97" />
             </TouchableOpacity>
           )}
         </View>
@@ -228,7 +218,7 @@ export default function ExploreScreen({ navigation }) {
           <Text style={styles.title}>الخبراء المتاحون</Text>
           {lat && lng ? (
             <View style={styles.nearBadge}>
-              <Ionicons name="navigate-outline" size={13} color={LUXURY_PALETTE.nearText} />
+              <Ionicons name="navigate-outline" size={12} color={LUXURY_PALETTE.nearText} />
               <Text style={styles.nearBadgeText}>مرتبون حسب الأقرب إليك</Text>
             </View>
           ) : null}
@@ -245,7 +235,7 @@ export default function ExploreScreen({ navigation }) {
         </View>
       ) : error && stylists.length === 0 ? (
         <View style={styles.centered}>
-          <Ionicons name="alert-circle-outline" size={48} color={LUXURY_PALETTE.border} />
+          <Ionicons name="alert-circle-outline" size={44} color={LUXURY_PALETTE.border} />
           <Text style={styles.emptyText}>{error}</Text>
           <TouchableOpacity style={styles.retryBtn} onPress={handleRetry} activeOpacity={0.85}>
             <Text style={styles.retryText}>إعادة المحاولة</Text>
@@ -254,7 +244,7 @@ export default function ExploreScreen({ navigation }) {
       ) : filteredAndSortedHelpers.length === 0 ? (
         <View style={styles.centered}>
           <View style={styles.emptyIconCircle}>
-            <Ionicons name="people-outline" size={32} color={LUXURY_PALETTE.primary} />
+            <Ionicons name="people-outline" size={30} color={LUXURY_PALETTE.primary} />
           </View>
           <Text style={styles.emptyTitle}>لا يوجد خبراء مطابقون لبحثك</Text>
           <Text style={styles.emptyText}>جرّب تغيير كلمات البحث أو اختيار تصنيف آخر</Text>
@@ -292,22 +282,27 @@ const styles = StyleSheet.create({
 
   header: {
     backgroundColor: LUXURY_PALETTE.primary,
-    paddingTop: Platform.OS === "android" ? 36 : 14,
-    paddingBottom: 18,
-    paddingHorizontal: 20,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    elevation: 4,
+    paddingTop: 8,
+    paddingBottom: 12,
+    paddingHorizontal: 16,
+    borderBottomLeftRadius: 22,
+    borderBottomRightRadius: 22,
+    elevation: 3,
     shadowColor: LUXURY_PALETTE.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.22,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.18,
+    shadowRadius: 6,
   },
   headerTop: {
     flexDirection: "row-reverse",
     alignItems: "center",
+    justifyContent: "space-between",
   },
-  // زر رجوع بدون خلفية: سهم بسيط (chevron) على الخلفية البورجندي مباشرة
+  headerTitleText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "800",
+  },
   backBtn: {
     width: 36,
     height: 36,
@@ -319,43 +314,43 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     backgroundColor: "#FFFFFF",
-    borderRadius: 16,
-    paddingHorizontal: 14,
-    height: 48,
-    marginTop: 12,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    height: 42,
+    marginTop: 10,
     gap: 8,
   },
   searchInput: {
     flex: 1,
-    fontSize: 13.5,
+    fontSize: 13,
     color: LUXURY_PALETTE.text,
   },
 
   filtersRow: {
     flexDirection: "row-reverse",
-    gap: 8,
-    marginTop: 12,
+    gap: 6,
+    marginTop: 10,
   },
   filterButton: {
     backgroundColor: "rgba(255, 255, 255, 0.14)",
-    borderRadius: 14,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    borderRadius: 12,
+    paddingVertical: 6,
+    paddingHorizontal: 14,
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.2)",
   },
   filterButtonActive: { backgroundColor: "#FFFFFF", borderColor: "#FFFFFF" },
-  filterText: { color: "#F6ECE9", fontWeight: "700", fontSize: 12.5 },
+  filterText: { color: "#F6ECE9", fontWeight: "700", fontSize: 11.5 },
   filterTextActive: { color: LUXURY_PALETTE.primary, fontWeight: "900" },
 
-  titleSection: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 4 },
+  titleSection: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 2 },
   titleRow: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
   },
   title: {
-    fontSize: 18,
+    fontSize: 16.5,
     fontWeight: "800",
     color: LUXURY_PALETTE.text,
     textAlign: "right",
@@ -364,56 +359,56 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     backgroundColor: LUXURY_PALETTE.nearBg,
-    paddingHorizontal: 9,
-    paddingVertical: 4.5,
-    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3.5,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: LUXURY_PALETTE.nearBorder,
     gap: 4,
   },
-  nearBadgeText: { fontSize: 11, fontWeight: "700", color: LUXURY_PALETTE.nearText },
+  nearBadgeText: { fontSize: 10.5, fontWeight: "700", color: LUXURY_PALETTE.nearText },
   subtitle: {
-    fontSize: 12,
+    fontSize: 11.5,
     color: LUXURY_PALETTE.subText,
     textAlign: "right",
-    marginTop: 4,
-    marginBottom: 6,
+    marginTop: 3,
+    marginBottom: 4,
     fontWeight: "600",
   },
 
-  listContent: { paddingHorizontal: 18, paddingBottom: 40, paddingTop: 6 },
+  listContent: { paddingHorizontal: 16, paddingBottom: 30, paddingTop: 4 },
 
   centered: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
     paddingHorizontal: 30,
-    gap: 8,
+    gap: 6,
   },
   emptyIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
+    width: 58,
+    height: 58,
+    borderRadius: 29,
     backgroundColor: "#FAF7F4",
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 6,
+    marginBottom: 4,
     borderWidth: 1,
     borderColor: LUXURY_PALETTE.border,
   },
-  emptyTitle: { fontSize: 15.5, fontWeight: "800", color: LUXURY_PALETTE.text },
+  emptyTitle: { fontSize: 14.5, fontWeight: "800", color: LUXURY_PALETTE.text },
   emptyText: {
-    fontSize: 12.5,
+    fontSize: 12,
     color: LUXURY_PALETTE.subText,
     textAlign: "center",
-    lineHeight: 18,
+    lineHeight: 17,
   },
   retryBtn: {
-    marginTop: 10,
+    marginTop: 8,
     backgroundColor: LUXURY_PALETTE.primary,
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderRadius: 12,
+    paddingHorizontal: 18,
+    paddingVertical: 8,
+    borderRadius: 10,
   },
-  retryText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
+  retryText: { color: "#FFFFFF", fontWeight: "800", fontSize: 12.5 },
 });

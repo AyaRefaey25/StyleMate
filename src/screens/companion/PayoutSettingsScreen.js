@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import {
- 
   View,
   Text,
   StyleSheet,
@@ -8,15 +7,17 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../liv/axios";
+import { useAppAlert } from "../../context/AlertContext"; // ربط نظام التنبيهات الموحد
 
 export default function PayoutSettingsScreen({ navigation }) {
+  const { showAlert } = useAppAlert(); // استخدام الـ Alert الموحد
+
   // طريقة الاستلام: instapay | wallet | bank
   const [method, setMethod] = useState("instapay");
 
@@ -31,15 +32,6 @@ export default function PayoutSettingsScreen({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
-
-  const showAlert = (title, msg, onOk) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${msg}`);
-      if (onOk) onOk();
-    } else {
-      Alert.alert(title, msg, [{ text: "حسناً", onPress: onOk }]);
-    }
-  };
 
   // جلب البيانات المحفوظة مسبقاً
   useEffect(() => {
@@ -69,16 +61,28 @@ export default function PayoutSettingsScreen({ navigation }) {
   // حفظ وتحديث البيانات
   const handleSave = async () => {
     if (method === "instapay" && !instapayAddress.trim()) {
-      showAlert("تنبيه", "يرجى إدخال عنوان الدفع اللحظي (IPA) أو رقم هاتف إنستاباي.");
+      showAlert({
+        title: "تنبيه",
+        message: "يرجى إدخال عنوان الدفع اللحظي (IPA) أو رقم هاتف إنستاباي.",
+        type: "warning"
+      });
       return;
     }
     if (method === "wallet" && !walletPhone.trim()) {
-      showAlert("تنبيه", "يرجى إدخال رقم المحفظة الإلكترونية.");
+      showAlert({
+        title: "تنبيه",
+        message: "يرجى إدخال رقم المحفظة الإلكترونية.",
+        type: "warning"
+      });
       return;
     }
     if (method === "bank") {
       if (!bankName.trim() || !beneficiaryName.trim() || !iban.trim()) {
-        showAlert("تنبيه", "يرجى إكمال جميع بيانات الحساب البنكي والآيبان (IBAN).");
+        showAlert({
+          title: "تنبيه",
+          message: "يرجى إكمال جميع بيانات الحساب البنكي والآيبان (IBAN).",
+          type: "warning"
+        });
         return;
       }
     }
@@ -97,14 +101,19 @@ export default function PayoutSettingsScreen({ navigation }) {
         },
       });
 
-      showAlert(
-        "تم الحفظ بنجاح ✔",
-        "تم تحديث بيانات استلام الأرباح بنجاح، وسيتم إيداع مستحقاتك عليها دورياً.",
-        () => navigation?.goBack()
-      );
+      showAlert({
+        title: "تم الحفظ بنجاح ✔",
+        message: "تم تحديث بيانات استلام الأرباح بنجاح، وسيتم إيداع مستحقاتك عليها دورياً.",
+        type: "success",
+        onConfirm: () => navigation?.goBack()
+      });
     } catch (err) {
       const msg = err?.response?.data?.message || "تعذر حفظ البيانات حالياً، يرجى المحاولة لاحقاً.";
-      showAlert("خطأ", msg);
+      showAlert({
+        title: "خطأ",
+        message: msg,
+        type: "error"
+      });
     } finally {
       setSaving(false);
     }

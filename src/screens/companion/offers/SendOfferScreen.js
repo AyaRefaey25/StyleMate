@@ -7,14 +7,18 @@ import {
   TextInput,
   ScrollView,
   ActivityIndicator,
-  Alert,
   Platform,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { sendOfferForRequest } from "../../../api/offers";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext } from "../../../context/AuthContext";
+import { useAppAlert } from "../../../context/AlertContext";
+
+// ارتفاع شريط التنقل العائم تقريباً (يُستخدم لو React Navigation ما بلّغ بارتفاعه)
+const TAB_BAR_FALLBACK = 84;
 
 // خيارات المدة بالدقائق
 const durations = [
@@ -58,16 +62,23 @@ export default function SendOfferScreen({ navigation, route }) {
   const requestId = request?._id || request?.id || route?.params?.requestId;
 
   const { user } = useContext(AuthContext);
+  const { showAlert } = useAppAlert();
+
+  // رفع شريط الإرسال فوق شريط التنقل
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = useContext(BottomTabBarHeightContext) || 0;
+  const bottomOffset = tabBarHeight > 0 ? tabBarHeight : TAB_BAR_FALLBACK + insets.bottom;
 
   const initialPrice = String(
     request?.budgetRange?.min || request?.budget || request?.price || ""
   );
 
   const [price, setPrice] = useState(initialPrice);
-  const [selectedDuration, setSelectedDuration] = useState(durations[1]); // افتراضياً ساعتان
+  const [selectedDuration, setSelectedDuration] = useState(durations[1]);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
   const [focusedField, setFocusedField] = useState(null);
+
   const requestDate = formatRequestDate(request?.scheduledDate || request?.date);
   const requestTime = formatRequestTime(request?.time);
   const requestLocation =
@@ -76,32 +87,26 @@ export default function SendOfferScreen({ navigation, route }) {
     (typeof request?.location === "string" ? request.location : null) ||
     "لم يحدد العميل مكان اللقاء";
 
-  const showAlert = (title, msg, onOk) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${msg}`);
-      if (onOk) onOk();
-    } else {
-      Alert.alert(title, msg, [{ text: "حسناً", onPress: onOk }]);
-    }
-  };
-
   const handleSubmit = async () => {
     if (loading) return;
 
     const numPrice = Number(price);
     if (!price || isNaN(numPrice) || numPrice < 100) {
-      showAlert("تنبيه", "يجب إدخال سعر صالح لا يقل عن 100 جنيه مصري.");
+      showAlert("تنبيه", "يجب إدخال سعر صالح لا يقل عن 100 جنيه مصري.", {
+        type: "warning",
+      });
       return;
     }
 
     if (!requestId) {
-      showAlert("خطأ", "بيانات الطلب غير مكتملة، يرجى إعادة المحاولة.");
+      showAlert("خطأ", "بيانات الطلب غير مكتملة، يرجى إعادة المحاولة.", {
+        type: "error",
+      });
       return;
     }
 
     try {
       setLoading(true);
-
       const finalMessage = message.trim();
 
       const res = await sendOfferForRequest(requestId, {
@@ -137,10 +142,11 @@ export default function SendOfferScreen({ navigation, route }) {
       showAlert(
         "تم إرسال العرض بنجاح",
         "تم إرسال عرضك المالي ومدة الخدمة للعميل بنجاح.",
-       () => {
-    // العودة لقائمة الطلبات بدلاً من شاشة قبول الحجز
-    navigation.goBack();
-  }
+        {
+          type: "success",
+          confirmText: "حسناً",
+          onOk: () => navigation.goBack(),
+        }
       );
     } catch (error) {
       console.log("Send Offer Error:", error?.response?.data || error.message);
@@ -155,10 +161,17 @@ export default function SendOfferScreen({ navigation, route }) {
         showAlert(
           "العرض مرسل مسبقاً",
           "أنتِ أرسلتِ عرضاً على هذا الطلب بالفعل.",
-          () => navigation.goBack()
+          {
+            type: "warning",
+            onOk: () => navigation.goBack(),
+          }
         );
       } else {
-        showAlert("تنبيه", serverMsg || "تعذر إرسال العرض، يرجى المحاولة لاحقاً.");
+        showAlert(
+          "تنبيه",
+          serverMsg || "تعذر إرسال العرض، يرجى المحاولة لاحقاً.",
+          { type: "error" }
+        );
       }
     } finally {
       setLoading(false);
@@ -166,7 +179,7 @@ export default function SendOfferScreen({ navigation, route }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* الرأس العلوي */}
       <View style={styles.header}>
         <TouchableOpacity
@@ -182,7 +195,7 @@ export default function SendOfferScreen({ navigation, route }) {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingBottom: bottomOffset + 90 }]}
         keyboardShouldPersistTaps="handled"
       >
         {/* ملخص الطلب المستهدف */}
@@ -205,8 +218,10 @@ export default function SendOfferScreen({ navigation, route }) {
           </View>
           <View style={styles.scheduleBox}>
             <View style={styles.scheduleRow}>
-              <Ionicons name="lock-closed" size={15} color="#7C313D" />
-              <Text style={styles.scheduleText}>{requestDate} - {requestTime}</Text>
+              <Ionicons name="calendar-outline" size={15} color="#7C313D" />
+              <Text style={styles.scheduleText}>
+                {requestDate} - {requestTime}
+              </Text>
             </View>
             <View style={styles.scheduleRow}>
               <Ionicons name="location-outline" size={16} color="#9E7844" />
@@ -272,6 +287,7 @@ export default function SendOfferScreen({ navigation, route }) {
           </View>
         </View>
 
+        {/* رسالة العميل */}
         <View style={styles.card}>
           <Text style={styles.label}>رسالتك أو خطتك للعميل (اختياري)</Text>
           <View style={[styles.inputWrapper, styles.messageInputWrapper]}>
@@ -288,49 +304,10 @@ export default function SendOfferScreen({ navigation, route }) {
             />
           </View>
         </View>
-
-        <View style={styles.card}>
-          <Text style={styles.label}>خطوات تقديم العرض</Text>
-          <View style={styles.timeline}>
-            <View style={styles.timelineLine} />
-            {[
-              {
-                number: "1",
-                title: "العرض المالي",
-                description: "تحديد السعر المناسب لك",
-                color: "#B8860B",
-                background: "#FFF7DF",
-              },
-              {
-                number: "2",
-                title: "تأكيد الموعد",
-                description: "الالتزام بموعد العميل دون تغيير",
-                color: "#7651A8",
-                background: "#F3ECFC",
-              },
-              {
-                number: "3",
-                title: "بدء الخدمة",
-                description: "عند قبول العميل لعرضك",
-                color: "#31845B",
-                background: "#EAF6EE",
-              },
-            ].map((step) => (
-              <View key={step.number} style={styles.timelineStep}>
-                <View style={[styles.timelineBadge, { backgroundColor: step.background }]}>
-                  <Text style={[styles.timelineBadgeText, { color: step.color }]}>{step.number}</Text>
-                </View>
-                <View style={styles.timelineCopy}>
-                  <Text style={styles.timelineTitle}>{step.title}</Text>
-                  <Text style={styles.timelineDescription}>{step.description}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
-        </View>
-
       </ScrollView>
-      <View style={styles.bottomAction}>
+
+      {/* شريط الإرسال: مرفوع فوق شريط التنقل */}
+      <View style={[styles.bottomAction, { bottom: bottomOffset }]}>
         <TouchableOpacity
           style={[
             styles.submitButton,
@@ -359,14 +336,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FBF9F7",
   },
-  scrollContent: { paddingBottom: 18 },
+  scrollContent: {
+    paddingBottom: 100, // تُستبدل قيمتها ديناميكياً حسب ارتفاع شريط التنقل
+  },
   header: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === "android" ? 36 : 14,
-    paddingBottom: 16,
+    paddingVertical: 14,
     backgroundColor: "#7C313D",
     borderBottomLeftRadius: 22,
     borderBottomRightRadius: 22,
@@ -532,60 +510,20 @@ const styles = StyleSheet.create({
     color: "#7C313D",
     fontWeight: "800",
   },
-  timeline: {
-    position: "relative",
-    gap: 18,
-    paddingVertical: 4,
-  },
-  timelineLine: {
-    position: "absolute",
-    right: 16,
-    top: 18,
-    bottom: 18,
-    borderRightWidth: 2,
-    borderStyle: "dotted",
-    borderColor: "#D8D0CB",
-  },
-  timelineStep: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 12,
-  },
-  timelineBadge: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 1,
-  },
-  timelineBadgeText: {
-    fontSize: 14,
-    fontWeight: "900",
-  },
-  timelineCopy: {
-    flex: 1,
-    alignItems: "flex-end",
-  },
-  timelineTitle: {
-    color: "#1F1A1B",
-    fontSize: 13,
-    fontWeight: "800",
-    textAlign: "right",
-  },
-  timelineDescription: {
-    color: "#6B6264",
-    fontSize: 11.5,
-    marginTop: 3,
-    textAlign: "right",
-  },
   bottomAction: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    backgroundColor: "#FFFFFF",
     paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: Platform.OS === "android" ? 12 : 8,
-    backgroundColor: "#FBF9F7",
+    paddingVertical: 12,
     borderTopWidth: 1,
     borderTopColor: "#ECE5DE",
+    elevation: 10,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: -3 },
+    shadowOpacity: 0.08,
+    shadowRadius: 6,
   },
   submitButton: {
     backgroundColor: "#7C313D",
@@ -596,8 +534,8 @@ const styles = StyleSheet.create({
     elevation: 3,
     shadowColor: "#7C313D",
     shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 5,
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
   disabledButton: {
     opacity: 0.55,

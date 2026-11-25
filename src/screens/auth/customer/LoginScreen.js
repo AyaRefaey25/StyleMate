@@ -8,13 +8,13 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import AntDesign from "@expo/vector-icons/AntDesign";
 
 import { AuthContext } from "../../../context/AuthContext";
+import { useAppAlert } from "../../../context/AlertContext";
 import { loginUser, googleAuth } from "../../../api/auth";
 import { useGoogleAuth } from "../../../hooks/useGoogleAuth";
 
@@ -41,23 +41,27 @@ export default function LoginScreen({ navigation, route }) {
   const [focusedField, setFocusedField] = useState(null);
 
   const { loginWithApiUser } = useContext(AuthContext);
+  const { showAlert } = useAppAlert();
 
   const handleGoogleSuccess = async (idToken) => {
-    setLoading(true);
+    if (loading && !idToken) return;
+
     try {
       const response = await googleAuth(idToken, isCompanion ? "stylist" : "client");
       await loginWithApiUser(response);
-      // لا تنقل يدوياً: تغيّر user في AuthContext يبدّل الـ stack تلقائياً
     } catch (error) {
-      Alert.alert("خطأ", error.response?.data?.message || "فشل تسجيل الدخول بجوجل");
-    } finally {
-      setLoading(false);
+      setLoading(false); // إيقاف التحميل فوراً عند حدوث خطأ من السيرفر
+      const status = error.response?.status;
+      const msg = error.response?.data?.message || error.message || "فشل تسجيل الدخول بجوجل";
+      showAlert("خطأ في الاتصال", `Status: ${status || 'Unknown'} - ${msg}`, {
+        type: "error",
+      });
     }
   };
 
-  const handleGoogleError = (error) => {
-    console.log("Google Auth Error:", error?.message || error);
-    Alert.alert("خطأ", "حدث خطأ أثناء تسجيل الدخول بجوجل");
+  const handleGoogleError = (err) => {
+    setLoading(false); // ضمان إيقاف الـ loading لو حصل إلغاء أو خطأ من الهووك
+    showAlert("تنبيه جوجل", err?.message || "تم إلغاء العملية أو حدث خطأ أثناء الاتصال بجوجل", { type: "warning" });
   };
 
   const { promptGoogleLogin, isRequestReady } = useGoogleAuth(
@@ -69,22 +73,24 @@ export default function LoginScreen({ navigation, route }) {
     const cleanEmail = email.trim().toLowerCase();
 
     if (!cleanEmail || !password) {
-      Alert.alert("تنبيه", "يرجى إدخال البريد الإلكتروني وكلمة المرور");
+      showAlert("تنبيه", "يرجى إدخال البريد الإلكتروني وكلمة المرور", {
+        type: "warning",
+      });
       return;
     }
+
+    if (loading) return;
 
     setLoading(true);
     try {
       const res = await loginUser(cleanEmail, password);
       await loginWithApiUser(res);
-      // لا تنقل يدوياً: تغيّر user في AuthContext يبدّل الـ stack تلقائياً
     } catch (error) {
-      console.log("LOGIN ERROR:", error?.response?.status, error?.message);
-      Alert.alert(
+      showAlert(
         "خطأ",
-        error.response?.data?.message || error.message || "تعذر إتمام الدخول"
+        error.response?.data?.message || error.message || "تعذر إتمام الدخول",
+        { type: "error" }
       );
-    } finally {
       setLoading(false);
     }
   };
@@ -214,13 +220,20 @@ export default function LoginScreen({ navigation, route }) {
           </View>
 
           <TouchableOpacity
-            style={styles.googleButton}
+            style={[styles.googleButton, (!isRequestReady || loading) && { opacity: 0.6 }]}
             activeOpacity={0.8}
-            onPress={() => promptGoogleLogin()}
+            onPress={() => {
+              if (!loading && isRequestReady) {
+                setLoading(true);
+                promptGoogleLogin();
+              }
+            }}
             disabled={!isRequestReady || loading}
           >
             <AntDesign name="google" size={20} color={COLORS.text} />
-            <Text style={styles.googleButtonText}>المتابعة باستخدام Google</Text>
+            <Text style={styles.googleButtonText}>
+              {loading ? "جاري الاتصال بجوجل..." : "المتابعة باستخدام Google"}
+            </Text>
           </TouchableOpacity>
 
           <View style={styles.signupContainer}>

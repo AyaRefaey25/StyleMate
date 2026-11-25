@@ -21,6 +21,11 @@ export const getOffersForRequest = async (requestId) => {
   return response.data;
 };
 
+export const getOfferById = async (offerId) => {
+  const response = await axiosInstance.get(`/offers/${encodeURIComponent(offerId)}`);
+  return response.data;
+};
+
 export const getCompetingOffersForRequest = async (requestId) => {
   const response = await axiosInstance.get(`/offers/requests/${requestId}/competing`);
   return response.data;

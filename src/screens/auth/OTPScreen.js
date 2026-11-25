@@ -5,28 +5,24 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
- 
   KeyboardAvoidingView,
   Platform,
-  Alert,
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
-import { verifyEmail, resendOtp, login as apiLogin } from "../../api/auth";
-import axiosInstance from "../../liv/axios";
-import { saveTokens } from "../../liv/tokenStorage";
+import { useAppAlert } from "../../context/AlertContext";
+import { verifyEmail, resendOtp } from "../../api/auth";
 
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
 
 export default function OTPScreen({ navigation, route }) {
-  const { user, loginWithApiUser, updateProfileLocal, logout } = useContext(AuthContext);
-  
-  // استلام الإيميل وكلمة المرور الممررة من شاشة التسجيل
+  const { user, logout } = useContext(AuthContext);
+  const { showAlert } = useAppAlert();
+
   const email = route?.params?.email || user?.email;
-  const password = route?.params?.password;
 
   const [code, setCode] = useState(Array(CODE_LENGTH).fill(""));
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
@@ -56,41 +52,38 @@ export default function OTPScreen({ navigation, route }) {
     }
   };
 
- const handleConfirm = async () => {
+  const handleConfirm = async () => {
     const fullCode = code.join("");
     if (fullCode.length < CODE_LENGTH) return;
 
     if (!email) {
-      Alert.alert("خطأ", "لم يتم العثور على البريد الإلكتروني");
+      showAlert("خطأ", "لم يتم العثور على البريد الإلكتروني", { type: "error" });
       return;
     }
 
     setLoading(true);
     try {
-      // 1. تأكيد البريد الإلكتروني لدى السيرفر
       await verifyEmail(email, fullCode);
 
-      if (Platform.OS === "web") {
-        window.alert("تم تأكيد الحساب بنجاح 🎉 يرجى تسجيل الدخول للمتابعة.");
-      } else {
-        Alert.alert("تم بنجاح", "تم تأكيد الحساب بنجاح، يرجى تسجيل الدخول للمتابعة.");
-      }
-
-      // 2. التوجيه المباشر لشاشة تسجيل الدخول مع تمرير الإيميل
-      navigation.replace("Login", { 
-        email: email,
-        role: route?.params?.role || "customer",
-        fromVerification: true,
-      });
-
+      showAlert(
+        "تم بنجاح",
+        "تم تأكيد الحساب بنجاح، يرجى تسجيل الدخول للمتابعة.",
+        {
+          type: "success",
+          confirmText: "تسجيل الدخول",
+          onOk: () => {
+            navigation.replace("Login", {
+              email: email,
+              role: route?.params?.role || "customer",
+              fromVerification: true,
+            });
+          },
+        }
+      );
     } catch (error) {
       const message =
         error.response?.data?.message || "الكود غير صحيح أو منتهي الصلاحية";
-      if (Platform.OS === "web") {
-        window.alert(message);
-      } else {
-        Alert.alert("خطأ", message);
-      }
+      showAlert("خطأ", message, { type: "error" });
     } finally {
       setLoading(false);
     }
@@ -102,9 +95,15 @@ export default function OTPScreen({ navigation, route }) {
     try {
       const response = await resendOtp(email);
       setSecondsLeft(RESEND_SECONDS);
-      Alert.alert("تم", response?.message || "تم إعادة إرسال الكود بنجاح");
+      showAlert("تم الإرسال", response?.message || "تم إعادة إرسال الكود بنجاح", {
+        type: "success",
+      });
     } catch (error) {
-      Alert.alert("خطأ", error.response?.data?.message || "فشلت إعادة الإرسال");
+      showAlert(
+        "خطأ",
+        error.response?.data?.message || "فشلت إعادة الإرسال",
+        { type: "error" }
+      );
     }
   };
 
@@ -116,8 +115,8 @@ export default function OTPScreen({ navigation, route }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
-        <TouchableOpacity 
-          style={styles.backButton} 
+        <TouchableOpacity
+          style={styles.backButton}
           onPress={() => navigation.goBack()}
           activeOpacity={0.7}
         >
@@ -142,10 +141,7 @@ export default function OTPScreen({ navigation, route }) {
                 <TextInput
                   key={index}
                   ref={(ref) => (inputsRef.current[index] = ref)}
-                  style={[
-                    styles.codeBox, 
-                    digit ? styles.codeBoxFilled : null
-                  ]}
+                  style={[styles.codeBox, digit ? styles.codeBoxFilled : null]}
                   value={digit}
                   onChangeText={(text) => handleChange(text, index)}
                   onKeyPress={(e) => handleKeyPress(e, index)}
@@ -157,14 +153,14 @@ export default function OTPScreen({ navigation, route }) {
               ))}
             </View>
 
-            <TouchableOpacity 
-              onPress={handleResend} 
+            <TouchableOpacity
+              onPress={handleResend}
               disabled={secondsLeft > 0}
               activeOpacity={0.7}
             >
               <Text style={[styles.resendText, secondsLeft > 0 && styles.resendTextDisabled]}>
-                {secondsLeft > 0 
-                  ? `إعادة إرسال الرمز خلال ${secondsLeft} ثانية` 
+                {secondsLeft > 0
+                  ? `إعادة إرسال الرمز خلال ${secondsLeft} ثانية`
                   : "إعادة إرسال الرمز الآن"}
               </Text>
             </TouchableOpacity>
@@ -174,8 +170,8 @@ export default function OTPScreen({ navigation, route }) {
         <View style={styles.bottomSection}>
           <TouchableOpacity
             style={[
-              styles.confirmButton, 
-              (!isComplete || loading) && styles.confirmButtonDisabled
+              styles.confirmButton,
+              (!isComplete || loading) && styles.confirmButtonDisabled,
             ]}
             onPress={handleConfirm}
             disabled={!isComplete || loading}

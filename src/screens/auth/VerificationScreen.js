@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   Image,
   ScrollView,
-  Alert,
   Platform,
   ActivityIndicator,
 } from "react-native";
@@ -15,11 +14,13 @@ import * as ImagePicker from "expo-image-picker";
 import Feather from "@expo/vector-icons/Feather";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { AuthContext } from "../../context/AuthContext";
+import { useAppAlert } from "../../context/AlertContext";
 import { imageUpload, submitVerificationDocs } from "../../api/users";
 import { getAccessToken } from "../../liv/tokenStorage";
 
 export default function VerificationScreen({ navigation, route }) {
   const { user, updateProfileLocal } = useContext(AuthContext);
+  const { showAlert } = useAppAlert();
   const isFromProfile = route?.params?.fromProfile === true;
 
   const [idFront, setIdFront] = useState(null);
@@ -28,19 +29,12 @@ export default function VerificationScreen({ navigation, route }) {
   const [loading, setLoading] = useState(false);
   const allowedMimes = ["image/jpeg", "image/png", "image/webp", "image/avif", "application/pdf"];
 
-  const showAlert = (title, message, onOk) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${message}`);
-      if (onOk) onOk();
-    } else {
-      Alert.alert(title, message, [{ text: "حسناً", onPress: onOk }]);
-    }
-  };
-
   async function pickImage(setImageFunction) {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissionResult.granted) {
-      showAlert("الإذن مطلوب", "نحتاج إذن الوصول للصور لرفع المستندات المطلوبة");
+      showAlert("الإذن مطلوب", "نحتاج إذن الوصول للصور لرفع المستندات المطلوبة", {
+        type: "warning",
+      });
       return;
     }
 
@@ -58,7 +52,9 @@ export default function VerificationScreen({ navigation, route }) {
 
   async function handleVerification() {
     if (!idFront || !idBack || !selfie) {
-      showAlert("بيانات ناقصة", "يرجى رفع الصور الثلاث المطلوبة قبل المتابعة");
+      showAlert("بيانات ناقصة", "يرجى رفع الصور الثلاث المطلوبة قبل المتابعة", {
+        type: "warning",
+      });
       return;
     }
 
@@ -67,7 +63,9 @@ export default function VerificationScreen({ navigation, route }) {
     try {
       const accessToken = await getAccessToken();
       if (!accessToken?.trim()) {
-        showAlert("خطأ", "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً");
+        showAlert("خطأ", "انتهت صلاحية الجلسة، يرجى تسجيل الدخول مجدداً", {
+          type: "error",
+        });
         return;
       }
 
@@ -86,7 +84,7 @@ export default function VerificationScreen({ navigation, route }) {
 
       const isCustomer = user?.role === "customer" || user?.role === "client";
 
-      // 2. إذا كان عميلاً: حفظ الروابط في قاعدة بيانات MongoDB عبر Swagger API
+      // 2. إذا كان عميلاً: حفظ الروابط في قاعدة بيانات MongoDB
       if (isCustomer) {
         const documentsPayload = [
           { type: "national_id_front", documentRef: frontUrl },
@@ -105,14 +103,18 @@ export default function VerificationScreen({ navigation, route }) {
         }
 
         showAlert(
-          "تم الرفع بنجاح 🎉",
+          "تم الرفع بنجاح",
           "تم استلام مستنداتك وهي الآن قيد المراجعة والتدقيق.",
-          () => {
-            if (isFromProfile) {
-              navigation.navigate("ProfileMain");
-            } else {
-              navigation.reset({ index: 0, routes: [{ name: "Home" }] });
-            }
+          {
+            type: "success",
+            confirmText: "متابعة",
+            onOk: () => {
+              if (isFromProfile) {
+                navigation.navigate("ProfileMain");
+              } else {
+                navigation.reset({ index: 0, routes: [{ name: "Home" }] });
+              }
+            },
           }
         );
       } else {
@@ -129,7 +131,7 @@ export default function VerificationScreen({ navigation, route }) {
         error?.response?.data?.message ||
         error.message ||
         "حدث خطأ أثناء رفع المستندات";
-      showAlert("خطأ", message);
+      showAlert("خطأ", message, { type: "error" });
     } finally {
       setLoading(false);
     }

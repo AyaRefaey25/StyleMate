@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useContext, useCallback, useRef } from "react";
+import React, { useEffect, useState, useCallback, useRef, useContext } from "react";
 import {
   View,
   Text,
@@ -6,19 +6,21 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   Image,
   TextInput,
   Platform,
   RefreshControl,
   Linking,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 
 import { AuthContext } from "../context/AuthContext";
+import { useAppAlert } from "../context/AlertContext";
 import {
   getBookingDetails,
+  getMyBookings,
   checkInBooking,
   confirmBookingCompletion,
   reviewBooking,
@@ -29,6 +31,9 @@ import { useUserLocation } from "../hooks/useUserLocation";
 
 // إعدادات الإصدار (Feature Flag)
 const APP_STAGE = "V1";
+
+// ارتفاع شريط تنقل المرافق العائم تقريباً (يُستخدم لو React Navigation ما بلّغ بارتفاعه)
+const TAB_BAR_FALLBACK = 84;
 
 const C = {
   primary: "#6B1D2F",
@@ -107,6 +112,28 @@ const getCashOtpCode = (booking) => {
   return null;
 };
 
+const getTimestampMs = (value) => {
+  if (!value) return null;
+  if (typeof value?.toDate === "function") return value.toDate().getTime();
+  const timestamp = new Date(value).getTime();
+  return Number.isFinite(timestamp) ? timestamp : null;
+};
+
+const hasVerifiedCashPayment = (booking, paymentStatus) => {
+  const status = String(
+    paymentStatus ||
+      booking?.paymentStatus ||
+      booking?.raw?.paymentStatus ||
+      ""
+  ).toUpperCase();
+  return Boolean(
+    booking?.cashCollectedAt ||
+      booking?.cashVerified === true ||
+      booking?.raw?.cashVerified === true ||
+      ["PAID", "COMPLETED", "SETTLED"].includes(status)
+  );
+};
+
 const getRouteId = (value) => {
   if (!value) return null;
   if (typeof value === "object") {
@@ -123,7 +150,6 @@ const getNoShowDetails = (record) =>
       ? record.disputeDetails
       : record;
 
-// حالة السيرفر هي المرجع: الباك إند قد لا يرجّع حقول وصول كل طرف
 const isInProgressStatus = (b) =>
   ["in-progress", "in_progress", "inprogress"].includes(String(b?.status || "").toLowerCase());
 
@@ -182,12 +208,6 @@ const formatCountdown = (milliseconds) => {
   return [hours, minutes, seconds].map((value) => String(value).padStart(2, "0")).join(":");
 };
 
-const notify = (title, message) => {
-  if (Platform.OS === "web") window.alert(`${title}\n${message}`);
-  else Alert.alert(title, message);
-};
-
-// كارت بفقاعة أيقونة وعنوان
 function InfoCard({ icon, title, tone = "white", compact = false, children }) {
   const tones = {
     white: { bg: C.card, bubble: C.beige, icon: C.primary, title: C.text },
@@ -248,16 +268,32 @@ function Stars({ value, size = 20, gap = 4 }) {
 
 export default function BookingDetailsScreen({ navigation, route }) {
   const { user } = useContext(AuthContext);
+  const { showAlert } = useAppAlert();
   const { location } = useUserLocation();
+  const insets = useSafeAreaInsets();
+  const tabBarHeight = useContext(BottomTabBarHeightContext) || 0;
   const routeParams = route?.params || {};
   const routeBookingId = getRouteId(
-    routeParams.bookingId || routeParams.id || routeParams.booking || routeParams.booking?.id || routeParams.booking?._id
+    routeParams.bookingId ||
+      routeParams.id ||
+      routeParams.booking ||
+      routeParams.booking?.id ||
+      routeParams.booking?._id
   );
   const {
     booking: initialBooking,
     isCancelled: cancelledFromNotification,
     isRequest: isRequestHistory,
   } = routeParams;
+
+  const initialEnded =
+    ["completed", "fulfilled"].includes(String(initialBooking?.status || "").toLowerCase()) ||
+    Boolean(
+      initialBooking?.completedAt ||
+        initialBooking?.endedAt ||
+        initialBooking?.finishedAt ||
+        initialBooking?.closedAt
+    );
 
   const [booking, setBooking] = useState(initialBooking || null);
   const [loading, setLoading] = useState(
@@ -267,19 +303,30 @@ export default function BookingDetailsScreen({ navigation, route }) {
   const [actionLoading, setActionLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [clockNow, setClockNow] = useState(Date.now());
+  const [isSessionEnded, setIsSessionEnded] = useState(initialEnded);
+  const [frozenEndMs, setFrozenEndMs] = useState(() =>
+    initialEnded
+      ? getTimestampMs(
+          initialBooking?.completedAt ||
+            initialBooking?.endedAt ||
+            initialBooking?.finishedAt ||
+            initialBooking?.closedAt
+        ) || Date.now()
+      : null
+  );
   const [cashOtpSectionY, setCashOtpSectionY] = useState(null);
   const scrollRef = useRef(null);
+  const timerRef = useRef(null);
   const [paymentStatus, setPaymentStatus] = useState(
     initialBooking?.paymentStatus || initialBooking?.raw?.paymentStatus || "UNPAID"
   );
 
-  // يتذكر أن هذا الجهاز سجّل وصوله حتى لو لم يرجع السيرفر حقل الطرف
   const [localCheckedIn, setLocalCheckedIn] = useState(false);
 
-  // حالة كود الكاش المخصص لـ V1 Demo
   const [cashOtp, setCashOtp] = useState("");
   const [verifyingCash, setVerifyingCash] = useState(false);
   const [refreshingCashOtp, setRefreshingCashOtp] = useState(false);
+  const [cashOtpPrompt, setCashOtpPrompt] = useState(false);
 
   const [reviewModalVisible, setReviewModalVisible] = useState(false);
   const [rating, setRating] = useState(5);
@@ -307,15 +354,21 @@ export default function BookingDetailsScreen({ navigation, route }) {
   const role = String(user?.role || "").toLowerCase();
   const isStylist = ["stylist", "companion", "helper"].includes(role);
   const isClient = !isStylist;
+
+  // شريط التنقل العائم يظهر للمرافق فقط، فنرفع الشريط السفلي فوقه
+  const bottomOffset = isStylist
+    ? tabBarHeight > 0
+      ? tabBarHeight
+      : TAB_BAR_FALLBACK + insets.bottom
+    : 0;
+
   const activeBookingId = getRouteId(booking?.id || booking?._id || routeBookingId);
+
   const requireCashPayment = () => {
-    const isPaymentCollected = Boolean(booking?.cashCollectedAt);
+    const isPaymentCollected = hasVerifiedCashPayment(booking, paymentStatus);
     if (isPaymentCollected) return true;
 
-    notify(
-      "تنبيه",
-      "تأكيد الدفع أولاً: يرجى إتمام وتأكيد الدفع النقدي عبر رمز التحقق (OTP) قبل إنهاء الجلسة رسمياً."
-    );
+    setCashOtpPrompt(true);
     if (cashOtpSectionY != null) {
       scrollRef.current?.scrollTo({ y: Math.max(cashOtpSectionY - 20, 0), animated: true });
     } else {
@@ -346,8 +399,38 @@ export default function BookingDetailsScreen({ navigation, route }) {
       setLoading(true);
       setBookingNotFound(false);
       try {
-        const response = await getBookingDetails(activeBookingId);
-        const data = getBookingFromResponse(response);
+        let data = null;
+        try {
+          const response = await getBookingDetails(activeBookingId);
+          data = getBookingFromResponse(response);
+        } catch (initialErr) {
+          if (initialErr?.response?.status === 404) {
+            try {
+              const fallbackRes = await getMyBookings();
+              const payload = fallbackRes?.data ?? fallbackRes;
+              const bookingsList =
+                payload?.data?.bookings ||
+                payload?.bookings ||
+                payload?.data ||
+                (Array.isArray(payload) ? payload : []);
+
+              const matched = bookingsList.find((b) => {
+                const bReqId = getRouteId(
+                  b.requestId || b.request?._id || b.request?.id || b.request
+                );
+                const bId = getRouteId(b._id || b.id);
+                return bReqId === activeBookingId || bId === activeBookingId;
+              });
+
+              if (matched) {
+                data = matched;
+              }
+            } catch (fallbackErr) {
+              console.log("Fallback search error:", fallbackErr.message);
+            }
+          }
+        }
+
         if (cancelled) return;
         if (!data) {
           setBooking(null);
@@ -360,9 +443,24 @@ export default function BookingDetailsScreen({ navigation, route }) {
         setBookingNotFound(false);
         if (data.paymentStatus) setPaymentStatus(data.paymentStatus);
 
+        const loadedStatus = String(data.status || data.raw?.status || "").toLowerCase();
+        const loadedEndMs = getTimestampMs(
+          data.completedAt ||
+            data.endedAt ||
+            data.finishedAt ||
+            data.closedAt ||
+            data.raw?.completedAt ||
+            data.raw?.endedAt
+        );
+        if (["completed", "fulfilled"].includes(loadedStatus) || loadedEndMs != null) {
+          setIsSessionEnded(true);
+          setFrozenEndMs((prev) => loadedEndMs ?? prev ?? Date.now());
+        }
+
         setReviewStatusLoading(true);
         try {
-          const review = await getBookingReview(activeBookingId);
+          const actualId = getRouteId(data.id || data._id || activeBookingId);
+          const review = await getBookingReview(actualId);
           if (!cancelled) setBookingReview(review);
         } catch (error) {
           if (!cancelled) {
@@ -373,12 +471,8 @@ export default function BookingDetailsScreen({ navigation, route }) {
         }
       } catch (err) {
         if (cancelled) return;
-        if (err?.response?.status === 404) {
-          setBooking(null);
-          setBookingNotFound(true);
-        } else {
-          console.log("Error fetching booking details:", err?.response?.data || err.message);
-        }
+        setBooking(null);
+        setBookingNotFound(true);
       } finally {
         if (!cancelled) {
           setLoading(false);
@@ -393,7 +487,6 @@ export default function BookingDetailsScreen({ navigation, route }) {
     };
   }, [activeBookingId, isRequestHistory]);
 
-  // سحب للتحديث: يعرف الطرف الآخر أن الجلسة بدأت بدون polling
   const onRefresh = useCallback(async () => {
     if (!activeBookingId) return;
     setRefreshing(true);
@@ -426,27 +519,28 @@ export default function BookingDetailsScreen({ navigation, route }) {
       if (data.paymentStatus) setPaymentStatus(data.paymentStatus);
 
       if (!getCashOtpCode(data)) {
-        notify(
+        showAlert(
           "الرمز غير متاح",
-          "لم يُرجع الخادم رمزاً بعد. يجب تسجيل وصول الطرفين أولاً لبدء الجلسة وتوليد الرمز."
+          "لم يُرجع الخادم رمزاً بعد. يجب تسجيل وصول الطرفين أولاً لبدء الجلسة وتوليد الرمز.",
+          { type: "warning" }
         );
       }
     } catch (err) {
-      notify(
+      showAlert(
         "تعذر تحديث الرمز",
         err?.response?.data?.message ||
-          "تعذر تحديث تفاصيل الحجز. تحقق من الاتصال ثم حاول مرة أخرى."
+          "تعذر تحديث تفاصيل الحجز. تحقق من الاتصال ثم حاول مرة أخرى.",
+        { type: "error" }
       );
     } finally {
       setRefreshingCashOtp(false);
     }
   };
 
-  // دالة تأكيد كود الكاش (تُنفذ بواسطة العميل وفقاً للباك إند)
   const handleVerifyCashOtp = async () => {
     if (hasActiveDispute) return;
     if (cashOtp.trim().length !== 4) {
-      notify("تنبيه", "يرجى إدخال رمز التحقق النقدي المكون من 4 أرقام");
+      showAlert("تنبيه", "يرجى إدخال رمز التحقق النقدي المكون من 4 أرقام", { type: "warning" });
       return;
     }
 
@@ -454,24 +548,27 @@ export default function BookingDetailsScreen({ navigation, route }) {
     try {
       const response = await verifyCashOtp(activeBookingId, cashOtp.trim());
       const updatedBooking = getBookingFromResponse(response);
-      notify("تم بنجاح", "تم تأكيد سداد المبلغ نقداً بنجاح! تم اعتماد الدفع.");
+      showAlert("تم بنجاح", "تم تأكيد سداد المبلغ نقداً بنجاح! تم اعتماد الدفع.", { type: "success" });
 
       setPaymentStatus("PAID");
       setBooking((prev) => ({
         ...(prev || {}),
         ...(updatedBooking || {}),
         paymentStatus: "PAID",
+        cashVerified: true,
         cashCollectedAt: updatedBooking?.cashCollectedAt || new Date().toISOString(),
       }));
       setCashOtp("");
+      setCashOtpPrompt(false);
     } catch (err) {
-      notify("خطأ", err?.response?.data?.message || "رمز الكاش غير صحيح أو الجلسة ليست قيد التنفيذ");
+      showAlert("خطأ", err?.response?.data?.message || "رمز الكاش غير صحيح أو الجلسة ليست قيد التنفيذ", {
+        type: "error",
+      });
     } finally {
       setVerifyingCash(false);
     }
   };
 
-  // تسجيل الوصول: حالة السيرفر (in-progress) هي المرجع لبدء الجلسة
   const handleCheckIn = async () => {
     if (actionLoading || hasActiveDispute) return;
     setActionLoading(true);
@@ -482,11 +579,9 @@ export default function BookingDetailsScreen({ navigation, route }) {
         throw new Error("The check-in response was empty");
       }
 
-      // دمج رد السيرفر مع الحالي حتى لا تضيع الحقول
       let next = { ...(booking || {}), ...serverData };
       const stamp = serverData.checkInAt || new Date().toISOString();
 
-      // سجّل هذا الجهاز وصوله
       const myField = isStylist ? "stylistCheckInAt" : "clientCheckInAt";
       if (!next[myField]) next[myField] = stamp;
       setLocalCheckedIn(true);
@@ -501,16 +596,36 @@ export default function BookingDetailsScreen({ navigation, route }) {
       setBooking(next);
 
       if (sessionStarted && !wasInProgress) {
-        notify("بدأت الجلسة", "تم تسجيل وصول الطرفين، وبدأت الجلسة الآن.");
+        showAlert("بدأت الجلسة", "تم تسجيل وصول الطرفين، وبدأت الجلسة الآن.", { type: "success" });
       } else if (!sessionStarted) {
-        notify("تم تسجيل الوصول", "تم تسجيل وصولك بنجاح. في انتظار تسجيل وصول الطرف الآخر.");
+        showAlert("تم تسجيل الوصول", "تم تسجيل وصولك بنجاح. في انتظار تسجيل وصول الطرف الآخر.", {
+          type: "success",
+        });
       }
     } catch (err) {
-      notify("تنبيه", err?.response?.data?.message || "تعذر تسجيل الوصول");
+      showAlert("تنبيه", err?.response?.data?.message || "تعذر تسجيل الوصول", { type: "warning" });
     } finally {
       setActionLoading(false);
     }
   };
+
+  const currentBooking = booking || {};
+
+  const stylistConfirmedEnd = Boolean(
+    currentBooking.stylistCompletedAt ||
+    currentBooking.stylistConfirmedCompletion ||
+    currentBooking.stylistEnded ||
+    currentBooking.completedByStylist
+  );
+  const clientConfirmedEnd = Boolean(
+    currentBooking.clientCompletedAt ||
+    currentBooking.clientConfirmedCompletion ||
+    currentBooking.clientEnded ||
+    currentBooking.completedByClient
+  );
+
+  const myEndConfirmed = isStylist ? stylistConfirmedEnd : clientConfirmedEnd;
+  const counterpartEndConfirmed = isStylist ? clientConfirmedEnd : stylistConfirmedEnd;
 
   const executeCompletion = async () => {
     if (hasActiveDispute) return;
@@ -523,25 +638,60 @@ export default function BookingDetailsScreen({ navigation, route }) {
         throw new Error("The completion confirmation response was empty");
       }
 
-      setBooking((prev) => ({ ...(prev || {}), ...updatedBooking }));
-      const completionConfirmed =
-        String(updatedBooking.status || "").toLowerCase() === "completed" ||
-        Boolean(updatedBooking.completedAt);
+      const serverStatus = String(
+        updatedBooking.status || updatedBooking.raw?.status || ""
+      ).toUpperCase();
 
-      if (completionConfirmed) {
-        notify("تم إنهاء الجلسة", "أكد الطرفان الإنهاء، وسيتم احتساب قيمة الحجز كاملة كما تم الاتفاق.");
-      } else {
-        notify(
-          "تم إرسال تأكيدك",
-          "تم تسجيل رغبتك في إنهاء الجلسة. بعد تأكيد الطرف الآخر يُغلق الحجز بالقيمة الكاملة المتفق عليها."
+      const isFullyCompleted =
+        serverStatus === "COMPLETED" ||
+        serverStatus === "FULFILLED" ||
+        Boolean(
+          updatedBooking.completedAt &&
+            ((updatedBooking.stylistCompletedAt && updatedBooking.clientCompletedAt) ||
+              (updatedBooking.stylistConfirmedCompletion && updatedBooking.clientConfirmedCompletion))
         );
-      }
 
-      if (completionConfirmed && !isStylist && !bookingReview) {
-        setReviewModalVisible(true);
+      if (isFullyCompleted) {
+        const completedAt =
+          updatedBooking.completedAt || updatedBooking.endedAt || new Date().toISOString();
+        const completedAtMs = getTimestampMs(completedAt) || Date.now();
+        if (timerRef.current) {
+          clearInterval(timerRef.current);
+          timerRef.current = null;
+        }
+        setFrozenEndMs(completedAtMs);
+        setClockNow(completedAtMs);
+        setIsSessionEnded(true);
+        setBooking((prev) => ({
+          ...(prev || {}),
+          ...updatedBooking,
+          status: "COMPLETED",
+          completedAt,
+        }));
+
+        const completionMessage =
+          "أكد الطرفان الانتهاء، وتم إغلاق الحجز واحتساب قيمة الجلسة بنجاح.";
+        showAlert("تم إنهاء الجلسة", completionMessage, {
+          type: "success",
+          confirmText: "حسناً",
+          onOk: () => navigation.goBack(),
+        });
+      } else {
+        const myStampField = isStylist ? "stylistCompletedAt" : "clientCompletedAt";
+        setBooking((prev) => ({
+          ...(prev || {}),
+          ...updatedBooking,
+          [myStampField]: updatedBooking[myStampField] || new Date().toISOString(),
+        }));
+
+        const waitingMessage = isStylist
+          ? "تم تسجيل تأكيدك لإنهاء الجلسة بنجاح. في انتظار تأكيد العميل لإغلاق الحجز نهائياً."
+          : "تم تسجيل تأكيدك لإنهاء الجلسة بنجاح. في انتظار تأكيد المرافق لإغلاق الحجز نهائياً.";
+
+        showAlert("تم تسجيل التأكيد", waitingMessage, { type: "info" });
       }
     } catch (err) {
-      notify("تنبيه", err?.response?.data?.message || "تعذر إنهاء الجلسة");
+      showAlert("تنبيه", err?.response?.data?.message || "تعذر إنهاء الجلسة", { type: "warning" });
     } finally {
       setActionLoading(false);
     }
@@ -554,19 +704,19 @@ export default function BookingDetailsScreen({ navigation, route }) {
       remainingSessionMs > 0
         ? "هل تريد إنهاء الجلسة مبكراً؟ بعد تأكيد الطرف الآخر، يُغلق الحجز بالقيمة الكاملة المتفق عليها دون تخفيض بسبب الإنهاء المبكر."
         : "هل انتهت الجلسة بالفعل؟ يتطلب إغلاق الحجز تأكيد الطرفين، وتُحتسب القيمة الكاملة المتفق عليها.";
-    if (Platform.OS === "web") {
-      if (window.confirm(message)) executeCompletion();
-    } else {
-      Alert.alert("تأكيد إنهاء الجلسة", message, [
+
+    showAlert("تأكيد إنهاء الجلسة", message, {
+      type: "warning",
+      buttons: [
         { text: "تراجع", style: "cancel" },
-        { text: "نعم، انتهت الجلسة", onPress: executeCompletion },
-      ]);
-    }
+        { text: "تأكيد  ", onPress: executeCompletion },
+      ],
+    });
   };
 
   const handleSubmitReview = async () => {
     if (!rating) {
-      notify("تنبيه", "يرجى اختيار عدد النجوم");
+      showAlert("تنبيه", "يرجى اختيار عدد النجوم", { type: "warning" });
       return;
     }
 
@@ -591,16 +741,14 @@ export default function BookingDetailsScreen({ navigation, route }) {
           "جلسة ممتازة وتنسيق رائع",
       });
       setReviewModalVisible(false);
-      notify("شكراً لك!", "شكراً لك! تم تسجيل تقييمك بنجاح.");
+      showAlert("شكراً لك!", "شكراً لك! تم تسجيل تقييمك بنجاح.", { type: "success" });
     } catch (err) {
-      notify("تنبيه", err?.response?.data?.message || "تعذر إرسال التقييم حالياً");
+      showAlert("تنبيه", err?.response?.data?.message || "تعذر إرسال التقييم حالياً", { type: "warning" });
     } finally {
       setSubmittingReview(false);
     }
   };
 
-  /* ------------------------------ بيانات العرض ------------------------------ */
-  const currentBooking = booking || {};
   const stylistData = currentBooking.stylistId || currentBooking.stylist || {};
   const clientData = currentBooking.clientId || currentBooking.client || {};
 
@@ -633,7 +781,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
     ? meeting.location.coordinates
     : Array.isArray(meeting?.coordinates)
       ? meeting.coordinates
-      : null; // [lng, lat]
+      : null;
 
   const handleOpenMap = () => {
     if (meetingCoords) {
@@ -647,7 +795,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
     }
     if (meetingAddress) {
       const url = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(meetingAddress)}`;
-      Linking.openURL(url).catch(() => notify("تنبيه", "تعذر فتح الخرائط."));
+      Linking.openURL(url).catch(() => showAlert("تنبيه", "تعذر فتح الخرائط.", { type: "warning" }));
     }
   };
 
@@ -869,37 +1017,104 @@ export default function BookingDetailsScreen({ navigation, route }) {
   const counterpartCheckedIn = isStylist ? clientCheckedIn : stylistCheckedIn;
 
   const isCompleted =
-    rawStatus === "completed" || rawStatus === "fulfilled" || Boolean(currentBooking.completedAt);
+    rawStatus === "completed" ||
+    rawStatus === "fulfilled" ||
+    Boolean(
+      currentBooking.completedAt ||
+        currentBooking.endedAt ||
+        currentBooking.finishedAt ||
+        currentBooking.closedAt
+    ) ||
+    isSessionEnded;
 
+  const isTimerStopped = isCompleted || isSessionEnded;
   const isInProgress = !hasActiveDispute && bothCheckedIn;
+
   const sessionStartTimes = [currentBooking.clientCheckInAt, currentBooking.stylistCheckInAt]
-    .map((value) => new Date(value).getTime());
+    .map((value) => getTimestampMs(value))
+    .filter((v) => v != null);
   const sessionStartMs =
-    bothCheckedIn && sessionStartTimes.every(Number.isFinite)
+    bothCheckedIn && sessionStartTimes.length === 2
       ? Math.max(...sessionStartTimes)
       : null;
+
   const sessionDurationMinutes = Number(
     currentBooking.duration ?? currentBooking.durationMinutes
   );
+
   const sessionEndAt =
+    !isTimerStopped &&
     isInProgress &&
     sessionStartMs != null &&
     Number.isFinite(sessionDurationMinutes) &&
     sessionDurationMinutes > 0
       ? sessionStartMs + sessionDurationMinutes * 60 * 1000
       : null;
-  const remainingSessionMs =
-    sessionEndAt == null ? 0 : Math.max(0, sessionEndAt - clockNow);
-  const overtimeMs =
-    sessionEndAt == null ? 0 : Math.max(0, clockNow - sessionEndAt);
+
+  const sessionStartedAtMs =
+    getTimestampMs(
+      currentBooking.startedAt ||
+        currentBooking.sessionStartedAt ||
+        currentBooking.raw?.startedAt ||
+        currentBooking.raw?.sessionStartedAt
+    ) ?? sessionStartMs;
+
+  const serverEndedAtMs = getTimestampMs(
+    currentBooking.completedAt ||
+      currentBooking.endedAt ||
+      currentBooking.finishedAt ||
+      currentBooking.closedAt ||
+      currentBooking.raw?.completedAt ||
+      currentBooking.raw?.endedAt
+  );
 
   useEffect(() => {
-    if (!isInProgress || sessionEndAt == null) return undefined;
-    const timerId = setInterval(() => setClockNow(Date.now()), 1000);
-    return () => clearInterval(timerId);
-  }, [isInProgress, sessionEndAt]);
+    if (isTimerStopped) {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      setFrozenEndMs((prev) => serverEndedAtMs ?? prev ?? Date.now());
+      return undefined;
+    }
 
-  const isCashCollected = Boolean(currentBooking.cashCollectedAt);
+    if (!isInProgress || sessionEndAt == null) {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+      return undefined;
+    }
+
+    timerRef.current = setInterval(() => setClockNow(Date.now()), 1000);
+    return () => {
+      if (timerRef.current) {
+        clearInterval(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+  }, [isTimerStopped, isInProgress, sessionEndAt, serverEndedAtMs]);
+
+  const effectiveStopMs = serverEndedAtMs ?? frozenEndMs;
+
+  const finalSessionDurationMs =
+    isTimerStopped
+      ? sessionStartedAtMs != null && effectiveStopMs != null
+        ? Math.max(0, effectiveStopMs - sessionStartedAtMs)
+        : 0
+      : null;
+
+  const remainingSessionMs =
+    sessionEndAt == null || isTimerStopped
+      ? 0
+      : Math.max(0, sessionEndAt - clockNow);
+
+  const overtimeMs =
+    sessionEndAt == null || isTimerStopped
+      ? 0
+      : Math.max(0, clockNow - sessionEndAt);
+
+  const isCashCollected = hasVerifiedCashPayment(currentBooking, paymentStatus);
 
   const isPaid =
     isCompleted ||
@@ -921,7 +1136,6 @@ export default function BookingDetailsScreen({ navigation, route }) {
     !isNoShowClosed &&
     !(isCompleted && bookingReview);
 
-  // بانر الحالة بدون أخضر: بيج، بورجندي، وذهبي
   const banner = isNoShowClosed
     ? {
         icon: "checkmark-circle",
@@ -937,31 +1151,32 @@ export default function BookingDetailsScreen({ navigation, route }) {
       ? { icon: "checkmark-done-circle", text: "تم اكتمال هذه الجلسة بنجاح", bg: C.primaryDark, fg: "#FFFFFF", border: C.primaryDark, iconColor: C.gold }
       : isInProgress
         ? { icon: "play-circle", text: "الجلسة جارية الآن (تم تسجيل الوصول)", bg: C.goldSoft, fg: C.primaryDark, border: "#E6D3B3", iconColor: C.primary }
-      : currentUserCheckedIn && !counterpartCheckedIn
-        ? {
-            icon: "time-outline",
-            text: isStylist
-              ? "تم تسجيل وصولك، في انتظار وصول العميل"
-              : "تم تسجيل وصولك، في انتظار وصول المرافق",
-            bg: C.beige,
-            fg: C.primaryDark,
-            border: C.border,
-            iconColor: C.primary,
-          }
-        : counterpartCheckedIn && !currentUserCheckedIn
+        : currentUserCheckedIn && !counterpartCheckedIn
           ? {
               icon: "time-outline",
               text: isStylist
-                ? "سجل العميل وصوله، يرجى تسجيل وصولك"
-                : "سجل المرافق وصوله، يرجى تسجيل وصولك",
+                ? "تم تسجيل وصولك، في انتظار وصول العميل"
+                : "تم تسجيل وصولك، في انتظار وصول المرافق",
               bg: C.beige,
               fg: C.primaryDark,
               border: C.border,
               iconColor: C.primary,
             }
-      : isPaid
-          ? { icon: "shield-checkmark", text: "تم تأكيد الدفع • جاهز لتسجيل الوصول", bg: C.beige, fg: C.primaryDark, border: C.border, iconColor: C.primary }
-          : { icon: "alert-circle", text: APP_STAGE === "V1" ? "جلسة دفع نقدي (كاش عند المقابلة)" : "بانتظار سداد قيمة الجلسة وتأكيد الحجز", bg: C.beige, fg: C.primaryDark, border: C.border, iconColor: C.primary };
+          : counterpartCheckedIn && !currentUserCheckedIn
+            ? {
+                icon: "time-outline",
+                text: isStylist
+                  ? "سجل العميل وصوله، يرجى تسجيل وصولك"
+                  : "سجل المرافق وصوله، يرجى تسجيل وصولك",
+                bg: C.beige,
+                fg: C.primaryDark,
+                border: C.border,
+                iconColor: C.primary,
+              }
+        : isPaid
+            ? { icon: "shield-checkmark", text: "تم تأكيد الدفع • جاهز لتسجيل الوصول", bg: C.beige, fg: C.primaryDark, border: C.border, iconColor: C.primary }
+            : { icon: "alert-circle", text: APP_STAGE === "V1" ? "جلسة دفع نقدي (كاش عند المقابلة)" : "بانتظار سداد قيمة الجلسة وتأكيد الحجز", bg: C.beige, fg: C.primaryDark, border: C.border, iconColor: C.primary };
+
   const visibleBanner = hasActiveDispute
     ? {
         icon: "pause-circle-outline",
@@ -1061,7 +1276,10 @@ export default function BookingDetailsScreen({ navigation, route }) {
       <ScrollView
         ref={scrollRef}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={[styles.content, { paddingBottom: showBottomBar ? 130 : 40 }]}
+        contentContainerStyle={[
+          styles.content,
+          { paddingBottom: (showBottomBar ? 130 : 40) + bottomOffset },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -1100,300 +1318,320 @@ export default function BookingDetailsScreen({ navigation, route }) {
           </View>
         ) : (
           <>
-        {/* بانر بلاغ عدم الحضور */}
-        {hasNoShowDispute && !isNoShowClosed && (
-          <View style={styles.noShowBanner}>
-            <View style={styles.noShowBannerContent}>
-              <Text style={styles.noShowBannerTitle}>
-                {showClientResponseStatus
-                  ? "تم تقديم ردك وهو قيد التحكيم"
-                  : isStylist
-                    ? "بلاغ عدم الحضور قيد المتابعة الرسمية"
-                    : "تم تقديم بلاغ عدم حضور ضدك!"}
-              </Text>
-              <Text style={styles.noShowBannerSub}>
-                {showClientResponseStatus
-                  ? "يجري مراجعة موقفك الرسمي بواسطة إدارة المنصة قبل اتخاذ القرار النهائي."
-                  : isStylist
-                    ? "تم إخطار الطرف الآخر ومطالبته بتوضيح موقفه خلال مهلة ساعتين. سيتم تحديث حالة الحجز تلقائياً فور انتهاء المهلة."
-                    : "يمكنك توضيح موقفك وتقديم رد رسمي للإدارة قبل انتهاء المهلة وتسوية الحجز وفق سياسة الدفع المعتمدة."}
-              </Text>
-              {!isStylist && !showClientResponseStatus && (
-                <TouchableOpacity
-                  style={styles.noShowResponseButton}
-                  activeOpacity={0.88}
-                  onPress={() =>
-                    navigation.navigate("NoShowResponse", { bookingId: activeBookingId })
-                  }
-                >
-                  <Text style={styles.noShowResponseButtonText}>تقديم الرد الرسمي الآن</Text>
-                  <Ionicons name="chevron-back" size={17} color="#FFFFFF" />
-                </TouchableOpacity>
-              )}
-            </View>
-            <View style={styles.noShowBannerIcon}>
-              <Ionicons
-                name={showClientResponseStatus ? "time-outline" : "shield-outline"}
-                size={22}
-                color="#6B1D2F"
-              />
-            </View>
-          </View>
-        )}
-
-        {/* بطاقة الطرف الآخر */}
-        <View style={styles.personCard}>
-          <TouchableOpacity
-            style={styles.chatBtn}
-            onPress={() =>
-              navigation.navigate("ChatScreen", {
-                conversationId: String(activeBookingId),
-                bookingId: String(activeBookingId),
-                recipientName: otherPersonName,
-                recipientAvatar: otherPersonPhoto,
-              })
-            }
-            activeOpacity={0.8}
-          >
-            <Ionicons name="chatbubble-ellipses-outline" size={20} color={C.primary} />
-          </TouchableOpacity>
-
-          <View style={styles.personMeta}>
-            <Text style={styles.personName}>{otherPersonName}</Text>
-            <View style={styles.roleChip}>
-              <Text style={styles.roleChipText}>{roleLabel}</Text>
-            </View>
-          </View>
-
-          {otherPersonPhoto ? (
-            <Image source={{ uri: otherPersonPhoto }} style={styles.avatar} />
-          ) : (
-            <View style={styles.avatarCircle}>
-              <Text style={styles.avatarInitial}>{otherPersonName.charAt(0).toUpperCase()}</Text>
-            </View>
-          )}
-        </View>
-
-        {/* بيانات الموعد والمكان */}
-        <InfoCard icon="calendar-outline" title="بيانات الموعد والمكان">
-          <DetailRow icon="calendar-outline" label="اليوم والتاريخ" value={dateFormatted} />
-          <DetailRow
-            icon="time-outline"
-            label="توقيت الجلسة"
-            value={durationText ? `${timeText} (${durationText})` : timeText}
-          />
-          <DetailRow
-            icon="location-outline"
-            label="مكان الالتقاء"
-            value={meetingAddress || "لم يتم تحديد المكان"}
-            action={
-              meetingAddress || meetingCoords ? (
-                <TouchableOpacity style={styles.mapBtn} onPress={handleOpenMap} activeOpacity={0.85}>
-                  <Ionicons name="navigate" size={15} color="#FFFFFF" />
-                  <Text style={styles.mapBtnText}>الخريطة</Text>
-                </TouchableOpacity>
-              ) : null
-            }
-          />
-        </InfoCard>
-
-        {sessionEndAt != null && !hasActiveDispute && (
-          <View style={styles.sessionTimerCard}>
-            <View style={styles.sessionTimerCopy}>
-              <Text style={styles.sessionTimerTitle}>
-                {remainingSessionMs > 0 ? "الوقت المتبقي للجلسة" : "وقت إضافي"}
-              </Text>
-              <Text style={styles.sessionTimerHint}>
-                {remainingSessionMs > 0
-                  ? "يمكن إنهاء الجلسة مبكراً، وتُحتسب القيمة الكاملة بعد تأكيد الطرفين."
-                  : "انتهت المدة المتوقعة؛ تستمر الجلسة حتى يؤكد الطرفان إنهاءها."}
-              </Text>
-            </View>
-            <Text style={styles.sessionTimerValue}>
-              {remainingSessionMs > 0
-                ? formatCountdown(remainingSessionMs)
-                : `+${formatCountdown(overtimeMs)}`}
-            </Text>
-            <Ionicons name="hourglass-outline" size={22} color="#7C313D" />
-          </View>
-        )}
-
-        {/* الحساب والدفع */}
-        <InfoCard icon="wallet-outline" title="تفاصيل الحساب والدفع" tone="dark" compact>
-          <View style={[styles.priceRow, styles.priceRowCompact]}>
-            <View style={styles.priceWrap}>
-              <Text style={styles.priceCurrency}>ج.م</Text>
-              <Text style={styles.priceNum}>{priceValue != null ? priceValue : "—"}</Text>
-            </View>
-            <Text style={styles.priceLabel}>تكلفة الجلسة الإجمالية</Text>
-          </View>
-
-          <View style={[styles.payBadge, isCashCollected || isPaid ? styles.payBadgePaid : styles.payBadgeUnpaid]}>
-            <Text style={[styles.payBadgeText, isCashCollected || isPaid ? { color: C.primaryDark } : { color: "#FFFFFF" }]}>
-              {isCashCollected || isPaid
-                ? "تم تأكيد استلام المبلغ النقدي بنجاح"
-                : APP_STAGE === "V1"
-                  ? "دفع نقدي (كاش عند المقابلة)"
-                  : "غير مدفوع (مطلوب السداد إلكترونياً)"}
-            </Text>
-            <Ionicons
-              name={isCashCollected || isPaid ? "checkmark-circle" : "time-outline"}
-              size={16}
-              color={isCashCollected || isPaid ? C.primary : C.goldSoft}
-            />
-          </View>
-        </InfoCard>
-
-        {/* صندوق الكاش */}
-        {APP_STAGE === "V1" &&
-          !hasActiveDispute &&
-          !isCancelled &&
-          !isCashCollected &&
-          !isCompleted && (
-          <View onLayout={(event) => setCashOtpSectionY(event.nativeEvent.layout.y)}>
-            <InfoCard
-              icon="cash-outline"
-              title={isClient ? "تأكيد سداد المبلغ نقداً (Cash OTP)" : "رمز تسليم الكاش للعميل"}
-              tone="beige"
-            >
-            {isClient ? (
-              <View>
-                <Text style={styles.cashSub}>
-                  {isInProgress
-                    ? "اطلب رمز التحقق من المرافق وأدخله هنا لتأكيد سداد المبلغ نقداً:"
-                    : "يرجى انتظار تسجيل وصول الطرفين لبدء الجلسة وتفعيل إدخال رمز التحقق النقدي."}
-                </Text>
-
-                {isInProgress && (
-                  <>
-                    <View style={styles.otpInputWrap}>
-                      <TextInput
-                        style={styles.otpInput}
-                        value={cashOtp}
-                        onChangeText={(t) => setCashOtp(t.replace(/[^0-9]/g, "").slice(0, 4))}
-                        placeholder="• • • •"
-                        placeholderTextColor="#C4B9B4"
-                        keyboardType="number-pad"
-                        maxLength={4}
-                        textAlign="center"
-                      />
-                    </View>
-
+            {/* بانر بلاغ عدم الحضور */}
+            {hasNoShowDispute && !isNoShowClosed && (
+              <View style={styles.noShowBanner}>
+                <View style={styles.noShowBannerContent}>
+                  <Text style={styles.noShowBannerTitle}>
+                    {showClientResponseStatus
+                      ? "تم تقديم ردك وهو قيد التحكيم"
+                      : isStylist
+                      ? "بلاغ عدم الحضور قيد المتابعة الرسمية"
+                      : "تم تقديم بلاغ عدم حضور ضدك!"}
+                  </Text>
+                  <Text style={styles.noShowBannerSub}>
+                    {showClientResponseStatus
+                      ? "يجري مراجعة موقفك الرسمي بواسطة إدارة المنصة قبل اتخاذ القرار النهائي."
+                      : isStylist
+                      ? "تم إخطار الطرف الآخر ومطالبته بتوضيح موقفه خلال مهلة ساعتين. سيتم تحديث حالة الحجز تلقائياً فور انتهاء المهلة."
+                      : "يمكنك توضيح موقفك وتقديم رد رسمي للإدارة قبل انتهاء المهلة وتسوية الحجز وفق سياسة الدفع المعتمدة."}
+                  </Text>
+                  {!isStylist && !showClientResponseStatus && (
                     <TouchableOpacity
-                      style={[
-                        styles.primaryBtn,
-                        (verifyingCash || cashOtp.trim().length !== 4) && styles.btnDisabled,
-                      ]}
-                      onPress={handleVerifyCashOtp}
-                      disabled={verifyingCash || cashOtp.trim().length !== 4}
+                      style={styles.noShowResponseButton}
                       activeOpacity={0.88}
+                      onPress={() =>
+                        navigation.navigate("NoShowResponse", { bookingId: activeBookingId })
+                      }
                     >
-                      {verifyingCash ? (
-                        <ActivityIndicator color="#fff" size="small" />
-                      ) : (
-                        <>
-                          <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
-                          <Text style={styles.primaryBtnText}>تأكيد دفع المبلغ نقداً</Text>
-                        </>
-                      )}
+                      <Text style={styles.noShowResponseButtonText}>تقديم الرد الرسمي الآن</Text>
+                      <Ionicons name="chevron-back" size={17} color="#FFFFFF" />
                     </TouchableOpacity>
-                  </>
-                )}
-              </View>
-            ) : (
-              <View>
-                <Text style={styles.cashSub}>
-                  {isInProgress
-                    ? "استلم المبلغ نقداً من العميل في مكان المقابلة ثم شاركه رمز التأكيد التالي لاعتماد الدفع:"
-                    : "سيتوفر رمز التحقق النقدي بعد تسجيل وصول الطرفين وبدء الجلسة."}
-                </Text>
-
-                {detectedOtpCode ? (
-                  <View style={styles.otpDisplay}>
-                    <Text style={styles.otpDisplayTitle}>رمز التأكيد النقدي للجلسة</Text>
-                    <Text style={styles.otpDisplayCode}>{detectedOtpCode}</Text>
-                    <Text style={styles.otpDisplayHint}>أعطِ هذا الرمز للعميل بعد استلام المبلغ نقداً</Text>
-                  </View>
-                ) : (
-                  <>
-                    <View style={styles.otpPending}>
-                      <Text style={styles.otpPendingText}>
-                        {isInProgress
-                          ? "الرمز قيد الإنشاء في السيرفر، اضغط على زر التحديث."
-                          : "سيتوفر الرمز بعد تسجيل وصول الطرفين وبدء الجلسة."}
-                      </Text>
-                      <Ionicons name="information-circle-outline" size={18} color={C.primary} />
-                    </View>
-                    <TouchableOpacity
-                      style={[styles.ghostBtn, refreshingCashOtp && styles.btnDisabled]}
-                      onPress={handleRefreshCashOtp}
-                      disabled={refreshingCashOtp}
-                      activeOpacity={0.85}
-                    >
-                      {refreshingCashOtp ? (
-                        <ActivityIndicator size="small" color={C.primary} />
-                      ) : (
-                        <Ionicons name="refresh" size={16} color={C.primary} />
-                      )}
-                      <Text style={styles.ghostBtnText}>إعادة تحميل تفاصيل الرمز</Text>
-                    </TouchableOpacity>
-                  </>
-                )}
+                  )}
+                </View>
+                <View style={styles.noShowBannerIcon}>
+                  <Ionicons
+                    name={showClientResponseStatus ? "time-outline" : "shield-outline"}
+                    size={22}
+                    color="#6B1D2F"
+                  />
+                </View>
               </View>
             )}
+
+            {/* بطاقة الطرف الآخر */}
+            <View style={styles.personCard}>
+              <TouchableOpacity
+                style={styles.chatBtn}
+                onPress={() =>
+                  navigation.navigate("ChatScreen", {
+                    conversationId: String(activeBookingId),
+                    bookingId: String(activeBookingId),
+                    recipientName: otherPersonName,
+                    recipientAvatar: otherPersonPhoto,
+                  })
+                }
+                activeOpacity={0.8}
+              >
+                <Ionicons name="chatbubble-ellipses-outline" size={20} color={C.primary} />
+              </TouchableOpacity>
+
+              <View style={styles.personMeta}>
+                <Text style={styles.personName}>{otherPersonName}</Text>
+                <View style={styles.roleChip}>
+                  <Text style={styles.roleChipText}>{roleLabel}</Text>
+                </View>
+              </View>
+
+              {otherPersonPhoto ? (
+                <Image source={{ uri: otherPersonPhoto }} style={styles.avatar} />
+              ) : (
+                <View style={styles.avatarCircle}>
+                  <Text style={styles.avatarInitial}>{otherPersonName.charAt(0).toUpperCase()}</Text>
+                </View>
+              )}
+            </View>
+
+            {/* بيانات الموعد والمكان */}
+            <InfoCard icon="calendar-outline" title="بيانات الموعد والمكان">
+              <DetailRow icon="calendar-outline" label="اليوم والتاريخ" value={dateFormatted} />
+              <DetailRow
+                icon="time-outline"
+                label="توقيت الجلسة"
+                value={durationText ? `${timeText} (${durationText})` : timeText}
+              />
+              <DetailRow
+                icon="location-outline"
+                label="مكان الالتقاء"
+                value={meetingAddress || "لم يتم تحديد المكان"}
+                action={
+                  meetingAddress || meetingCoords ? (
+                    <TouchableOpacity style={styles.mapBtn} onPress={handleOpenMap} activeOpacity={0.85}>
+                      <Ionicons name="navigate" size={15} color="#FFFFFF" />
+                      <Text style={styles.mapBtnText}>الخريطة</Text>
+                    </TouchableOpacity>
+                  ) : null
+                }
+              />
             </InfoCard>
-          </View>
-        )}
 
-        {/* كارت التقييم الفاخر */}
-        {isCompleted ? (
-          <TouchableOpacity
-            style={[styles.ghostBtn, { borderWidth: 1, borderColor: C.border, marginBottom: 14 }]}
-            onPress={() =>
-              navigation.navigate("BookingReviews", { bookingId: activeBookingId })
-            }
-            activeOpacity={0.85}
-          >
-            <Ionicons name="star-outline" size={17} color={C.primary} />
-            <Text style={styles.ghostBtnText}>عرض تقييمات الجلسة</Text>
-          </TouchableOpacity>
-        ) : null}
-
-        {isCompleted && bookingReview ? (
-          <View style={styles.reviewCard}>
-            <View style={styles.reviewTop}>
-              <Text style={styles.reviewTitle}>تقييم الجلسة</Text>
-              <View style={styles.reviewBubble}>
-                <Ionicons name="ribbon-outline" size={19} color={C.goldSoft} />
-              </View>
-            </View>
-
-            <View style={styles.reviewScoreRow}>
-              <Stars value={bookingReview.rating} size={30} gap={6} />
-              <Text style={styles.reviewScore}>
-                {Number(bookingReview.rating)}
-                <Text style={styles.reviewScoreMax}> / 5</Text>
-              </Text>
-            </View>
-
-            {bookingReview.comment ? (
-              <View style={styles.reviewQuote}>
-                <Text style={styles.reviewQuoteText} numberOfLines={5}>
-                  {bookingReview.comment}
+            {(sessionEndAt != null || finalSessionDurationMs != null) && !hasActiveDispute && (
+              <View style={styles.sessionTimerCard}>
+                <View style={styles.sessionTimerCopy}>
+                  <Text style={styles.sessionTimerTitle}>
+                    {isTimerStopped
+                      ? "مدة الجلسة"
+                      : remainingSessionMs > 0
+                      ? "الوقت المتبقي للجلسة"
+                      : "وقت إضافي"}
+                  </Text>
+                  <Text style={styles.sessionTimerHint}>
+                    {isTimerStopped
+                      ? "تم إيقاف عداد الجلسة عند تأكيد الإنهاء."
+                      : remainingSessionMs > 0
+                      ? "يمكن إنهاء الجلسة مبكراً، وتُحتسب القيمة الكاملة بعد تأكيد الطرفين."
+                      : "انتهت المدة المتوقعة؛ تستمر الجلسة حتى يؤكد الطرفان إنهاءها."}
+                  </Text>
+                </View>
+                <Text style={styles.sessionTimerValue}>
+                  {isTimerStopped
+                    ? formatCountdown(finalSessionDurationMs ?? 0)
+                    : remainingSessionMs > 0
+                    ? formatCountdown(remainingSessionMs)
+                    : `+${formatCountdown(overtimeMs)}`}
                 </Text>
+                <Ionicons name="hourglass-outline" size={22} color="#7C313D" />
               </View>
+            )}
+
+            {/* الحساب والدفع */}
+            <InfoCard icon="wallet-outline" title="تفاصيل الحساب والدفع" tone="dark" compact>
+              <View style={[styles.priceRow, styles.priceRowCompact]}>
+                <View style={styles.priceWrap}>
+                  <Text style={styles.priceCurrency}>ج.م</Text>
+                  <Text style={styles.priceNum}>{priceValue != null ? priceValue : "—"}</Text>
+                </View>
+                <Text style={styles.priceLabel}>تكلفة الجلسة الإجمالية</Text>
+              </View>
+
+              <View style={[styles.payBadge, isCashCollected || isPaid ? styles.payBadgePaid : styles.payBadgeUnpaid]}>
+                <Text style={[styles.payBadgeText, isCashCollected || isPaid ? { color: C.primaryDark } : { color: "#FFFFFF" }]}>
+                  {isCashCollected || isPaid
+                    ? "تم تأكيد استلام المبلغ النقدي بنجاح"
+                    : APP_STAGE === "V1"
+                      ? "دفع نقدي (كاش عند المقابلة)"
+                      : "غير مدفوع (مطلوب السداد إلكترونياً)"}
+                </Text>
+                <Ionicons
+                  name={isCashCollected || isPaid ? "checkmark-circle" : "time-outline"}
+                  size={16}
+                  color={isCashCollected || isPaid ? C.primary : C.goldSoft}
+                />
+              </View>
+            </InfoCard>
+
+            {/* صندوق الكاش */}
+            {APP_STAGE === "V1" &&
+              !hasActiveDispute &&
+              !isCancelled &&
+              !isCashCollected &&
+              !isCompleted && (
+              <View onLayout={(event) => setCashOtpSectionY(event.nativeEvent.layout.y)}>
+                <InfoCard
+                  icon="cash-outline"
+                  title={isClient ? "تأكيد سداد المبلغ نقداً (Cash OTP)" : "رمز تسليم الكاش للعميل"}
+                  tone="beige"
+                >
+                {isClient ? (
+                  <View>
+                    <Text style={styles.cashSub}>
+                      {isInProgress
+                        ? "اطلب رمز التحقق من المرافق وأدخله هنا لتأكيد سداد المبلغ نقداً:"
+                        : "يرجى انتظار تسجيل وصول الطرفين لبدء الجلسة وتفعيل إدخال رمز التحقق النقدي."}
+                    </Text>
+
+                    {cashOtpPrompt && (
+                      <Text style={styles.cashSub}>
+                        أدخل رمز التحقق هنا بعد استلام المبلغ النقدي للمتابعة بإنهاء الجلسة.
+                      </Text>
+                    )}
+
+                    {isInProgress && (
+                      <>
+                        <View style={styles.otpInputWrap}>
+                          <TextInput
+                            style={styles.otpInput}
+                            value={cashOtp}
+                            onChangeText={(t) => setCashOtp(t.replace(/[^0-9]/g, "").slice(0, 4))}
+                            placeholder="• • • •"
+                            placeholderTextColor="#C4B9B4"
+                            keyboardType="number-pad"
+                            maxLength={4}
+                            textAlign="center"
+                          />
+                        </View>
+
+                        <TouchableOpacity
+                          style={[
+                            styles.primaryBtn,
+                            (verifyingCash || cashOtp.trim().length !== 4) && styles.btnDisabled,
+                          ]}
+                          onPress={handleVerifyCashOtp}
+                          disabled={verifyingCash || cashOtp.trim().length !== 4}
+                          activeOpacity={0.88}
+                        >
+                          {verifyingCash ? (
+                            <ActivityIndicator color="#fff" size="small" />
+                          ) : (
+                            <>
+                              <Ionicons name="checkmark-circle-outline" size={18} color="#fff" />
+                              <Text style={styles.primaryBtnText}>تأكيد دفع المبلغ نقداً</Text>
+                            </>
+                          )}
+                        </TouchableOpacity>
+                      </>
+                    )}
+                  </View>
+                ) : (
+                  <View>
+                    <Text style={styles.cashSub}>
+                      {isInProgress
+                        ? "استلم المبلغ نقداً من العميل في مكان المقابلة ثم شاركه رمز التأكيد التالي لاعتماد الدفع:"
+                        : "سيتوفر رمز التحقق النقدي بعد تسجيل وصول الطرفين وبدء الجلسة."}
+                    </Text>
+
+                    {detectedOtpCode ? (
+                      <View style={styles.otpDisplay}>
+                        <Text style={styles.otpDisplayTitle}>رمز التأكيد النقدي للجلسة</Text>
+                        <Text style={styles.otpDisplayCode}>{detectedOtpCode}</Text>
+                        <Text style={styles.otpDisplayHint}>أعطِ هذا الرمز للعميل بعد استلام المبلغ نقداً</Text>
+                      </View>
+                    ) : (
+                      <>
+                        <View style={styles.otpPending}>
+                          <Text style={styles.otpPendingText}>
+                            {isInProgress
+                              ? "الرمز قيد الإنشاء في السيرفر، اضغط على زر التحديث."
+                              : "سيتوفر الرمز بعد تسجيل وصول الطرفين وبدء الجلسة."}
+                          </Text>
+                          <Ionicons name="information-circle-outline" size={18} color={C.primary} />
+                        </View>
+                        <TouchableOpacity
+                          style={[styles.ghostBtn, refreshingCashOtp && styles.btnDisabled]}
+                          onPress={handleRefreshCashOtp}
+                          disabled={refreshingCashOtp}
+                          activeOpacity={0.85}
+                        >
+                          {refreshingCashOtp ? (
+                            <ActivityIndicator size="small" color={C.primary} />
+                          ) : (
+                            <Ionicons name="refresh" size={16} color={C.primary} />
+                          )}
+                          <Text style={styles.ghostBtnText}>إعادة تحميل تفاصيل الرمز</Text>
+                        </TouchableOpacity>
+                      </>
+                    )}
+                  </View>
+                )}
+                </InfoCard>
+              </View>
+            )}
+
+            {/* كارت التقييم الفاخر */}
+            {isCompleted ? (
+              <TouchableOpacity
+                style={[styles.ghostBtn, { borderWidth: 1, borderColor: C.border, marginBottom: 14 }]}
+                onPress={() =>
+                  navigation.navigate("BookingReviews", { bookingId: activeBookingId })
+                }
+                activeOpacity={0.85}
+              >
+                <Ionicons name="star-outline" size={17} color={C.primary} />
+                <Text style={styles.ghostBtnText}>عرض تقييمات الجلسة</Text>
+              </TouchableOpacity>
             ) : null}
 
-            <Text style={styles.reviewThanks}>شكراً لمشاركتك تجربتك معنا</Text>
-          </View>
-        ) : null}
+            {isCompleted && bookingReview ? (
+              <View style={styles.reviewCard}>
+                <View style={styles.reviewTop}>
+                  <Text style={styles.reviewTitle}>تقييم الجلسة</Text>
+                  <View style={styles.reviewBubble}>
+                    <Ionicons name="ribbon-outline" size={19} color={C.goldSoft} />
+                  </View>
+                </View>
+
+                <View style={styles.reviewScoreRow}>
+                  <Stars value={bookingReview.rating} size={30} gap={6} />
+                  <Text style={styles.reviewScore}>
+                    {Number(bookingReview.rating)}
+                    <Text style={styles.reviewScoreMax}> / 5</Text>
+                  </Text>
+                </View>
+
+                {bookingReview.comment ? (
+                  <View style={styles.reviewQuote}>
+                    <Text style={styles.reviewQuoteText} numberOfLines={5}>
+                      {bookingReview.comment}
+                    </Text>
+                  </View>
+                ) : null}
+
+                <Text style={styles.reviewThanks}>شكراً لمشاركتك تجربتك معنا</Text>
+              </View>
+            ) : null}
           </>
         )}
       </ScrollView>
 
-      {/* الشريط السفلي */}
+      {/* الشريط السفلي (مرفوع فوق شريط التنقل للمرافق) */}
       {showBottomBar && (
-        <View style={styles.bottomBar}>
+        <View
+          style={[
+            styles.bottomBar,
+            { bottom: bottomOffset },
+            bottomOffset > 0 && { paddingBottom: 14 },
+          ]}
+        >
           {isCompleted ? (
             <TouchableOpacity
               style={[styles.bottomBtn, styles.bottomBtnGold]}
@@ -1412,18 +1650,31 @@ export default function BookingDetailsScreen({ navigation, route }) {
             </TouchableOpacity>
           ) : isInProgress ? (
             <TouchableOpacity
-              style={[styles.bottomBtn, actionLoading && styles.btnDisabled]}
+              style={[
+                styles.bottomBtn,
+                (actionLoading || myEndConfirmed) && styles.btnDisabled,
+              ]}
               onPress={handleComplete}
-              disabled={actionLoading}
+              disabled={actionLoading || myEndConfirmed}
               activeOpacity={0.88}
             >
               {actionLoading ? (
                 <ActivityIndicator color="#fff" />
               ) : (
                 <>
-                  <Ionicons name="checkmark-done" size={20} color="#fff" />
+                  <Ionicons
+                    name={myEndConfirmed ? "time-outline" : "checkmark-done"}
+                    size={20}
+                    color="#fff"
+                  />
                   <Text style={styles.bottomBtnText}>
-                    {remainingSessionMs > 0
+                    {myEndConfirmed
+                      ? isStylist
+                        ? "تم تأكيدك • في انتظار تأكيد العميل..."
+                        : "تم تأكيدك • في انتظار تأكيد المرافق..."
+                      : counterpartEndConfirmed
+                      ? "أكد الطرف الآخر الانتهاء • اضغط للتأكيد والإغلاق"
+                      : remainingSessionMs > 0
                       ? "إنهاء الجلسة مبكراً بالقيمة الكاملة"
                       : "تأكيد إنهاء الجلسة وإغلاق الحجز"}
                   </Text>
@@ -1460,7 +1711,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
 
       {/* نافذة التقييم */}
       {reviewModalVisible && (
-        <View style={styles.overlay}>
+        <View style={[styles.overlay, { paddingBottom: 18 + bottomOffset }]}>
           <View style={styles.modal}>
             <TouchableOpacity style={styles.modalClose} onPress={() => setReviewModalVisible(false)}>
               <Ionicons name="close" size={20} color={C.muted} />
@@ -1648,7 +1899,7 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     fontVariant: ["tabular-nums"],
   },
-noShowBanner: {
+  noShowBanner: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 12,

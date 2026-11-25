@@ -9,7 +9,6 @@ import {
   Image,
   ActivityIndicator,
   RefreshControl,
-  Alert,
   Platform,
   AppState,
 } from "react-native";
@@ -20,6 +19,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { getOffersForRequest, acceptOffer, rejectOffer } from "../../../api/offers";
 import axiosInstance from "../../../liv/axios";
 import { useNotification } from "../../../context/NotificationContext";
+import { useAppAlert } from "../../../context/AlertContext";
 import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtils";
 
 const LUXURY_PALETTE = {
@@ -39,6 +39,23 @@ const OFFERS_POLL_INTERVAL_MS = 60000;
 
 const getOfferId = (offer) => String(offer?._id || offer?.id || "");
 
+const isDirectRequestContext = (routeParams, offer) => {
+  const reqObj = routeParams?.request || offer?.request || offer?.requestId || {};
+  if (typeof routeParams?.isDirect === "boolean") return routeParams.isDirect;
+  if (
+    String(reqObj?.visibility || offer?.visibility || "").toLowerCase() === "direct"
+  ) {
+    return true;
+  }
+  if (
+    Boolean(reqObj?.stylist || reqObj?.stylistId || reqObj?.targetStylistId) ||
+    Boolean(offer?.isDirect || offer?.direct)
+  ) {
+    return true;
+  }
+  return false;
+};
+
 const offersCountText = (count) => {
   if (count === 1) return "لديك عرض واحد جاهز للمراجعة";
   if (count === 2) return "لديك عرضان جاهزان للمقارنة";
@@ -46,18 +63,15 @@ const offersCountText = (count) => {
   return `لديك ${count} عرضاً جاهزاً للمقارنة`;
 };
 
-const showMessage = (title, message) => {
-  if (Platform.OS === "web") window.alert(`${title}\n${message}`);
-  else Alert.alert(title, message);
-};
-
 export default function OffersScreen({ navigation, route }) {
   const { socket } = useNotification();
+  const { showAlert } = useAppAlert();
   const isFocused = useIsFocused();
+  const routeParams = route?.params || {};
   const requestId =
-    route?.params?.requestId ||
-    route?.params?.request?._id ||
-    route?.params?.request?.id;
+    routeParams.requestId ||
+    routeParams.request?._id ||
+    routeParams.request?.id;
 
   const [offers, setOffers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -137,7 +151,6 @@ export default function OffersScreen({ navigation, route }) {
     [requestId]
   );
 
-  // يحدّث عند العودة للشاشة، مع فاصل أدنى لتقليل الطلبات
   useFocusEffect(
     useCallback(() => {
       fetchOffers();
@@ -206,15 +219,21 @@ export default function OffersScreen({ navigation, route }) {
 
       if (!Number.isFinite(discount) || discount <= 0) {
         setAppliedDiscount(0);
-        showMessage("كود غير صالح", "لم يتم تطبيق أي خصم.");
+        showAlert("كود غير صالح", "لم يتم تطبيق أي خصم.", { type: "warning" });
         return;
       }
 
       setAppliedDiscount(discount);
-      showMessage("تم تطبيق الخصم 🎉", `تم خصم ${discount} ج.م من قيمة أي عرض تختاره.`);
+      showAlert("تم تطبيق الخصم", `تم خصم ${discount} ج.م من قيمة أي عرض تختاره.`, {
+        type: "success",
+      });
     } catch (err) {
       setAppliedDiscount(0);
-      showMessage("كود غير صالح", err?.response?.data?.message || "كود الخصم غير صحيح أو منتهي");
+      showAlert(
+        "كود غير صالح",
+        err?.response?.data?.message || "كود الخصم غير صحيح أو منتهي",
+        { type: "error" }
+      );
     } finally {
       setValidatingCoupon(false);
     }
@@ -229,9 +248,11 @@ export default function OffersScreen({ navigation, route }) {
       setActionLoadingId(offerId);
       await rejectOffer(offerId);
       setOffers((prev) => prev.filter((o) => getOfferId(o) !== offerId));
-      showMessage("تم", "تم استبعاد هذا العرض بنجاح.");
+      showAlert("تم الاستبعاد", "تم استبعاد هذا العرض بنجاح.", { type: "success" });
     } catch (err) {
-      showMessage("خطأ", err?.response?.data?.message || "تعذر رفض العرض");
+      showAlert("خطأ", err?.response?.data?.message || "تعذر رفض العرض", {
+        type: "error",
+      });
     } finally {
       setActionLoadingId(null);
     }
@@ -245,7 +266,6 @@ export default function OffersScreen({ navigation, route }) {
         bookingId: String(bookingId),
       });
     } else {
-      // لم يرجع السيرفر معرف الحجز: نذهب لقائمة الطلبات بدل فتح شاشة بمعرف فارغ
       navigation.navigate("ClientRequests");
     }
   };
@@ -255,25 +275,28 @@ export default function OffersScreen({ navigation, route }) {
     if (actionLoadingId) return;
     const offerId = getOfferId(offer);
     const finalPrice = getFinalPrice(offer);
+    const isDirectOffer = isDirectRequestContext(routeParams, offer);
 
     const executeAccept = async () => {
       try {
         setActionLoadingId(offerId);
         const res = await acceptOffer(offerId);
         const bookingData = res?.data?.booking || res?.data;
-        const successMsg = "تم تأكيد اختيارك للمنسق بنجاح!";
 
-        if (Platform.OS === "web") {
-          window.alert(successMsg);
-          goToBooking(bookingData);
-        } else {
-          Alert.alert("تم قبول العرض", successMsg, [
-            { text: "متابعة الحجز", onPress: () => goToBooking(bookingData) },
-          ]);
-        }
+        showAlert(
+          isDirectOffer ? "تم تأكيد الحجز" : "تمت الموافقة على العرض",
+          "تم تأكيد اختيارك للمنسق بنجاح!",
+          {
+            type: "success",
+            confirmText: "متابعة الحجز",
+            onOk: () => goToBooking(bookingData),
+          }
+        );
       } catch (err) {
         console.log("Error accepting offer:", err?.response?.data || err?.message);
-        showMessage("تنبيه", err?.response?.data?.message || "حدث خطأ أثناء معالجة العرض");
+        showAlert("تنبيه", err?.response?.data?.message || "حدث خطأ أثناء معالجة العرض", {
+          type: "error",
+        });
       } finally {
         setActionLoadingId(null);
       }
@@ -284,15 +307,13 @@ export default function OffersScreen({ navigation, route }) {
       (appliedDiscount > 0 ? ` (شامل خصم ${appliedDiscount} ج.م)` : "") +
       "\nهل ترغب في المتابعة؟";
 
-    if (Platform.OS === "web") {
-      if (window.confirm(`تأكيد قبول العرض\n${message}`)) executeAccept();
-      return;
-    }
-
-    Alert.alert("تأكيد قبول العرض", message, [
-      { text: "إلغاء", style: "cancel" },
-      { text: "تأكيد وقبول", onPress: executeAccept },
-    ]);
+    showAlert(isDirectOffer ? "تأكيد الحجز" : "تأكيد الموافقة على العرض", message, {
+      type: "info",
+      buttons: [
+        { text: "إلغاء", style: "cancel" },
+        { text: isDirectOffer ? "تأكيد" : "موافقة", onPress: executeAccept },
+      ],
+    });
   };
 
   const renderOfferCard = ({ item }) => {
@@ -306,6 +327,10 @@ export default function OffersScreen({ navigation, route }) {
     const finalPrice = getFinalPrice(item);
     const isBusy = actionLoadingId === offerId;
     const anyBusy = Boolean(actionLoadingId);
+
+    // تحديد نص الزرار: "تأكيد" للطلب المباشر، و"موافقة" للطلب العام
+    const isDirectOffer = isDirectRequestContext(routeParams, item);
+    const acceptLabel = isDirectOffer ? "تأكيد" : "موافقة";
 
     return (
       <View style={styles.offerCard}>
@@ -368,7 +393,7 @@ export default function OffersScreen({ navigation, route }) {
             ) : (
               <>
                 <Ionicons name="shield-checkmark-outline" size={17} color="#FFFFFF" />
-                <Text style={styles.acceptBtnText}>قبول العرض وتأمين الجلسة</Text>
+                <Text style={styles.acceptBtnText}>{acceptLabel}</Text>
               </>
             )}
           </TouchableOpacity>
@@ -386,7 +411,6 @@ export default function OffersScreen({ navigation, route }) {
       );
     }
 
-    // فشل التحميل ولا توجد عروض قديمة نعرضها
     if (loadFailed && offers.length === 0) {
       return (
         <View style={styles.emptyContainer}>

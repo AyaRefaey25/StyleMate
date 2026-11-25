@@ -2,7 +2,7 @@
  * BottomTabNavigator.js - Custom Editorial Tab Bar (Customer)
  * تطبيق الهوية البصرية الرسمية (البورجندي، العاجي، الفحمي)
  */
-import React, { useState } from 'react';
+import React, { useState, useContext } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import {
@@ -10,8 +10,6 @@ import {
   StyleSheet,
   View,
   Text,
-  Platform,
-  Alert,
   useWindowDimensions,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -34,6 +32,12 @@ import SubscriptionPlansScreen from '../../screens/common/SubscriptionPlansScree
 import { FEATURES } from '../../config/features';
 import { getMyEntitlements, getMyWardrobe } from '../../api/wardrobe';
 import { parseWardrobeQuota } from '../../hooks/useWardrobeQuota';
+import { useNotification } from '../../context/NotificationContext';
+import { useAppAlert } from '../../context/AlertContext';
+import { AuthContext } from '../../context/AuthContext';
+
+// استيراد أداة الحماية الخاصة بالضيوف التي أنشأناها
+import { withGuestGuard } from '../../components/GuestPrompt';
 
 const Tab = createBottomTabNavigator();
 const WardrobeStack = createNativeStackNavigator();
@@ -44,12 +48,12 @@ const MUTED_WARM = '#8A8183';
 const BG_IVORY = '#FBF9F7';
 
 /* ───────────── أبعاد شريط التنقل ───────────── */
-const BAR_H = 64;        // ارتفاع الشريط الأبيض
-const FAB = 56;          // قطر زر +
-const FAB_LIFT = 24;     // ارتفاع الزر فوق الشريط
-const CENTER_W = 92;     // عرض الخانة الوسطى
-const NOTCH_HALF = 46;   // نصف عرض القطع
-const NOTCH_DEPTH = 36;  // عمق القطع
+const BAR_H = 64;       // ارتفاع الشريط الأبيض
+const FAB = 56;         // قطر زر +
+const FAB_LIFT = 24;    // ارتفاع الزر فوق الشريط
+const CENTER_W = 92;    // عرض الخانة الوسطى
+const NOTCH_HALF = 46;  // نصف عرض القطع
+const NOTCH_DEPTH = 36; // عمق القطع
 
 // يرسم الشريط بعرض الشاشة الفعلي مع قطع دائري ناعم في المنتصف
 const buildPath = (W) => {
@@ -74,28 +78,11 @@ const buildPath = (W) => {
 
 const TABS = [
   { key: 'Home', label: 'الرئيسية', route: 'Home', icon: 'home-outline' },
-  { key: 'WardrobeTab', label: 'خزانتي', route: 'WardrobeTab', icon: 'albums-outline' },
+  { key: 'WardrobeTab', label: 'خزانتي', route: 'WardrobeTab', icon: 'shirt' },
   { key: 'AddAction' },
-  { key: 'AIChat', label: 'المساعد الذكي', route: 'AIChatScreen', icon: 'chatbubble-ellipses-outline' },
-  { key: 'Profile', label: 'الملف الشخصي', route: 'Profile', icon: 'person-outline' },
+  { key: 'Messages', label: 'المحادثات', route: 'Messages', icon: 'chatbubbles-outline' },
+  { key: 'Explore', label: 'استكشاف', route: 'Explore', icon: 'compass-outline' },
 ];
-
-const showWardrobeLimitAlert = (navigation, max) => {
-  const title = 'سعة خزانتك اكتملت';
-  const message =
-    `لقد وصلتِ للحد الأقصى في باقتك الحالية (${max} قطع). يمكنكِ حذف بعض القطع لتفريغ مساحة، أو الترقية للاشتراك المميز لتنسيق قطع إضافية!`;
-  const openPlans = () => navigation.navigate('SubscriptionPlans');
-
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n${message}`)) openPlans();
-    return;
-  }
-
-  Alert.alert(title, message, [
-    { text: 'حسناً', style: 'cancel' },
-    { text: 'عرض الباقات', onPress: openPlans },
-  ]);
-};
 
 function WardrobeStackNavigator() {
   return (
@@ -108,9 +95,16 @@ function WardrobeStackNavigator() {
   );
 }
 
+// ✅ تغليف الشاشات المحمية بـ withGuestGuard لكي يظهر للضيف طلب تسجيل الدخول بدلها
+// (يتم التعريف خارج أي component عشان ما يتعاد إنشاؤها مع كل render)
+const GuardedProfileStack = withGuestGuard(ProfileStackNavigator);
+const GuardedWardrobe = withGuestGuard(WardrobeStackNavigator);
+const GuardedMessages = withGuestGuard(MessagesStackNavigator);
+
 function CustomTabBar({ state, navigation, onOpenUpload }) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
+  const { unreadChatCount } = useNotification();
   const bottomPad = Math.max(insets.bottom, 8);
   const slotW = (W - CENTER_W) / 4;
 
@@ -133,13 +127,10 @@ function CustomTabBar({ state, navigation, onOpenUpload }) {
           const isActive = state.routes[state.index]?.name === tab.route;
 
           const handlePress = () => {
-            if (tab.key === 'AIChat') {
-              navigation.getParent()?.navigate('AIChatScreen');
-              return;
-            }
             if (isActive && tab.route === 'Home') {
-              // العودة لجذر الرئيسية لتجنب التعليق في شاشة فرعية
               navigation.navigate('Home', { screen: 'HomeMain' });
+            } else if (isActive && tab.route === 'Explore') {
+              navigation.navigate('Explore', { screen: 'ExploreMain' });
             } else {
               navigation.navigate(tab.route);
             }
@@ -158,6 +149,15 @@ function CustomTabBar({ state, navigation, onOpenUpload }) {
                   size={22}
                   color={isActive ? PRIMARY_BURGUNDY : MUTED_WARM}
                 />
+                {tab.key === 'Messages' &&
+                  Number.isFinite(unreadChatCount) &&
+                  unreadChatCount > 0 && (
+                    <View style={styles.chatBadge}>
+                      <Text style={styles.chatBadgeText}>
+                        {unreadChatCount > 99 ? '+99' : unreadChatCount}
+                      </Text>
+                    </View>
+                  )}
               </View>
               <Text
                 style={[styles.tabLabel, isActive && styles.tabLabelActive]}
@@ -186,8 +186,26 @@ function MainTabs() {
   const [modalVisible, setModalVisible] = useState(false);
   const [checkingWardrobeLimit, setCheckingWardrobeLimit] = useState(false);
   const navigation = useNavigation();
+  const { showAlert } = useAppAlert();
+  const { isGuest, exitGuest } = useContext(AuthContext);
 
   const handleAddGarment = async () => {
+    // ✅ الضيف مينفعش يضيف قطع: نطلب منه تسجيل الدخول
+    if (isGuest) {
+      showAlert(
+        'تسجيل الدخول مطلوب',
+        'سجّلي دخولك لإضافة قطع إلى خزانتك.',
+        {
+          type: 'warning',
+          buttons: [
+            { text: 'لاحقاً', style: 'cancel' },
+            { text: 'تسجيل الدخول', onPress: () => exitGuest() },
+          ],
+        }
+      );
+      return;
+    }
+
     if (checkingWardrobeLimit) return;
 
     setCheckingWardrobeLimit(true);
@@ -198,21 +216,12 @@ function MainTabs() {
       ]);
       const countPayload =
         countResponse?.data?.data ?? countResponse?.data ?? countResponse;
-      const items = Array.isArray(countPayload?.items) ? countPayload.items : [];
       const totalCount =
         countPayload?.pagination?.total ??
         countPayload?.meta?.total ??
         countPayload?.totalCount ??
         countPayload?.total;
       const { max } = parseWardrobeQuota(entitlementResponse);
-
-      console.log('Wardrobe capacity check:', JSON.stringify({
-        responseKeys: Object.keys(countPayload || {}),
-        pagination: countPayload?.pagination,
-        returnedItems: items.length,
-        evaluatedCount: totalCount,
-        wardrobeLimit: max,
-      }));
 
       if (
         typeof totalCount !== 'number' ||
@@ -225,21 +234,31 @@ function MainTabs() {
       }
 
       if (totalCount >= max) {
-        showWardrobeLimitAlert(navigation, max);
+        showAlert(
+          'سعة خزانتك اكتملت',
+          `لقد وصلتِ للحد الأقصى في باقتك الحالية (${max} قطع). يمكنكِ حذف بعض القطع لتفريغ مساحة، أو الترقية للاشتراك المميز لتنسيق قطع إضافية!`,
+          {
+            type: 'warning',
+            buttons: [
+              { text: 'حسناً', style: 'cancel' },
+              {
+                text: 'عرض الباقات',
+                onPress: () => navigation.navigate('SubscriptionPlans'),
+              },
+            ],
+          }
+        );
         return;
       }
 
       setModalVisible(true);
     } catch (error) {
       console.log('Failed to check wardrobe capacity:', error?.message);
-      if (Platform.OS === 'web') {
-        window.alert('تعذر التحقق من سعة الخزانة. يرجى المحاولة مرة أخرى.');
-      } else {
-        Alert.alert(
-          'تعذر التحقق من سعة الخزانة',
-          'يرجى المحاولة مرة أخرى قبل إضافة قطعة جديدة.'
-        );
-      }
+      showAlert(
+        'تعذر التحقق من سعة الخزانة',
+        'يرجى المحاولة مرة أخرى قبل إضافة قطعة جديدة.',
+        { type: 'error' }
+      );
     } finally {
       setCheckingWardrobeLimit(false);
     }
@@ -257,17 +276,12 @@ function MainTabs() {
         screenOptions={{ headerShown: false }}
       >
         <Tab.Screen name="Home" component={HomeStackNavigator} />
-        <Tab.Screen name="WardrobeTab" component={WardrobeStackNavigator} />
+        <Tab.Screen name="WardrobeTab" component={GuardedWardrobe} />
         {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
           <Tab.Screen name="Outfits" component={OutfitsScreen} />
         )}
-        {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
-          <Tab.Screen name="Explore" component={ExploreStackNavigator} />
-        )}
-        {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
-          <Tab.Screen name="Messages" component={MessagesStackNavigator} />
-        )}
-        <Tab.Screen name="Profile" component={ProfileStackNavigator} />
+        <Tab.Screen name="Explore" component={ExploreStackNavigator} />
+        <Tab.Screen name="Messages" component={GuardedMessages} />
       </Tab.Navigator>
 
       <AddClothModal
@@ -295,10 +309,10 @@ export default function BottomTabNavigator() {
         name="SubscriptionPlans"
         component={SubscriptionPlansScreen}
       />
-      {/* تسجيل مكدس البروفايل هنا ليتعرف التطبيق على Verification و Settings */}
+      {/* تم استبدال ProfileStackNavigator بـ GuardedProfileStack لمنع الضيف من الدخول */}
       <RootStack.Screen
         name="ProfileStack"
-        component={ProfileStackNavigator}
+        component={GuardedProfileStack}
       />
     </RootStack.Navigator>
   );
@@ -337,6 +351,26 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  chatBadge: {
+    position: 'absolute',
+    top: -4,
+    right: -8,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 4,
+    backgroundColor: PRIMARY_BURGUNDY,
+    borderWidth: 1,
+    borderColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  chatBadgeText: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    fontWeight: 'bold',
   },
   iconPillActive: {
     backgroundColor: 'rgba(124,49,61,0.10)',

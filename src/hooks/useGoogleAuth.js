@@ -1,59 +1,61 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
+import { makeRedirectUri } from "expo-auth-session";
 import {
   GOOGLE_ANDROID_CLIENT_ID,
   GOOGLE_IOS_CLIENT_ID,
   GOOGLE_WEB_CLIENT_ID,
 } from "../config/googleAuthConfig";
 
-// ده سطر مطلوب من مكتبة expo-auth-session نفسها
-// عشان تقفل نافذة المتصفح المؤقتة صح بعد ما المستخدمة تسجل دخول
+// لإغلاق نافذة المتصفح والعودة للتطبيق تلقائياً بعد المصادقة
 WebBrowser.maybeCompleteAuthSession();
+
+// ضبط الـ redirectUri بالصيغة الصحيحة (شرطة مائلة واحدة بعد الـ scheme)
+const redirectUri = makeRedirectUri({
+  native: "com.murafiq.app:/oauthredirect",
+});
 
 export function useGoogleAuth(onSuccess, onError) {
   const [request, response, promptAsync] = Google.useIdTokenAuthRequest({
     androidClientId: GOOGLE_ANDROID_CLIENT_ID,
     iosClientId: GOOGLE_IOS_CLIENT_ID,
     webClientId: GOOGLE_WEB_CLIENT_ID,
+    redirectUri,
   });
 
-  useEffect(() => {
-    if (response?.type === "success") {
-      console.log("[Google OAuth response]", {
-        type: response.type,
-        paramsKeys: Object.keys(response.params ?? {}),
-        authenticationKeys: Object.keys(response.authentication ?? {}),
-        hasIdToken: Boolean(response.params?.id_token),
-        hasAccessToken: Boolean(
-          response.params?.access_token ||
-          response.authentication?.accessToken
-        ),
-        hasCode: Boolean(response.params?.code),
-      });
+  // مرجع لمنع تكرار إرسال التوكن لو الـ useEffect اشتغل مرتين وراء بعض
+  const hasProcessedRef = useRef(false);
 
-      const idToken =
-        response.params?.id_token || response.authentication?.idToken;
+useEffect(() => {
+  if (!response) return;
 
-      if (idToken) {
-        onSuccess(idToken);
-      } else {
-        onError?.(new Error("لم يتم استلام idToken من جوجل"));
-      }
-    } else if (response?.type === "error") {
-      console.log("[Google OAuth error]", {
-        type: response.type,
-        error: response.error?.error,
-        errorDescription: response.error?.description,
-      });
-      onError?.(new Error("فشل تسجيل الدخول بجوجل"));
+  if (response.type === "success") {
+    if (hasProcessedRef.current) return;
+    const idToken =
+      response.params?.id_token || response.authentication?.idToken;
+    if (idToken) {
+      hasProcessedRef.current = true;
+      onSuccess(idToken);
+    } else {
+      onError?.(new Error("no idToken: " + JSON.stringify(response.params)));
     }
-    // لو response?.type === "dismiss" أو "cancel"
-    // يبقى المستخدمة قفلت النافذة بنفسها، مش لازم نعمل حاجة
-  }, [response]);
+  } else {
+    // error / dismiss / cancel / locked
+    console.log("[Google OAuth]", response.type, response.error);
+    onError?.(new Error(`google response: ${response.type}`));
+  }
+}, [response]);
+
+  // دالة لفتح نافذة جوجل مع إعادة تعيين الـ Ref عشان لو المستخدم حب يسجل تاني بعد تسجيل الخروج
+  const handlePromptLogin = () => {
+    hasProcessedRef.current = false;
+    promptAsync({ redirectUri });
+  };
 
   return {
-    promptGoogleLogin: () => promptAsync(),
+    promptGoogleLogin: handlePromptLogin,
     isRequestReady: !!request,
+    redirectUri,
   };
 }

@@ -14,7 +14,7 @@ import {
   RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect, useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 import { useNotification } from "../../context/NotificationContext";
@@ -55,12 +55,6 @@ const getRouteId = (value) => {
   return id === "undefined" || id === "null" ? "" : id;
 };
 
-const extractList = (res) => {
-  const body = res?.data?.data ?? res?.data;
-  const messages = Array.isArray(body) ? body : body?.items || body?.messages || [];
-  return Array.isArray(messages) ? messages : [];
-};
-
 const extractCustomToken = (response) => {
   const token =
     response?.data?.customToken ||
@@ -74,7 +68,6 @@ const extractCustomToken = (response) => {
     response?.customToken ||
     null;
 
-  // التأكد من أن التوكن حقيقي وليس mock_firebase_token
   if (typeof token === "string" && !token.startsWith("mock_")) {
     return token;
   }
@@ -94,7 +87,10 @@ const mergeMessages = (prev, incoming) => {
 
 export default function ChatScreen({ route, navigation }) {
   const { user } = useContext(AuthContext);
-  const { socket } = useNotification();
+  const {
+    setActiveChatConversationId,
+    markChatConversationRead,
+  } = useNotification();
   const isFocused = useIsFocused();
   const currentUserId = String(user?.id || user?._id || "");
   const isStylist =
@@ -111,6 +107,22 @@ export default function ChatScreen({ route, navigation }) {
   );
   const bookingId = activeBookingId;
   const targetId = activeBookingId;
+
+  useEffect(() => {
+    if (!isFocused || !targetId) {
+      if (!isFocused) setActiveChatConversationId(null);
+      return undefined;
+    }
+
+    setActiveChatConversationId(targetId);
+    markChatConversationRead(targetId);
+    return () => setActiveChatConversationId(null);
+  }, [
+    isFocused,
+    targetId,
+    setActiveChatConversationId,
+    markChatConversationRead,
+  ]);
 
   const extractAvatar = (target) => {
     if (!target) return null;
@@ -155,7 +167,6 @@ export default function ChatScreen({ route, navigation }) {
 
   const flatListRef = useRef(null);
 
-  // إعادة التهيئه عند تغيير رقم المحادثة
   useEffect(() => {
     setMessages([]);
     setChatError("");
@@ -168,47 +179,55 @@ export default function ChatScreen({ route, navigation }) {
   }, [activeBookingId]);
 
   // جلب تفاصيل الحجز وتحديث أسماء الأطراف
-  useEffect(() => {
-    const fetchBookingDetails = async () => {
-      if (!bookingId) return;
-      try {
-        const res = await axiosInstance.get(`/bookings/${bookingId}`);
-        const b = res?.data?.data || res?.data?.booking || res?.data;
+  const fetchBookingDetails = useCallback(async () => {
+    if (!bookingId) return;
+    try {
+      const res = await axiosInstance.get(`/bookings/${bookingId}`);
+      const b =
+        res?.data?.data?.booking ||
+        res?.data?.booking ||
+        res?.data?.data ||
+        res?.data;
 
-        if (b) {
-          const clientObj = b.clientId || b.client || b.customer || b.user || {};
-          const clientUser = clientObj.user || clientObj;
-          const stylistObj = b.stylistId || b.stylist || b.companion || {};
-          const stylistUser = stylistObj.user || stylistObj;
+      if (b) {
+        const clientObj = b.clientId || b.client || b.customer || b.user || {};
+        const clientUser = clientObj.user || clientObj;
+        const stylistObj = b.stylistId || b.stylist || b.companion || {};
+        const stylistUser = stylistObj.user || stylistObj;
 
-          const clientName = clientUser.name || clientObj.name || "العميل";
-          const clientAvatar = clientUser.profileImage || clientUser.avatar || clientObj.profileImage;
-          const clientId = String(clientUser._id || clientUser.id || clientObj._id || clientObj || "");
+        const clientName = clientUser.name || clientObj.name || "العميل";
+        const clientAvatar = clientUser.profileImage || clientUser.avatar || clientObj.profileImage;
+        const clientId = String(
+          clientUser._id || clientUser.id || clientObj._id || clientObj.id || ""
+        );
 
-          const stylistName = stylistUser.name || stylistObj.name || "خبير المظهر";
-          const stylistAvatar = stylistUser.profileImage || stylistUser.avatar || stylistObj.profileImage;
-          const stylistId = String(stylistUser._id || stylistUser.id || stylistObj._id || stylistObj || "");
+        const stylistName = stylistUser.name || stylistObj.name || "خبير المظهر";
+        const stylistAvatar = stylistUser.profileImage || stylistUser.avatar || stylistObj.profileImage;
+        const stylistId = String(
+          stylistUser._id || stylistUser.id || stylistObj._id || stylistObj.id || ""
+        );
 
-          setParticipantsData({
-            client: { id: clientId, name: clientName, avatar: clientAvatar },
-            stylist: { id: stylistId, name: stylistName, avatar: stylistAvatar },
-          });
+        setParticipantsData({
+          client: { id: clientId, name: clientName, avatar: clientAvatar },
+          stylist: { id: stylistId, name: stylistName, avatar: stylistAvatar },
+        });
 
-          if (isStylist) {
-            setRecipientInfo({ name: clientName, avatar: clientAvatar });
-          } else {
-            setRecipientInfo({ name: stylistName, avatar: stylistAvatar });
-          }
+        if (isStylist) {
+          setRecipientInfo({ name: clientName, avatar: clientAvatar });
+        } else {
+          setRecipientInfo({ name: stylistName, avatar: stylistAvatar });
         }
-      } catch (e) {
-        console.log("Booking details fetch notice:", e.message);
       }
-    };
-
-    fetchBookingDetails();
+    } catch (e) {
+      console.log("Booking details fetch notice:", e.message);
+    }
   }, [bookingId, isStylist]);
 
-  // محاولة تسجيل الدخول في فايربيس في حال وجود توكن حقيقي
+  useEffect(() => {
+    fetchBookingDetails();
+  }, [fetchBookingDetails]);
+
+  // تسجيل دخول مسبق في فايربيس
   useEffect(() => {
     let isCurrent = true;
     const initFirebaseAuth = async () => {
@@ -229,38 +248,7 @@ export default function ChatScreen({ route, navigation }) {
     };
   }, []);
 
-  // جلب الرسائل عبر REST API
-  const fetchMessagesOnce = useCallback(
-    async (showLoader = false) => {
-      if (!targetId) return;
-      try {
-        if (showLoader) setLoading(true);
-        const res = await axiosInstance.get(`/chat/${encodeURIComponent(targetId)}/messages`);
-        const incoming = extractList(res);
-        if (incoming.length > 0) {
-          setMessages((prev) => mergeMessages(prev, incoming));
-        }
-        setChatError("");
-      } catch (err) {
-        // إذا كان خطأ 403 نتجاهله ونعتمد على فايربيس
-        if (err?.response?.status !== 403) {
-          console.warn("REST load error:", err?.response?.data || err.message);
-        }
-      } finally {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    },
-    [targetId]
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      fetchMessagesOnce(true);
-    }, [fetchMessagesOnce])
-  );
-
-  // استماع فايربيس في الوقت الفعلي
+  // استماع فايربيس المباشر والوحيد للمحادثة
   useEffect(() => {
     if (!isFocused || !targetId) return undefined;
 
@@ -294,16 +282,18 @@ export default function ChatScreen({ route, navigation }) {
           setMessages((prev) => mergeMessages(prev, incoming));
           setChatError("");
           setLoading(false);
+          setRefreshing(false);
         },
         (error) => {
           if (!isCurrent) return;
-          // عدم تعطيل الشاشة في حال قيود أمان فايربيس
           console.log("Firestore sync notice:", error.message);
           setLoading(false);
+          setRefreshing(false);
         }
       );
     } catch (e) {
       setLoading(false);
+      setRefreshing(false);
     }
 
     return () => {
@@ -312,38 +302,13 @@ export default function ChatScreen({ route, navigation }) {
     };
   }, [isFocused, targetId]);
 
-  // استماع Socket.IO
-  useEffect(() => {
-    if (!socket || !isFocused) return undefined;
-
-    const handleNewMessage = (payload) => {
-      const msg = payload?.message || payload?.data?.message || payload?.data || payload;
-      const convId =
-        payload?.conversationId ||
-        payload?.bookingId ||
-        payload?.chatId ||
-        msg?.conversationId ||
-        msg?.bookingId;
-
-      const eventConvId = typeof convId === "object" ? convId?._id || convId?.id : convId;
-      if (eventConvId && String(eventConvId) !== targetId) return;
-
-      if (msg && typeof msg === "object" && msgId(msg)) {
-        setMessages((prev) => mergeMessages(prev, [msg]));
-      }
-    };
-
-    socket.on("message:new", handleNewMessage);
-    return () => socket.off("message:new", handleNewMessage);
-  }, [socket, isFocused, targetId]);
-
   const onRefresh = () => {
     setRefreshing(true);
-    fetchMessagesOnce(false);
+    fetchBookingDetails().finally(() => setRefreshing(false));
   };
 
-  // إرسال الرسالة بالهيكل المتوافق مع Zod Strict
- const handleSend = async () => {
+  // إرسال الرسالة مباشرة في Firestore
+  const handleSend = async () => {
     if (!inputText.trim() || sending || !targetId) return;
 
     const messageText = inputText.trim();
@@ -351,31 +316,18 @@ export default function ChatScreen({ route, navigation }) {
     setSending(true);
 
     try {
-      // إرسال الحقل الوحيد الذي ينتظره الباك إند بدقة دون أي حقول مرفوضة
-      await axiosInstance.post(
-        `/chat/${encodeURIComponent(targetId)}/messages`,
-        {
-          content: messageText,
-        }
-      );
-    } catch (backendErr) {
-      console.warn("Backend send rejected, fallback to Firestore:", backendErr?.message);
-      
-      // في حال رفض السيرفر فقط، نكتب مباشرة في فايربيس
-      try {
-        await addDoc(collection(db, "conversations", targetId, "messages"), {
-          content: messageText,
-          senderId: currentUserId,
-          senderName: user?.name || (isStylist ? "المرافق" : "العميل"),
-          senderAvatar: extractAvatar(user),
-          createdAt: new Date().toISOString(),
-          timestamp: serverTimestamp(),
-        });
-      } catch (fsErr) {
-        console.error("Firestore fallback failed:", fsErr.message);
-        if (Platform.OS === "web") window.alert("تعذر إرسال الرسالة");
-        else Alert.alert("خطأ", "تعذر إرسال الرسالة");
-      }
+      await addDoc(collection(db, "conversations", targetId, "messages"), {
+        content: messageText,
+        senderId: currentUserId,
+        senderName: user?.name || (isStylist ? "المرافق" : "العميل"),
+        senderAvatar: extractAvatar(user),
+        createdAt: new Date().toISOString(),
+        timestamp: serverTimestamp(),
+      });
+    } catch (fsErr) {
+      console.error("Firestore send failed:", fsErr.message);
+      if (Platform.OS === "web") window.alert("تعذر إرسال الرسالة");
+      else Alert.alert("خطأ", "تعذر إرسال الرسالة");
     } finally {
       setSending(false);
     }
@@ -440,8 +392,12 @@ export default function ChatScreen({ route, navigation }) {
   const myDisplayName = user?.name || (isStylist ? "المرافق" : "العميل");
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* الرأس */}
+    <SafeAreaView style={styles.container} edges={['top']}>
+      <KeyboardAvoidingView
+        style={{ flex: 1 }}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+      >
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -468,7 +424,7 @@ export default function ChatScreen({ route, navigation }) {
         </View>
 
         <TouchableOpacity
-          onPress={() => fetchMessagesOnce(true)}
+          onPress={onRefresh}
           style={styles.headerActionBtn}
           activeOpacity={0.7}
         >
@@ -476,11 +432,7 @@ export default function ChatScreen({ route, navigation }) {
         </TouchableOpacity>
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
-        style={{ flex: 1 }}
-      >
+     
         {loading ? (
           <View style={styles.center}>
             <ActivityIndicator size="large" color={THEME.primary} />
@@ -557,7 +509,6 @@ export default function ChatScreen({ route, navigation }) {
           />
         )}
 
-        {/* حقل الإدخال وزر الإرسال */}
         <View style={styles.pillInputWrapper}>
           <View style={styles.pillContainer}>
             {myContextAvatar ? (
@@ -602,6 +553,7 @@ export default function ChatScreen({ route, navigation }) {
           </View>
         </View>
       </KeyboardAvoidingView>
+    
     </SafeAreaView>
   );
 }

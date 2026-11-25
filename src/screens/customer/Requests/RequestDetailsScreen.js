@@ -7,15 +7,16 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Alert,
-  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../../liv/axios";
 import { getMyClientRequests } from "../../../api/requests";
+import { useAppAlert } from "../../../context/AlertContext";
 
 export default function RequestDetailsScreen({ navigation, route }) {
+  const { showAlert } = useAppAlert();
+
   const routeParams = route?.params || {};
   const initialRequest = routeParams.request || null;
   const routeRequestId = routeParams.requestId || routeParams.id;
@@ -96,8 +97,8 @@ export default function RequestDetailsScreen({ navigation, route }) {
     };
   }, [initialRequest, routeRequestId, loadAttempt]);
 
-  // 1. قبول الطلب المباشر عبر إنشاء عرض معتمد بنفس ميزانية العميل (Swagger: POST /offers/requests/{id})
-  const handleAcceptDirect = async () => {
+  // 1. قبول الطلب المباشر عبر إنشاء عرض معتمد بنفس ميزانية العميل
+  const handleAcceptDirect = () => {
     const executeAccept = async () => {
       setActionLoading(true);
       try {
@@ -110,68 +111,62 @@ export default function RequestDetailsScreen({ navigation, route }) {
           message: "تمت الموافقة وقبول طلب الموعد المباشر بنفس الشروط والميزانية المحددة.",
         });
 
-        const successMsg = "تمت الموافقة بنجاح وإرسال تأكيد العرض للعميل!";
-        if (Platform.OS === "web") {
-          window.alert(successMsg);
-          navigation.goBack();
-        } else {
-          Alert.alert("تم القبول 🎉", successMsg, [
-            { text: "حسناً", onPress: () => navigation.goBack() },
-          ]);
-        }
+        showAlert(
+          "تم القبول",
+          "تمت الموافقة بنجاح وإرسال تأكيد العرض للعميل!",
+          {
+            type: "success",
+            confirmText: "حسناً",
+            onOk: () => navigation.goBack(),
+          }
+        );
       } catch (err) {
         console.log("Error accepting direct request:", err?.response?.data || err.message);
         const errMsg = err?.response?.data?.message || "تعذر قبول الطلب المباشر.";
-        if (Platform.OS === "web") window.alert(errMsg);
-        else Alert.alert("خطأ", errMsg);
+        showAlert("خطأ", errMsg, { type: "error" });
       } finally {
         setActionLoading(false);
       }
     };
 
-    if (Platform.OS === "web") {
-      if (window.confirm("هل ترغب في قبول هذا الموعد المباشر واعتماد السعر المقترح؟")) {
-        executeAccept();
-      }
-    } else {
-      Alert.alert(
-        "تأكيد قبول الطلب",
-        "هل ترغب في قبول هذا الموعد المباشر واعتماد السعر المقترح؟",
-        [
+    showAlert(
+      "تأكيد قبول الطلب",
+      "هل ترغب في قبول هذا الموعد المباشر واعتماد السعر المقترح؟",
+      {
+        type: "info",
+        buttons: [
           { text: "تراجع", style: "cancel" },
           { text: "تأكيد وقبول", onPress: executeAccept },
-        ]
-      );
-    }
+        ],
+      }
+    );
   };
 
-  // 2. الاعتذار عن الطلب (Swagger: PATCH /requests/{id}/decline)
-  const handleRejectDirect = async () => {
+  // 2. الاعتذار عن الطلب
+  const handleRejectDirect = () => {
     const executeReject = async () => {
       setActionLoading(true);
       try {
         await axiosInstance.patch(`/requests/${requestId}/decline`);
-        const msg = "تم الاعتذار عن الطلب بنجاح.";
-        if (Platform.OS === "web") window.alert(msg);
-        else Alert.alert("تم", msg);
-        navigation.goBack();
+        showAlert("تم بنجاح", "تم الاعتذار عن الطلب بنجاح.", {
+          type: "success",
+          onOk: () => navigation.goBack(),
+        });
       } catch (err) {
         const errMsg = err?.response?.data?.message || "تعذر الاعتذار عن الطلب.";
-        if (Platform.OS === "web") window.alert(errMsg);
-        else Alert.alert("خطأ", errMsg);
+        showAlert("خطأ", errMsg, { type: "error" });
       } finally {
         setActionLoading(false);
       }
     };
 
-    if (Platform.OS === "web") {
-      if (window.confirm("هل ترغب في الاعتذار عن هذا الطلب؟")) executeReject();
-    } else {
-      Alert.alert("تأكيد الرفض", "هل ترغب في الاعتذار عن هذا الطلب؟", [
+    showAlert("تأكيد الرفض", "هل ترغب في الاعتذار عن هذا الطلب؟", {
+      type: "warning",
+      buttons: [
         { text: "إلغاء", style: "cancel" },
         { text: "تأكيد الرفض", style: "destructive", onPress: executeReject },
-      ]);
-    }
+      ],
+    });
   };
 
   if (requestLoading) {

@@ -1,39 +1,57 @@
-{
+﻿{
   "expo": {
     "name": "Murafiq",
-    "slug": "murafiq-app",
-    "scheme": "murafiq",
-    "version": "1.0.0",
+    "slug": "shopping-helper-app",
+    "owner": "morafiq-2",
+    "scheme": "com.murafiq.app",
+    "version": "3.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.jpg",
+    "icon": "./assets/images/icon (2).png",
     "userInterfaceStyle": "light",
     "splash": {
+      "image": "./assets/images/Black Brown Illustrated Fashion Store Logo.png",
+      "resizeMode": "contain",
       "backgroundColor": "#FBF9F7"
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.murafiq.app"
+      "bundleIdentifier": "com.murafiq.app",
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "يحتاج التطبيق للوصول لموقعك لعرض المرافقين الأقرب إليك وتحديد مكان المقابلة."
+      }
     },
     "android": {
       "package": "com.murafiq.app",
-      "adaptiveIcon": {
-        "foregroundImage": "./assets/images/adaptive-icon.jpg",
-        "backgroundColor": "#FBF9F7"
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyBSltMi6d1GNzxbK8oEq5hWrKgjW_vX-5s"
+        }
       },
-      "splash": {
-        "backgroundColor": "#FBF9F7"
-      }
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/icon (2).png",
+        "backgroundColor": "#54131E"
+      },
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION"
+      ]
     },
     "web": {
-      "favicon": "./assets/images/icon.jpg"
+      "favicon": "./assets/images/icon (2).png"
     },
     "plugins": [
       "expo-secure-store",
-      "expo-web-browser"
+      "expo-web-browser",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "يحتاج التطبيق للوصول لموقعك لعرض المرافقين الأقرب إليك وتحديد مكان المقابلة."
+        }
+      ]
     ],
     "extra": {
       "eas": {
-        "projectId": "06c6f73f-f13a-4e3b-9771-3ee046766f5f"
+        "projectId": "5039f5a7-4320-4623-b9ec-589c6776a61a"
       }
     }
   }

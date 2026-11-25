@@ -4,32 +4,28 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  SafeAreaView,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   Platform,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import { useAppAlert } from "../../context/AlertContext";
 import { forgotPassword } from "../../api/auth";
 
 export default function ForgotPasswordScreen({ navigation, route }) {
- const [email, setEmail] = useState(route?.params?.email || "");
+  const [email, setEmail] = useState(route?.params?.email || "");
   const [loading, setLoading] = useState(false);
   const [focused, setFocused] = useState(false);
 
-  const showAlert = (title, message) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${message}`);
-    } else {
-      Alert.alert(title, message);
-    }
-  };
+  const { showAlert } = useAppAlert();
 
   const handleSendCode = async () => {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail) {
-      showAlert("تنبيه", "يرجى كتابة البريد الإلكتروني المسجل به الحساب.");
+      showAlert("تنبيه", "يرجى كتابة البريد الإلكتروني المسجل به الحساب.", {
+        type: "warning",
+      });
       return;
     }
 
@@ -38,13 +34,19 @@ export default function ForgotPasswordScreen({ navigation, route }) {
       await forgotPassword(cleanEmail);
       showAlert(
         "تم الإرسال",
-        "إذا كان الحساب مسجلاً لدينا، فستصلك رسالة تحتوي على كود إعادة التعيين."
+        "إذا كان الحساب مسجلاً لدينا، فستصلك رسالة تحتوي على كود إعادة التعيين.",
+        {
+          type: "success",
+          confirmText: "إدخال الرمز",
+          onOk: () => {
+            navigation.navigate("ResetPassword", { email: cleanEmail });
+          },
+        }
       );
-      // التوجيه لشاشة إدخال الكود والباسورد الجديد
-      navigation.navigate("ResetPassword", { email: cleanEmail });
     } catch (error) {
-      const msg = error.response?.data?.message || "تعذر إرسال الكود، يرجى المحاولة لاحقاً";
-      showAlert("خطأ", msg);
+      const msg =
+        error.response?.data?.message || "تعذر إرسال الكود، يرجى المحاولة لاحقاً";
+      showAlert("خطأ", msg, { type: "error" });
     } finally {
       setLoading(false);
     }
@@ -52,8 +54,8 @@ export default function ForgotPasswordScreen({ navigation, route }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <TouchableOpacity 
-        style={styles.backButton} 
+      <TouchableOpacity
+        style={styles.backButton}
         onPress={() => navigation.goBack()}
         activeOpacity={0.7}
       >

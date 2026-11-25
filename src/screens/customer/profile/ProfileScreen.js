@@ -20,15 +20,14 @@ import { getReviewList } from "../../../utils/reviewUtils";
 const stylistMenuItems = [
   { icon: "person-outline", label: "تعديل الملف المهني", screen: "EditProfile" },
   { icon: "calendar-outline", label: "طلبات وحجوزات العملاء", screen: "Bookings" },
-  // { icon: "card-outline", label: "إعدادات استلام المستحقات", screen: "PayoutSettings" },
   { icon: "shield-checkmark-outline", label: "توثيق الهوية والبيانات", screen: "Verification" },
-  { icon: "chatbubble-outline", label: "الرسائل والعروض", screen: "ConversationsList", hasBadge: true },
+  { icon: "chatbubble-outline", label: " دردش مع مرافقك الذكي   ", screen: "AIChatScreen", hasBadge: true },
 ];
 
 const clientMenuItems = [
   { icon: "person-outline", label: "تعديل البيانات الشخصية", screen: "EditProfile" },
   { icon: "calendar-outline", label: "طلباتي ومواعيدي", screen: "ClientRequests" },
-  { icon: "chatbubble-outline", label: "الرسائل والمحادثات", screen: "ConversationsList", hasBadge: true },
+  { icon: "chatbubble-outline", label: " دردش مع مرافقك الذكي   ", screen: "AIChatScreen", hasBadge: true },
 ];
 
 export default function ProfileScreen({ navigation }) {
@@ -59,7 +58,22 @@ export default function ProfileScreen({ navigation }) {
             res?.data?.data?.count ??
             0;
           setUnreadCount(Number(count));
-          setMyReviews(getReviewList(reviewsResponse));
+          
+          const allReviews = getReviewList(reviewsResponse);
+          
+          // فلترة التقييمات حسب دور المستخدم لمنع التداخل:
+          // - لو المرافق هو اللي فاتح البروفايل: يرى التقييمات التي كتبها العملاء له (direction === 'client' أو الواردة إليه)
+          // - لو العميل هو اللي فاتح البروفايل: يرى التقييمات التي كتبها المرافقون له (direction === 'stylist')
+          const filteredReviews = allReviews.filter((review) => {
+            const direction = String(review.direction || review.reviewType || "").toLowerCase();
+            if (isStylist) {
+              return direction.includes("client") || review.reviewerRole === "client";
+            } else {
+              return direction.includes("stylist") || direction.includes("companion") || review.reviewerRole === "stylist";
+            }
+          });
+
+          setMyReviews(filteredReviews);
         } catch (error) {
           if (active) {
             console.log("Profile & badges load error:", error?.message);
@@ -73,7 +87,7 @@ export default function ProfileScreen({ navigation }) {
       return () => {
         active = false;
       };
-    }, [refreshUserProfile])
+    }, [refreshUserProfile, isStylist])
   );
 
   const verificationStatus = user?.verification?.status || user?.verificationStatus || "unverified";
@@ -197,7 +211,8 @@ export default function ProfileScreen({ navigation }) {
                       review.stylistId?.name ||
                       review.providerName ||
                       review.stylistName ||
-                      "خبير المظهر"}
+                      review.client?.name ||
+                      (isStylist ? "عميل" : "خبير المظهر")}
                   </Text>
                   {!!(review.comment || review.text || review.feedback) && (
                     <Text style={styles.reviewComment}>
@@ -566,6 +581,7 @@ const styles = StyleSheet.create({
   },
 
   countBadge: {
+    readonly: true,
     backgroundColor: "#7C313D",
     borderRadius: 10,
     minWidth: 20,

@@ -6,14 +6,13 @@ import {
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
-  Alert,
-  Platform,
   ScrollView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { getBookingDetails, getBookingDispute, respondToNoShow } from "../../api/bookings";
 import { useAuth } from "../../context/AuthContext";
+import { useAppAlert } from "../../context/AlertContext";
 
 const THEME = {
   primary: "#6B1D2F",
@@ -120,8 +119,7 @@ const resolveReportedParty = (records, routeParams, isStylist, userId) => {
       const role = normalizePartyRole(party);
       if (role) return role === userRole && isBookingParty(records, userRole, userId);
 
-      const partyId =
-        typeof party === "object" ? party.id || party._id : party;
+      const partyId = typeof party === "object" ? party.id || party._id : party;
       if (partyId && userId) return String(partyId) === String(userId);
     }
 
@@ -166,8 +164,10 @@ export default function NoShowResponseScreen({ navigation, route }) {
   const routeParams = route.params || {};
   const { bookingId } = routeParams;
   const { user, isStylist } = useAuth();
+  const { showAlert } = useAppAlert();
+
   const userId = user?._id || user?.id;
-  const [contest, setContest] = useState(true); // true = اعتراض وتحويل للتحكيم، false = إقرار
+  const [contest, setContest] = useState(true);
   const [responseNotes, setResponseNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [statusLoading, setStatusLoading] = useState(true);
@@ -180,15 +180,6 @@ export default function NoShowResponseScreen({ navigation, route }) {
       ? true
       : null
   );
-
-  const showAlert = (title, msg, onOk) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${msg}`);
-      if (onOk) onOk();
-    } else {
-      Alert.alert(title, msg, [{ text: "حسناً", onPress: onOk }]);
-    }
-  };
 
   const fetchResponseStatus = useCallback(async (isMounted = () => true) => {
     if (!bookingId) {
@@ -292,12 +283,18 @@ export default function NoShowResponseScreen({ navigation, route }) {
   const handleSubmitResponse = async () => {
     if (isReportedParty === false) return;
     if (!bookingId) {
-      showAlert("خطأ", "تعذر تحديد الحجز المرتبط ببلاغ عدم الحضور.");
+      showAlert("خطأ", "تعذر تحديد الحجز المرتبط ببلاغ عدم الحضور.", {
+        type: "error",
+      });
       return;
     }
 
     if (contest && !responseNotes.trim()) {
-      showAlert("تنبيه", "يرجى كتابة توضيحك أو سبب التأخر وإثبات تواجدك للجنة التحكيم.");
+      showAlert(
+        "تنبيه",
+        "يرجى كتابة توضيحك أو سبب التأخر وإثبات تواجدك للجنة التحكيم.",
+        { type: "warning" }
+      );
       return;
     }
 
@@ -312,11 +309,16 @@ export default function NoShowResponseScreen({ navigation, route }) {
         showAlert(
           "لا يمكن إرسال الرد",
           "يقتصر الرد على الطرف المبلّغ عنه في هذا البلاغ.",
-          () => navigation.navigate("BookingDetails", { bookingId })
+          {
+            type: "warning",
+            onOk: () => navigation.navigate("BookingDetails", { bookingId }),
+          }
         );
         return;
       }
-      showAlert("خطأ", err?.response?.data?.message || "تعذر إرسال الرد حالياً");
+      showAlert("خطأ", err?.response?.data?.message || "تعذر إرسال الرد حالياً", {
+        type: "error",
+      });
     } finally {
       setLoading(false);
     }
@@ -395,79 +397,77 @@ export default function NoShowResponseScreen({ navigation, route }) {
           </View>
         ) : (
           <>
-        {/* بانر التنبيه بهوية التطبيق المارونية */}
-        <View style={styles.alertCard}>
-          <Ionicons name="shield-outline" size={26} color={THEME.primary} />
-          <Text style={styles.alertTitle}>تم الإبلاغ عن عدم حضورك للجلسة</Text>
-          <Text style={styles.alertDesc}>
-            سجّل الطرف الآخر أنك لم تحضر في موعد ومكان الجلسة المحدد. يمكنكِ الرد الآن وتوضيح موقفك تجنباً لاحتساب أي غرامات تقصير.
-          </Text>
-        </View>
-
-        {/* تحديد الموقف */}
-        <Text style={styles.sectionTitle}>موقفك من البلاغ:</Text>
-        <View style={styles.optionsWrap}>
-          <TouchableOpacity
-            style={[styles.optionCard, contest && styles.optionCardActive]}
-            onPress={() => setContest(true)}
-            activeOpacity={0.85}
-          >
-            <View style={[styles.radioCircle, contest && styles.radioCircleActive]}>
-              {contest && <View style={styles.radioDot} />}
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.optionTitle, contest && styles.optionTitleActive]}>
-                أعترض على البلاغ (كنت متواجداً في الموعد)
+            <View style={styles.alertCard}>
+              <Ionicons name="shield-outline" size={26} color={THEME.primary} />
+              <Text style={styles.alertTitle}>تم الإبلاغ عن عدم حضورك للجلسة</Text>
+              <Text style={styles.alertDesc}>
+                سجّل الطرف الآخر أنك لم تحضر في موعد ومكان الجلسة المحدد. يمكنكِ الرد الآن وتوضيح موقفك تجنباً لاحتساب أي غرامات تقصير.
               </Text>
-              <Text style={styles.optionSub}>سيتم نقل الحجز إلى الإدارة والتحكيم للتحقق.</Text>
             </View>
-          </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[styles.optionCard, !contest && styles.optionCardActive]}
-            onPress={() => setContest(false)}
-            activeOpacity={0.85}
-          >
-            <View style={[styles.radioCircle, !contest && styles.radioCircleActive]}>
-              {!contest && <View style={styles.radioDot} />}
+            <Text style={styles.sectionTitle}>موقفك من البلاغ:</Text>
+            <View style={styles.optionsWrap}>
+              <TouchableOpacity
+                style={[styles.optionCard, contest && styles.optionCardActive]}
+                onPress={() => setContest(true)}
+                activeOpacity={0.85}
+              >
+                <View style={[styles.radioCircle, contest && styles.radioCircleActive]}>
+                  {contest && <View style={styles.radioDot} />}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.optionTitle, contest && styles.optionTitleActive]}>
+                    أعترض على البلاغ (كنت متواجداً في الموعد)
+                  </Text>
+                  <Text style={styles.optionSub}>سيتم نقل الحجز إلى الإدارة والتحكيم للتحقق.</Text>
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.optionCard, !contest && styles.optionCardActive]}
+                onPress={() => setContest(false)}
+                activeOpacity={0.85}
+              >
+                <View style={[styles.radioCircle, !contest && styles.radioCircleActive]}>
+                  {!contest && <View style={styles.radioDot} />}
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.optionTitle, !contest && styles.optionTitleActive]}>
+                    أقر بعدم الحضور والالتزام باللائحة
+                  </Text>
+                  <Text style={styles.optionSub}>سيتم إنهاء الجلسة وتسويتها وفق السياسة.</Text>
+                </View>
+              </TouchableOpacity>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={[styles.optionTitle, !contest && styles.optionTitleActive]}>
-                أقر بعدم الحضور والالتزام باللائحة
-              </Text>
-              <Text style={styles.optionSub}>سيتم إنهاء الجلسة وتسويتها وفق السياسة.</Text>
-            </View>
-          </TouchableOpacity>
-        </View>
 
-        {contest && (
-          <>
-            <Text style={styles.label}>توضيحك وإثبات تواجدك *</Text>
-            <TextInput
-              style={styles.textArea}
-              placeholder="اكتب ردك بالتفصيل (مثال: كنت متواجداً في البوابة وحاولت الاتصال...)"
-              placeholderTextColor="#A89F97"
-              value={responseNotes}
-              onChangeText={setResponseNotes}
-              multiline
-              textAlignVertical="top"
-              textAlign="right"
-            />
-          </>
-        )}
+            {contest && (
+              <>
+                <Text style={styles.label}>توضيحك وإثبات تواجدك *</Text>
+                <TextInput
+                  style={styles.textArea}
+                  placeholder="اكتب ردك بالتفصيل (مثال: كنت متواجداً في البوابة وحاولت الاتصال...)"
+                  placeholderTextColor="#A89F97"
+                  value={responseNotes}
+                  onChangeText={setResponseNotes}
+                  multiline
+                  textAlignVertical="top"
+                  textAlign="right"
+                />
+              </>
+            )}
 
-        <TouchableOpacity
-          style={[styles.submitBtn, loading && styles.btnDisabled]}
-          onPress={handleSubmitResponse}
-          disabled={loading || isReportedParty === false}
-          activeOpacity={0.88}
-        >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
-          ) : (
-            <Text style={styles.submitBtnText}>إرسال الرد الرسمي للإدارة</Text>
-          )}
-        </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.submitBtn, loading && styles.btnDisabled]}
+              onPress={handleSubmitResponse}
+              disabled={loading || isReportedParty === false}
+              activeOpacity={0.88}
+            >
+              {loading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.submitBtnText}>إرسال الرد الرسمي للإدارة</Text>
+              )}
+            </TouchableOpacity>
           </>
         )}
       </ScrollView>

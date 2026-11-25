@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
-  Alert,
   Image,
   Platform,
   ScrollView,
@@ -13,7 +12,13 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
-import { acceptOffer, getOffersForRequest, rejectOffer } from "../../../api/offers";
+import {
+  acceptOffer,
+  getOfferById,
+  getOffersForRequest,
+  rejectOffer,
+} from "../../../api/offers";
+import { useAppAlert } from "../../../context/AlertContext";
 import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtils";
 
 const LUXURY_PALETTE = {
@@ -56,6 +61,23 @@ const getOfferList = (response) => {
   if (Array.isArray(payload?.offers)) return payload.offers;
   if (Array.isArray(payload?.items)) return payload.items;
   return [];
+};
+
+const getOfferFromResponse = (response) => {
+  const payload = response?.data ?? response;
+  const data = payload?.data ?? payload;
+  const wrappedOffer = data?.offer || data?.item || payload?.offer;
+  if (getId(wrappedOffer?._id || wrappedOffer?.id)) return wrappedOffer;
+
+  const directOffer = data;
+  const hasOfferFields =
+    directOffer?.price != null ||
+    directOffer?.amount != null ||
+    directOffer?.stylist != null ||
+    directOffer?.stylistId != null;
+  return hasOfferFields && getId(directOffer?._id || directOffer?.id)
+    ? directOffer
+    : null;
 };
 
 const formatDuration = (duration) => {
@@ -107,24 +129,21 @@ const isUnavailableError = (error) => {
   );
 };
 
-const showMessage = (title, message) => {
-  if (Platform.OS === "web") {
-    window.alert(`${title}\n${message}`);
-  } else {
-    Alert.alert(title, message);
-  }
-};
-
 export default function OfferDetailsScreen({ navigation, route }) {
+  const { showAlert } = useAppAlert();
+
   const params = route?.params || {};
   const offerId = getId(params.offerId);
   const requestId = getId(params.requestId);
+  const notificationTargetId = getId(params.notificationTargetId);
   const initialOffer = params.offer || null;
   const targetPrice = params.targetPrice;
-  const fetchKey = `${requestId || ""}:${offerId || ""}`;
+  const fetchKey = `${requestId || ""}:${offerId || ""}:${notificationTargetId || ""}`;
 
   const [offer, setOffer] = useState(initialOffer);
-  const [loading, setLoading] = useState(!initialOffer && Boolean(requestId));
+  const [loading, setLoading] = useState(
+    !initialOffer && Boolean(requestId || offerId || notificationTargetId)
+  );
   const [loadError, setLoadError] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [acceptedBookingId, setAcceptedBookingId] = useState(() =>
@@ -146,7 +165,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
         return;
       }
 
-      if (!requestId) {
+      if (!requestId && !offerId && !notificationTargetId) {
         setOffer(null);
         setLoadError("بيانات العرض غير مكتملة. ارجع إلى طلباتك وافتح العرض من جديد.");
         setLoading(false);
@@ -163,12 +182,52 @@ export default function OfferDetailsScreen({ navigation, route }) {
 
       const request = (async () => {
         try {
-          const response = await getOffersForRequest(requestId);
-          const matchedOffer = offerId
-            ? getOfferList(response).find(
-                (item) => getId(item?._id || item?.id) === offerId
-              )
-            : null;
+          let matchedOffer;
+          if (notificationTargetId) {
+            try {
+              const response = await getOfferById(notificationTargetId);
+              matchedOffer = getOfferFromResponse(response);
+            } catch (error) {
+              if (error?.response?.status !== 404) throw error;
+            }
+
+            if (!matchedOffer) {
+              const response = await getOffersForRequest(notificationTargetId);
+              const offers = getOfferList(response);
+              matchedOffer = offers.length === 1 ? offers[0] : null;
+              if (offers.length > 1) {
+                navigation.navigate("OffersScreen", {
+                  requestId: notificationTargetId,
+                });
+                return;
+              }
+            }
+          } else if (offerId && (!requestId || requestId === offerId)) {
+            const response = await getOfferById(offerId);
+            matchedOffer = getOfferFromResponse(response);
+          }
+
+          if (!matchedOffer && requestId) {
+            const response = await getOffersForRequest(requestId);
+            const offers = getOfferList(response);
+            matchedOffer = offerId
+              ? offers.find((item) => getId(item?._id || item?.id) === offerId) ||
+                (requestId === offerId && offers.length === 1 ? offers[0] : null)
+              : offers.length === 1
+                ? offers[0]
+                : null;
+            if ((!offerId || requestId === offerId) && offers.length > 1) {
+              navigation.navigate("OffersScreen", { requestId });
+              return;
+            }
+            if (!matchedOffer && offerId && requestId !== offerId) {
+              const directResponse = await getOfferById(offerId);
+              matchedOffer = getOfferFromResponse(directResponse);
+            }
+          } else if (!matchedOffer && offerId && !requestId) {
+            const response = await getOfferById(offerId);
+            matchedOffer = getOfferFromResponse(response);
+          }
 
           if (activeKeyRef.current !== fetchKey) return;
 
@@ -179,9 +238,9 @@ export default function OfferDetailsScreen({ navigation, route }) {
           } else {
             setOffer(null);
             setLoadError(
-              offerId
-                ? "لم يتم العثور على العرض المطلوب ضمن عروض هذا الطلب."
-                : "تعذر تحديد العرض المطلوب لعدم توفر معرّف العرض."
+              offerId || notificationTargetId
+                ? "لم يتم العثور على العرض المرتبط بهذا الإشعار."
+                : "لم يتم العثور على عرض لهذا الطلب."
             );
           }
         } catch (error) {
@@ -199,7 +258,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
       inFlightRef.current = { key: fetchKey, promise: request };
       return request;
     },
-    [fetchKey, initialOffer, offerId, requestId]
+    [fetchKey, initialOffer, navigation, notificationTargetId, offerId, requestId]
   );
 
   useEffect(() => {
@@ -212,25 +271,22 @@ export default function OfferDetailsScreen({ navigation, route }) {
     setActionLoading(false);
   };
 
-  const confirmAction = (title, message, onConfirm) => {
+  const confirmAction = (title, message, onConfirm, type = "info") => {
     if (actionInProgressRef.current) return;
     actionInProgressRef.current = true;
     setActionLoading(true);
 
-    const cancel = () => releaseAction();
-    if (Platform.OS === "web") {
-      if (window.confirm(`${title}\n${message}`)) {
-        void onConfirm();
-      } else {
-        cancel();
-      }
-      return;
-    }
-
-    Alert.alert(title, message, [
-      { text: "تراجع", style: "cancel", onPress: cancel },
-      { text: "تأكيد", onPress: () => void onConfirm() },
-    ]);
+    showAlert(title, message, {
+      type,
+      buttons: [
+        { text: "تراجع", style: "cancel", onPress: releaseAction },
+        {
+          text: "تأكيد",
+          style: type === "warning" ? "destructive" : undefined,
+          onPress: () => void onConfirm(),
+        },
+      ],
+    });
   };
 
   const handleAccept = () => {
@@ -238,7 +294,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
 
     const currentOfferId = getId(offer._id || offer.id || offerId);
     if (!currentOfferId) {
-      showMessage("تعذر قبول العرض", "معرّف العرض غير متوفر.");
+      showAlert("تعذر قبول العرض", "معرّف العرض غير متوفر.", { type: "error" });
       return;
     }
 
@@ -264,12 +320,20 @@ export default function OfferDetailsScreen({ navigation, route }) {
           setAcceptedBookingId(bookingId);
 
           if (bookingId) {
-            navigation.navigate("BookingDetails", {
-              booking,
-              bookingId: String(bookingId),
-            });
+            try {
+              navigation.navigate("BookingDetails", {
+                booking,
+                bookingId: String(bookingId),
+              });
+            } catch (navErr) {
+              navigation.goBack();
+            }
           } else {
-            navigation.navigate("ClientRequests");
+            if (navigation.canGoBack()) {
+              navigation.goBack();
+            } else {
+              navigation.navigate("HomeTab");
+            }
           }
         } catch (error) {
           if (isUnavailableError(error)) {
@@ -281,14 +345,16 @@ export default function OfferDetailsScreen({ navigation, route }) {
             const nextStatus = STATUS_META[serverStatus] ? serverStatus : "closed";
             setOffer((current) => ({ ...current, status: nextStatus }));
           }
-          showMessage(
+          showAlert(
             "تعذر قبول العرض",
-            getErrorMessage(error, "حدث خطأ أثناء معالجة قبول العرض.")
+            getErrorMessage(error, "حدث خطأ أثناء معالجة قبول العرض."),
+            { type: "error" }
           );
         } finally {
           releaseAction();
         }
-      }
+      },
+      "info"
     );
   };
 
@@ -297,7 +363,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
 
     const currentOfferId = getId(offer._id || offer.id || offerId);
     if (!currentOfferId) {
-      showMessage("تعذر رفض العرض", "معرّف العرض غير متوفر.");
+      showAlert("تعذر رفض العرض", "معرّف العرض غير متوفر.", { type: "error" });
       return;
     }
 
@@ -319,14 +385,16 @@ export default function OfferDetailsScreen({ navigation, route }) {
             const nextStatus = STATUS_META[serverStatus] ? serverStatus : "closed";
             setOffer((current) => ({ ...current, status: nextStatus }));
           }
-          showMessage(
+          showAlert(
             "تعذر رفض العرض",
-            getErrorMessage(error, "حدث خطأ أثناء رفض العرض.")
+            getErrorMessage(error, "حدث خطأ أثناء رفض العرض."),
+            { type: "error" }
           );
         } finally {
           releaseAction();
         }
-      }
+      },
+      "warning"
     );
   };
 

@@ -5,24 +5,24 @@ import {
   StyleSheet,
   TextInput,
   TouchableOpacity,
-  
   KeyboardAvoidingView,
   ScrollView,
   Platform,
-  Alert,
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { useAuth } from "../../context/useAuth";
+import { useAppAlert } from "../../context/AlertContext";
 import { getGovernorates } from "../../api/locations";
 import Dropdown from "../../components/Dropdown";
-import axiosInstance from "../../liv/axios"; 
-import { getAccessToken } from "../../liv/tokenStorage";
+import axiosInstance from "../../liv/axios";
 
 export default function PhoneNumberScreen({ navigation }) {
   const { updateUserProfile, updateProfileLocal } = useAuth();
+  const { showAlert } = useAppAlert();
+
   const [phone, setPhone] = useState("");
   const [governorate, setGovernorate] = useState("");
   const [city, setCity] = useState("");
@@ -33,15 +33,6 @@ export default function PhoneNumberScreen({ navigation }) {
   const [focusedField, setFocusedField] = useState(null);
 
   const [governorates, setGovernorates] = useState([]);
-
-  const showAlert = (title, message, onOk) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${message}`);
-      if (onOk) onOk();
-    } else {
-      Alert.alert(title, message, [{ text: "حسناً", onPress: onOk }]);
-    }
-  };
 
   useEffect(() => {
     const loadGovernorates = async () => {
@@ -65,7 +56,8 @@ export default function PhoneNumberScreen({ navigation }) {
       if (status !== "granted") {
         showAlert(
           "الإذن مطلوب",
-          "يرجى تفعيل صلاحية الوصول للموقع لتحديد عنوانك تلقائياً وبدقة."
+          "يرجى تفعيل صلاحية الوصول للموقع لتحديد عنوانك تلقائياً وبدقة.",
+          { type: "warning" }
         );
         return;
       }
@@ -99,7 +91,8 @@ export default function PhoneNumberScreen({ navigation }) {
       console.log("GPS Location Error:", error);
       showAlert(
         "تنبيه",
-        "تعذر جلب موقعك الحالي تلقائياً، يمكنك إدخال البيانات يدوياً."
+        "تعذر جلب موقعك الحالي تلقائياً، يمكنك إدخال البيانات يدوياً.",
+        { type: "warning" }
       );
     } finally {
       setLocating(false);
@@ -112,47 +105,45 @@ export default function PhoneNumberScreen({ navigation }) {
     city.trim().length > 0 &&
     address.trim().length > 0;
 
-const handleContinue = async () => {
-  if (!isValid) return;
-//  console.log("🔑 Current Access Token:", token);
-  console.log("👤 updateUserProfile exists?:", !!updateUserProfile);
+  const handleContinue = async () => {
+    if (!isValid) return;
 
-  const cleanPhoneDigits = phone.trim().replace(/^0+/, "");
-  const formattedPhone = `+20${cleanPhoneDigits}`;
+    const cleanPhoneDigits = phone.trim().replace(/^0+/, "");
+    const formattedPhone = `+20${cleanPhoneDigits}`;
 
-  const serverPayload = {
-    phone: formattedPhone,
-    governorate: governorate.trim(),
-    city: city.trim(),
-    address: address.trim(),
+    const serverPayload = {
+      phone: formattedPhone,
+      governorate: governorate.trim(),
+      city: city.trim(),
+      address: address.trim(),
+    };
+
+    setSaving(true);
+    try {
+      const res = await axiosInstance.patch("/users/me", serverPayload);
+      console.log("Update Profile Success:", res.data);
+
+      if (updateProfileLocal) {
+        updateProfileLocal({
+          ...serverPayload,
+          onboardingStep: "verification",
+        });
+      }
+
+      navigation.replace("Verification");
+    } catch (error) {
+      console.log("FULL ERROR RESPONSE:", JSON.stringify(error?.response?.data, null, 2));
+      const message =
+        error?.response?.data?.message ||
+        error?.message ||
+        "تعذر حفظ بيانات العنوان ورقم الهاتف";
+
+      showAlert("خطأ", message, { type: "error" });
+    } finally {
+      setSaving(false);
+    }
   };
 
-  setSaving(true);
-  try {
-    // إرسال الطلب مباشرة عبر axiosInstance المجهز بالتوكن
-    const res = await axiosInstance.patch("/users/me", serverPayload);
-    console.log("Update Profile Success:", res.data);
-
-    if (updateProfileLocal) {
-      updateProfileLocal({
-        ...serverPayload,
-        onboardingStep: "verification",
-      });
-    }
-
-    navigation.replace("Verification");
-  } catch (error) {
-    console.log("FULL ERROR RESPONSE:", JSON.stringify(error?.response?.data, null, 2));
-    const message =
-      error?.response?.data?.message ||
-      error?.message ||
-      "تعذر حفظ بيانات العنوان ورقم الهاتف";
-
-    showAlert("خطأ", message);
-  } finally {
-    setSaving(false);
-  }
-};
   const getInputStyle = (fieldName) => [
     styles.input,
     focusedField === fieldName && styles.inputFocused,
@@ -296,7 +287,7 @@ const handleContinue = async () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7", // أوف وايت عاجي
+    backgroundColor: "#FBF9F7",
   },
   content: {
     paddingHorizontal: 22,
@@ -430,7 +421,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FAF7F4",
   },
   continueButton: {
-    backgroundColor: "#7C313D", // البورجندي الملكي
+    backgroundColor: "#7C313D",
     borderRadius: 16,
     height: 52,
     alignItems: "center",

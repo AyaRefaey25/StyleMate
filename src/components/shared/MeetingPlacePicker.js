@@ -45,7 +45,10 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
   const [searching, setSearching] = useState(false);
   const [selected, setSelected] = useState(null); // { lat, lng, name, address }
   const [resolving, setResolving] = useState(false);
-  const [initialRegion, setInitialRegion] = useState(regionFor(CAIRO.latitude, CAIRO.longitude, 0.08));
+  const [locGranted, setLocGranted] = useState(false);
+  const [initialRegion, setInitialRegion] = useState(
+    regionFor(CAIRO.latitude, CAIRO.longitude, 0.08)
+  );
 
   const moveTo = useCallback((lat, lng, delta = 0.008) => {
     mapRef.current?.animateToRegion(regionFor(lat, lng, delta), 450);
@@ -60,29 +63,52 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
     }
   }, []);
 
-  // Setup each time the modal opens
+  // كل ما الشاشة تتفتح: نطلب الصلاحية الأول، وبعدها بس نفعّل "موقعي"
   useEffect(() => {
     if (!visible) return;
+    let cancelled = false;
+
     setQuery("");
     setResults([]);
 
-    if (initial?.lat && initial?.lng) {
-      setSelected(initial);
-      setInitialRegion(regionFor(initial.lat, initial.lng, 0.01));
-      return;
+    const iLat = Number(initial?.lat);
+    const iLng = Number(initial?.lng);
+    const hasInitial = Number.isFinite(iLat) && Number.isFinite(iLng) && iLat && iLng;
+
+    if (hasInitial) {
+      setSelected({ ...initial, lat: iLat, lng: iLng });
+      setInitialRegion(regionFor(iLat, iLng, 0.01));
+    } else {
+      setSelected(null);
     }
 
-    setSelected(null);
     (async () => {
       try {
-        const perm = await Location.getForegroundPermissionsAsync();
-        if (perm.status !== "granted") return;
-        const last = await Location.getLastKnownPositionAsync();
-        if (last?.coords) {
-          setInitialRegion(regionFor(last.coords.latitude, last.coords.longitude, 0.04));
+        let perm = await Location.getForegroundPermissionsAsync();
+        if (perm.status !== "granted") {
+          perm = await Location.requestForegroundPermissionsAsync();
         }
-      } catch {}
+        if (cancelled) return;
+
+        const granted = perm.status === "granted";
+        setLocGranted(granted);
+
+        if (granted && !hasInitial) {
+          const last = await Location.getLastKnownPositionAsync();
+          if (!cancelled && last?.coords) {
+            setInitialRegion(
+              regionFor(last.coords.latitude, last.coords.longitude, 0.04)
+            );
+          }
+        }
+      } catch {
+        if (!cancelled) setLocGranted(false);
+      }
     })();
+
+    return () => {
+      cancelled = true;
+    };
   }, [visible, initial]);
 
   const selectPoint = useCallback(
@@ -107,7 +133,7 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
     selectPoint(latitude, longitude);
   };
 
-  // Tapping a Google place (mall, venue...) on the map
+  // الضغط على مكان معروف في الخريطة (مول، معرض...)
   const handlePoiClick = (e) => {
     Keyboard.dismiss();
     const { coordinate, name } = e.nativeEvent;
@@ -119,7 +145,10 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
     try {
       const perm = await Location.requestForegroundPermissionsAsync();
       if (perm.status !== "granted") return;
-      const pos = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+      setLocGranted(true);
+      const pos = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
       const { latitude, longitude } = pos.coords;
       moveTo(latitude, longitude);
       selectPoint(latitude, longitude);
@@ -128,7 +157,7 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
     }
   };
 
-  /* ------------------------------- Search ------------------------------- */
+  /* ------------------------------- البحث ------------------------------- */
   const runSearch = useCallback(async (text) => {
     const mySeq = ++seq.current;
     setSearching(true);
@@ -145,7 +174,10 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
           title: p.structured_formatting?.main_text || p.description,
           subtitle: p.structured_formatting?.secondary_text || "",
         }));
-      } else {
+      }
+
+      // لو جوجل ماطلعش نتايج (مفتاح مقيّد مثلاً) نستخدم البحث الاحتياطي
+      if (list.length === 0) {
         const found = await Location.geocodeAsync(`${text}، مصر`);
         list = found.slice(0, 4).map((r, i) => ({
           key: `geo-${i}`,
@@ -189,7 +221,12 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
         const lat = r?.geometry?.location?.lat;
         const lng = r?.geometry?.location?.lng;
         if (lat && lng) {
-          setSelected({ lat, lng, name: r.name || item.title, address: r.formatted_address || "" });
+          setSelected({
+            lat,
+            lng,
+            name: r.name || item.title,
+            address: r.formatted_address || "",
+          });
           moveTo(lat, lng);
         }
       } else if (item.lat && item.lng) {
@@ -224,16 +261,19 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
           initialRegion={initialRegion}
           onPress={handleMapPress}
           onPoiClick={handlePoiClick}
-          showsUserLocation
+          showsUserLocation={locGranted}
           showsMyLocationButton={false}
           toolbarEnabled={false}
         >
           {selected ? (
-            <Marker coordinate={{ latitude: selected.lat, longitude: selected.lng }} pinColor={PRIMARY} />
+            <Marker
+              coordinate={{ latitude: selected.lat, longitude: selected.lng }}
+              pinColor={PRIMARY}
+            />
           ) : null}
         </MapView>
 
-        {/* Top: close + search */}
+        {/* فوق: إغلاق + بحث */}
         <SafeAreaView edges={["top"]} style={styles.topWrap} pointerEvents="box-none">
           <View style={styles.topRow}>
             <TouchableOpacity style={styles.roundBtn} onPress={onClose} activeOpacity={0.8}>
@@ -262,11 +302,19 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
                 keyExtractor={(i) => i.key}
                 keyboardShouldPersistTaps="handled"
                 renderItem={({ item }) => (
-                  <TouchableOpacity style={styles.resultRow} onPress={() => pickResult(item)} activeOpacity={0.7}>
+                  <TouchableOpacity
+                    style={styles.resultRow}
+                    onPress={() => pickResult(item)}
+                    activeOpacity={0.7}
+                  >
                     <View style={styles.resultText}>
-                      <Text style={styles.resultTitle} numberOfLines={1}>{item.title}</Text>
+                      <Text style={styles.resultTitle} numberOfLines={1}>
+                        {item.title}
+                      </Text>
                       {item.subtitle ? (
-                        <Text style={styles.resultSub} numberOfLines={1}>{item.subtitle}</Text>
+                        <Text style={styles.resultSub} numberOfLines={1}>
+                          {item.subtitle}
+                        </Text>
                       ) : null}
                     </View>
                     <Ionicons name="location-outline" size={18} color={PRIMARY} />
@@ -277,12 +325,16 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
           )}
         </SafeAreaView>
 
-        {/* My location */}
-        <TouchableOpacity style={[styles.roundBtn, styles.myLocBtn]} onPress={goToMyLocation} activeOpacity={0.8}>
+        {/* موقعي */}
+        <TouchableOpacity
+          style={[styles.roundBtn, styles.myLocBtn]}
+          onPress={goToMyLocation}
+          activeOpacity={0.8}
+        >
           <Ionicons name="locate" size={21} color={PRIMARY} />
         </TouchableOpacity>
 
-        {/* Bottom sheet */}
+        {/* الشيت السفلي */}
         <SafeAreaView edges={["bottom"]} style={styles.bottomWrap} pointerEvents="box-none">
           <View style={styles.sheet}>
             {selected ? (
@@ -292,12 +344,22 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
                     <Ionicons name="location" size={20} color={PRIMARY} />
                   </View>
                   <View style={styles.sheetTextWrap}>
-                    <Text style={styles.sheetTitle} numberOfLines={2}>{headline}</Text>
-                    {subline ? <Text style={styles.sheetSub} numberOfLines={2}>{subline}</Text> : null}
+                    <Text style={styles.sheetTitle} numberOfLines={2}>
+                      {headline}
+                    </Text>
+                    {subline ? (
+                      <Text style={styles.sheetSub} numberOfLines={2}>
+                        {subline}
+                      </Text>
+                    ) : null}
                     {resolving ? <Text style={styles.sheetSub}>جارٍ تحديد العنوان...</Text> : null}
                   </View>
                 </View>
-                <TouchableOpacity style={styles.confirmBtn} onPress={handleConfirm} activeOpacity={0.88}>
+                <TouchableOpacity
+                  style={styles.confirmBtn}
+                  onPress={handleConfirm}
+                  activeOpacity={0.88}
+                >
                   <Text style={styles.confirmText}>تأكيد مكان اللقاء</Text>
                 </TouchableOpacity>
               </>
@@ -406,5 +468,12 @@ const styles = StyleSheet.create({
   },
   confirmText: { color: "#FFFFFF", fontSize: 14.5, fontWeight: "800" },
   hintRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
-  hintText: { flex: 1, fontSize: 12.5, color: "#5A4E54", textAlign: "right", lineHeight: 19, fontWeight: "600" },
+  hintText: {
+    flex: 1,
+    fontSize: 12.5,
+    color: "#5A4E54",
+    textAlign: "right",
+    lineHeight: 19,
+    fontWeight: "600",
+  },
 });

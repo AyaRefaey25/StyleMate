@@ -5,8 +5,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   Image,
-  Alert,
-  Platform,
   ActivityIndicator,
   Dimensions,
 } from "react-native";
@@ -16,30 +14,27 @@ import Feather from "@expo/vector-icons/Feather";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { AuthContext } from "../../../context/AuthContext";
+import { useAppAlert } from "../../../context/AlertContext";
 import { imageUpload } from "../../../api/users";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 export default function CriminalRecordScreen({ navigation, route }) {
   const { saveVerificationDocs, updateProfileLocal } = useContext(AuthContext);
+  const { showAlert } = useAppAlert();
   const { idFrontUrl, idBackUrl, selfieUrl, fromProfile } = route?.params || {};
 
   const [policeCert, setPoliceCert] = useState(null);
   const [loading, setLoading] = useState(false);
 
-  const showAlert = (title, message, onOk) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${message}`);
-      if (onOk) onOk();
-    } else {
-      Alert.alert(title, message, [{ text: "حسناً", onPress: onOk }]);
-    }
-  };
-
   async function pickImage() {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissionResult.granted) {
-      showAlert("الإذن مطلوب", "نحتاج إذن الوصول لمكتبة الصور لرفع صحيفة الحالة الجنائية");
+      showAlert(
+        "الإذن مطلوب",
+        "نحتاج إذن الوصول لمكتبة الصور لرفع صحيفة الحالة الجنائية",
+        { type: "warning" }
+      );
       return;
     }
 
@@ -56,7 +51,9 @@ export default function CriminalRecordScreen({ navigation, route }) {
 
   async function handleSubmit() {
     if (!policeCert) {
-      showAlert("تنبيه", "يرجى اختيار أو رفع صورة الفيش والتشبيه أولاً");
+      showAlert("تنبيه", "يرجى اختيار أو رفع صورة الفيش والتشبيه أولاً", {
+        type: "warning",
+      });
       return;
     }
 
@@ -88,13 +85,25 @@ export default function CriminalRecordScreen({ navigation, route }) {
         });
       }
 
-      showAlert("تم الإرسال بنجاح 🎉", "تم رفع الفيش الجنائي وجاري مراجعة طلب التوثيق.", () => {
-        if (fromProfile) {
-          navigation.navigate("Profile");
+      showAlert(
+        "تم الإرسال بنجاح",
+        "تم رفع الفيش الجنائي وجاري مراجعة طلب التوثيق.",
+        {
+          type: "success",
+          confirmText: "حسناً",
+          onOk: () => {
+            if (fromProfile) {
+              navigation.navigate("ProfileTab");
+            }
+          },
         }
-      });
+      );
     } catch (error) {
-      showAlert("خطأ", error?.response?.data?.message || error.message || "حدث خطأ أثناء الرفع");
+      showAlert(
+        "خطأ",
+        error?.response?.data?.message || error.message || "حدث خطأ أثناء الرفع",
+        { type: "error" }
+      );
     } finally {
       setLoading(false);
     }
@@ -102,7 +111,7 @@ export default function CriminalRecordScreen({ navigation, route }) {
 
   return (
     <View style={styles.screenContainer}>
-      {/* 1. التدرج الطولي بألوان التطبيق: أطياف البورجندي المخفف على الجوانب والكريمي الهادئ في المنتصف */}
+      {/* التدرج الطولي بألوان التطبيق: أطياف البورجندي المخفف على الجوانب والكريمي الهادئ في المنتصف */}
       <View style={styles.gradientColumnsContainer} pointerEvents="none">
         <View style={[styles.gradientBar, { backgroundColor: "#EBD8DC" }]} />
         <View style={[styles.gradientBar, { backgroundColor: "#F3E7EA" }]} />
@@ -177,7 +186,7 @@ export default function CriminalRecordScreen({ navigation, route }) {
               )}
             </View>
 
-            {/* ذيل الكارت: معلومات التوثيق بالعربي وبدون QR كود */}
+            {/* ذيل الكارت */}
             <View style={styles.cardFooter}>
               <View style={styles.footerData}>
                 <Text style={styles.metaLabel}>حالة الوثيقة</Text>
@@ -195,7 +204,7 @@ export default function CriminalRecordScreen({ navigation, route }) {
           </TouchableOpacity>
         </View>
 
-        {/* الزر الكبسولي السفلي بالبورجندي الكلاسيكي للتطبيق */}
+        {/* الزر الكبسولي السفلي */}
         <View style={styles.footerContainer}>
           <TouchableOpacity
             style={[styles.claimButton, loading && styles.buttonDisabled]}
@@ -220,11 +229,10 @@ export default function CriminalRecordScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
-    backgroundColor: "#FBF9F7", // الأساس العاجي الأوف وايت
+    backgroundColor: "#FBF9F7",
     position: "relative",
     overflow: "hidden",
   },
-  // 7 أعمدة طولية: البورجندي الخفيف بالأطراف ويتفتح في المنتصف
   gradientColumnsContainer: {
     ...StyleSheet.absoluteFillObject,
     flexDirection: "row",
@@ -285,7 +293,6 @@ const styles = StyleSheet.create({
     width: "100%",
     paddingHorizontal: 26,
   },
-  // شريط ومشبك التعليق
   strapDrop: {
     alignItems: "center",
     zIndex: 2,
@@ -322,7 +329,6 @@ const styles = StyleSheet.create({
     borderRadius: 2.5,
     backgroundColor: "#C9B6BC",
   },
-  // الكارت الزجاجي الكريمي الأنيق
   glassBadgeCard: {
     width: "100%",
     maxWidth: 340,
@@ -435,7 +441,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
   },
-  // ذيل الكارت المعرب
   cardFooter: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -487,7 +492,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingBottom: 28,
   },
-  // الزر الكبسولي البيضاوي بلون البورجندي الرسمي المعتمد
   claimButton: {
     height: 52,
     borderRadius: 26,

@@ -9,7 +9,7 @@ import {
   Dimensions,
   Image,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 
@@ -17,6 +17,7 @@ import BookingCard from "../components/Planner/BookingCard";
 import { usePlanner } from "../context/PlannerContext";
 import { useBooking } from "../context/BookingContext";
 import { AuthContext } from "../context/AuthContext";
+import { useAppAlert } from "../context/AlertContext";
 import { getPlannerEventsLocal } from "../utils/outfitStorage";
 import axiosInstance from "../liv/axios";
 
@@ -72,7 +73,9 @@ const getBookingStatusLabel = (booking) => {
 };
 
 export default function PlannerScreen({ navigation, route }) {
+  const insets = useSafeAreaInsets();
   const { user } = useContext(AuthContext);
+  const { showAlert } = useAppAlert();
   const isStylist = String(user?.role || "").toLowerCase() === "stylist" || String(user?.role || "").toLowerCase() === "companion";
 
   const { personalEvents = [], events = [] } = usePlanner();
@@ -93,7 +96,6 @@ export default function PlannerScreen({ navigation, route }) {
   const loadBookingsForUser = async () => {
     try {
       if (isStylist) {
-        // روت السويجر المخصص للمرافق
         const res = await axiosInstance.get("/bookings/stylist");
         const list = res?.data?.bookings || res?.data?.data || (Array.isArray(res?.data) ? res.data : []);
         setStylistBookings(list);
@@ -201,12 +203,16 @@ export default function PlannerScreen({ navigation, route }) {
   }, [plannedOutfits, selectedDate]);
 
   const today = new Date();
+  const fabBottomOffset = Math.max(insets.bottom + 76, 92);
 
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: fabBottomOffset + 84 },
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -405,12 +411,10 @@ export default function PlannerScreen({ navigation, route }) {
             </View>
           )}
         </View>
-
-        <View style={{ height: 100 }} />
       </ScrollView>
 
       <TouchableOpacity
-        style={styles.fab}
+        style={[styles.fab, { bottom: fabBottomOffset }]}
         activeOpacity={0.85}
         onPress={() => navigation.navigate("AddPersonalEvent", { selectedDay: selectedDate.getDate() })}
       >
@@ -422,7 +426,7 @@ export default function PlannerScreen({ navigation, route }) {
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#FBF9F7" },
-  scrollContent: { padding: 16, paddingBottom: 40 },
+  scrollContent: { padding: 16 },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -513,7 +517,6 @@ const styles = StyleSheet.create({
   agendaDateTitle: { fontSize: 16, fontWeight: "800", color: "#1F1A1B" },
   fab: {
     position: "absolute",
-    bottom: 24,
     right: 20,
     width: 54,
     height: 54,

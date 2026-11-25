@@ -11,27 +11,28 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 
 import CompanionStackNavigator from "./CompanionStackNavigator";
-import EarningsScreen from "../../screens/companion/EarningsScreen"; 
+import EarningsStackNavigator from "./EarningsStackNavigator"; 
 import PlannerStackNavigator from "./PlannerStackNavigator";
 import ProfileStackNavigator from "./ProfileStackNavigator";
 import MessagesStackNavigator from "../MessagesStackNavigator";
+import { useNotification } from "../../context/NotificationContext";
 
 const Tab = createBottomTabNavigator();
 
-// ألوان الهوية البصرية
+// الألوان حسب طلبك (أبيض نقي وهدايا البورجندي الفاخر)
 const PRIMARY_BURGUNDY = "#7C313D";
-const MUTED_COLOR = "#8A8183";
-const TAB_BG = "#FBF9F7";
-const BORDER_COLOR = "#ECE5DE";
+const TAB_BG_WHITE = "#FFFFFF";      // خلفية بيضاء نقية تماماً
+const ICON_INACTIVE = "#8A8183";      // رمادي دافئ للأيقونات غير النشطة
+const ACTIVE_BUBBLE = "#7C313D";      // خلفية الدائرة البارزة للزر النشط
 
-// شريط تبويب مخصص ومضبوط RTL بنسبة 100%
+// شريط تبويب عائم أبيض وراقي (Floating Pill Tab Bar)
 function CustomCompanionTabBar({ state, descriptors, navigation }) {
   const insets = useSafeAreaInsets();
-  const bottomPad = Math.max(insets.bottom, Platform.OS === "ios" ? 16 : 8);
+  const bottomPad = Math.max(insets.bottom, Platform.OS === "ios" ? 14 : 10);
 
   return (
-    <View style={[styles.tabBarContainer, { paddingBottom: bottomPad }]}>
-      <View style={styles.tabsRow}>
+    <View style={[styles.floatingWrapper, { bottom: bottomPad }]}>
+      <View style={styles.floatingBar}>
         {state.routes.map((route, index) => {
           const { options } = descriptors[route.key];
           const isFocused = state.index === index;
@@ -44,53 +45,54 @@ function CustomCompanionTabBar({ state, descriptors, navigation }) {
             });
 
             if (!isFocused && !event.defaultPrevented) {
-              navigation.navigate(route.name);
+              // لو التاب مش نشط، بنوجهه للتبويب مع تحديد الشاشة المستهدفة بداخل الـ Stack مباشرة
+              if (route.name === "ProfileTab") {
+                navigation.navigate("ProfileTab", { screen: "HelperProfile" });
+              } else {
+                navigation.navigate(route.name);
+              }
             } else if (isFocused) {
-              // إذا كان المستخدم ضغط بالفعل على التاب الحالي (مثل الرئيسية)، نقوم بإرجاعه لشاشة الجذور (Root) للتاكّكد من عدم العلق
-              navigation.navigate(route.name, { screen: 'HomeMain' }); // استبدل 'HomeMain' باسم أول شاشة في الـ Stack الرئيسي لديك
+              if (route.name === "HomeTab") {
+                navigation.navigate("HomeTab", { screen: "CompanionHome" });
+              } else if (route.name === "ProfileTab") {
+                // لو هو أصلاً واقف عليه وادوس تاني، نرجعه لبداية بروفايل المرافق
+                navigation.navigate("ProfileTab", { screen: "HelperProfile" });
+              } else {
+                navigation.navigate(route.name);
+              }
             }
           };
 
-          // الأيقونات حسب اسم التاب
+          // الأيقونات المتوافقة مع أزرار الشريط العائم
           let iconName;
           if (route.name === "HomeTab") {
-            iconName = isFocused ? "home" : "home-outline";
-          } else if (route.name === "Earnings") {
-            iconName = isFocused ? "wallet" : "wallet-outline";
+            iconName = "home";
+          } else if (route.name === "EarningsTab") {
+            iconName = "wallet-outline";
           } else if (route.name === "Messages") {
-            iconName = isFocused ? "chatbubbles" : "chatbubbles-outline";
+            iconName = "chatbubble-outline";
           } else if (route.name === "Planner") {
-            iconName = isFocused ? "calendar" : "calendar-outline";
+            iconName = "calendar-outline";
           } else if (route.name === "ProfileTab") {
-            iconName = isFocused ? "person" : "person-outline";
+            iconName = "person-outline"; // أيقونة الحساب الشخصي
           }
-
-          const label = options.title !== undefined ? options.title : route.name;
 
           return (
             <TouchableOpacity
               key={route.key}
               accessibilityRole="button"
               accessibilityState={isFocused ? { selected: true } : {}}
-              accessibilityLabel={options.tabBarAccessibilityLabel}
               onPress={onPress}
               style={styles.tabItem}
-              activeOpacity={0.75}
+              activeOpacity={0.8}
             >
-              <Ionicons
-                name={iconName}
-                size={22}
-                color={isFocused ? PRIMARY_BURGUNDY : MUTED_COLOR}
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  isFocused && styles.tabLabelActive,
-                ]}
-                numberOfLines={1}
-              >
-                {label}
-              </Text>
+              <View style={[styles.iconContainer, isFocused && styles.iconContainerActive]}>
+                <Ionicons
+                  name={iconName}
+                  size={20}
+                  color={isFocused ? "#FFFFFF" : ICON_INACTIVE}
+                />
+              </View>
             </TouchableOpacity>
           );
         })}
@@ -108,77 +110,62 @@ export default function CompanionTabNavigator() {
         headerShown: false,
       }}
     >
-      {/* 1. الرئيسية (أقصى اليمين) */}
-      <Tab.Screen
-        name="HomeTab"
-        component={CompanionStackNavigator}
-        options={{ title: "الرئيسية" }}
-      />
-
-      {/* 2. الأرباح والمحفظة (مكان عروضي سابقاً) */}
-      <Tab.Screen
-        name="Messages"
-        component={MessagesStackNavigator}
-        options={{ title: "الرسائل" }}
-      />
-
-      <Tab.Screen
-        name="Earnings"
-        component={EarningsScreen}
-        options={{ title: "الرصيد" }}
-      />
-
-      {/* 3. المخطط والجدول */}
-      <Tab.Screen
-        name="Planner"
-        component={PlannerStackNavigator}
-        options={{ title: "المخطط" }}
-      />
-
-      {/* 4. الحساب الشخصي (أقصى اليسار) */}
-      <Tab.Screen
-        name="ProfileTab"
-        component={ProfileStackNavigator}
-        options={{ title: "الحساب" }}
-      />
+      <Tab.Screen name="HomeTab" component={CompanionStackNavigator} options={{ title: "الرئيسية" }} />
+      <Tab.Screen name="Messages" component={MessagesStackNavigator} options={{ title: "الرسائل" }} />
+      <Tab.Screen name="EarningsTab" component={EarningsStackNavigator} options={{ title: "الرصيد" }} />
+      <Tab.Screen name="Planner" component={PlannerStackNavigator} options={{ title: "المخطط" }} />
+      
+      {/* صفحة الحساب الشخصي والـ ProfileStackNavigator */}
+      <Tab.Screen name="ProfileTab" component={ProfileStackNavigator} options={{ title: "الحساب" }} />
     </Tab.Navigator>
   );
 }
 
 const styles = StyleSheet.create({
-  tabBarContainer: {
-    backgroundColor: TAB_BG,
-    borderTopWidth: 1,
-    borderTopColor: BORDER_COLOR,
-    elevation: 8,
-    shadowColor: "#1F1A1B",
-    shadowOffset: { width: 0, height: -2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
+  floatingWrapper: {
+    position: "absolute",
+    left: 20,
+    right: 20,
+    alignItems: "center",
+    justifyContent: "center",
   },
-  tabsRow: {
-    flexDirection: "row-reverse",
+  floatingBar: {
+    flexDirection: "row-reverse", // الحفاظ على اتجاه الـ RTL العربي (من اليمين لليسار)
+    backgroundColor: TAB_BG_WHITE,  // شريط أبيض نقي تماماً
+    borderRadius: 34,
+    height: 64,
     width: "100%",
-    height: 60,
+    maxWidth: 380,
     alignItems: "center",
     justifyContent: "space-around",
     paddingHorizontal: 8,
+    borderWidth: 1,
+    borderColor: "#ECE5DE",       // إطار ناعم من الهوية البصرية
+    elevation: 8,
+    shadowColor: "#7C313D",
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 10,
   },
   tabItem: {
     flex: 1,
     alignItems: "center",
     justifyContent: "center",
-    paddingVertical: 4,
+    height: "100%",
   },
-  tabLabel: {
-    fontSize: 11,
-    fontWeight: "600",
-    color: MUTED_COLOR,
-    marginTop: 3,
-    textAlign: "center",
+  iconContainer: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 20,
   },
-  tabLabelActive: {
-    color: PRIMARY_BURGUNDY,
-    fontWeight: "800",
+  iconContainerActive: {
+    backgroundColor: ACTIVE_BUBBLE, // دائرة بارزة باللون البورجندي الفاخر للزر النشط
+    elevation: 4,
+    shadowColor: "#7C313D",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
   },
 });

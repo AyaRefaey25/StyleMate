@@ -4,7 +4,6 @@
  */
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
-
   View,
   Text,
   StyleSheet,
@@ -35,6 +34,7 @@ import {
   normalizeError,
 } from '../../api/ai';
 import { uploadImageToCloudinary, saveWardrobeItemFromChat } from '../../api/wardrobe';
+import { withGuestGuard } from '../../components/GuestPrompt';
 
 const ACCENT = '#7C313D';
 const ACCENT_SOFT = '#F4EEF0';
@@ -47,10 +47,10 @@ const SLOW_HINT_AFTER_MS = 10000;
 const QUOTA_REFRESH_THROTTLE_MS = 20000;
 
 const PROMPT_CHIPS = [
-  'رشحيلي إطلالة لمقابلة شغل',
-  'إيه المناسب لجو النهاردة؟',
-  'نسقيلي طلة كاجوال',
-  'قيّمي قطعة هبعتهالك',
+  'اقتراح إطلالة لمقابلة عمل',
+  'ما المناسب لطقس اليوم؟',
+  'تنسيق طقم كاجوال',
+  'تقييم قطعة سأرسلها',
 ];
 
 // أسئلة متابعة تظهر لما الرد ما فيهوش قطع كافية، عشان الحوار يكمل
@@ -67,7 +67,7 @@ const nowTime = () =>
 
 const buildWelcomeMessage = () => ({
   id: `welcome-${Date.now()}`,
-  text: 'أهلاً! أنا منسقة الأزياء الذكية في مُرافق. احكيلي عن المناسبة اللي هتحضريها، أو ابعتيلي صورة قطعة، وهساعدك توصلي للإطلالة المناسبة.',
+  text: 'أهلاً بك! أنا منسق الأزياء الذكي في مُرافق. شاركني بالمناسبة المطلوبة أو ارفع صورة لقطعة معينة لمساعدتك في تنسيق الإطلالة المناسبة.',
   isAI: true,
   isWelcome: true,
   time: 'الآن',
@@ -81,7 +81,7 @@ const mapServerMessage = (message) => {
   return {
     id: String(message.id || message._id || `${message.role || 'message'}-${timestamp.getTime()}`),
     text: isAI
-      ? structured?.assistantMessage || message.content
+      ? structured?.assistantMessage || message.content || message.text || ''
       : message.content,
     imagePreview: message.imageUrl || null,
     isAI,
@@ -95,63 +95,72 @@ const isValidImageUrl = (value) =>
   typeof value === 'string' &&
   /^(https?:\/\/|file:\/\/|content:\/\/|data:image\/)/i.test(value.trim());
 
+const getItemIdentifier = (item) =>
+  item?.id ?? item?._id ?? item?.itemId ?? item?.productId;
+
+const getMissingSlotLabels = (data) => {
+  const slots = [data?.gapDescriptions, data?.missingSlots].flatMap((value) =>
+    Array.isArray(value) ? value : typeof value === 'string' ? [value] : []
+  );
+  return [
+    ...new Set(
+      slots
+        .map((slot) => {
+          if (typeof slot === 'string') return slot.trim();
+          if (!slot || typeof slot !== 'object') return '';
+          return String(
+            slot.description || slot.label || slot.category || slot.name || slot.slot || ''
+          ).trim();
+        })
+        .filter(Boolean)
+    ),
+  ];
+};
+
+const deduplicateItemsById = (items) => {
+  const seenIds = new Set();
+  return items.filter((item) => {
+    const identifier = getItemIdentifier(item);
+    if (identifier == null) return true;
+    const id = String(identifier);
+    if (seenIds.has(id)) return false;
+    seenIds.add(id);
+    return true;
+  });
+};
+
 const getAssistantText = (response, refused) => {
   const text = response?.assistantMessage ?? response?.content;
   if (typeof text === 'string' && text.trim()) return text.trim();
   return refused && typeof response?.message === 'string' ? response.message.trim() : '';
 };
 
-const collectPreviouslyRenderedCards = (previousMessages) => {
-  const identifiers = new Set();
-  const imageUrls = new Set();
-
-  for (const message of previousMessages) {
-    const data = message?.structured;
-    if (!data || data.sufficiency === 'none') continue;
-    const items = [
-      ...(Array.isArray(data?.outfits)
-        ? data.outfits.flatMap((outfit) =>
-            Array.isArray(outfit?.fromYourWardrobe) ? outfit.fromYourWardrobe : []
-          )
-        : []),
-      ...(Array.isArray(data?.suggestedToAcquire) ? data.suggestedToAcquire : []),
-    ];
-
-    for (const item of items) {
-      if (!isValidImageUrl(item?.imageUrl)) continue;
-      const identifier = item?.itemId ?? item?.productId ?? item?.id ?? item?._id;
-      if (identifier != null) identifiers.add(String(identifier));
-      imageUrls.add(item.imageUrl.trim());
-    }
-  }
-
-  return { identifiers, imageUrls };
-};
-
-const getRenderableOutfitItems = (data, previouslyRendered = { identifiers: new Set(), imageUrls: new Set() }) => {
-  const wardrobeItems = (Array.isArray(data?.outfits) ? data.outfits : [])
-    .flatMap((outfit) => Array.isArray(outfit?.fromYourWardrobe) ? outfit.fromYourWardrobe : [])
+const getRenderableOutfitItems = (data) => {
+  const outfits = Array.isArray(data?.outfits) ? data.outfits : [];
+  const wardrobeOutfits = outfits
+    .map((outfit, index) => ({
+      ...outfit,
+      id: outfit?.outfitId || outfit?.id || outfit?._id || `outfit-${index}`,
+      fromYourWardrobe: deduplicateItemsById(
+        Array.isArray(outfit?.fromYourWardrobe) ? outfit.fromYourWardrobe : []
+      ).map((item) => ({
+        ...item,
+        imageUrl: isValidImageUrl(item?.imageUrl) ? item.imageUrl.trim() : null,
+      })),
+    }))
+    .filter((outfit) => outfit.fromYourWardrobe.length > 0);
+  const wardrobeItems = outfits.flatMap((outfit) =>
+    Array.isArray(outfit?.fromYourWardrobe) ? outfit.fromYourWardrobe : []
+  );
+  const shoppingItems = deduplicateItemsById([
+    ...(Array.isArray(data?.suggestedToAcquire) ? data.suggestedToAcquire : []),
+    ...(Array.isArray(data?.suggestedStoreItems) ? data.suggestedStoreItems : []),
+    ...(Array.isArray(data?.suggestedItems) ? data.suggestedItems : []),
+  ])
     .filter((item) => isValidImageUrl(item?.imageUrl))
-    .filter((item) => {
-      const identifier = item?.itemId ?? item?.productId ?? item?.id ?? item?._id;
-      return (
-        (!identifier || !previouslyRendered.identifiers.has(String(identifier))) &&
-        !previouslyRendered.imageUrls.has(item.imageUrl.trim())
-      );
-    })
-    .map((item) => ({ ...item, imageUrl: item.imageUrl.trim() }));
-  const shoppingItems = (Array.isArray(data?.suggestedToAcquire) ? data.suggestedToAcquire : [])
-    .filter((item) => isValidImageUrl(item?.imageUrl))
-    .filter((item) => {
-      const identifier = item?.itemId ?? item?.productId ?? item?.id ?? item?._id;
-      return (
-        (!identifier || !previouslyRendered.identifiers.has(String(identifier))) &&
-        !previouslyRendered.imageUrls.has(item.imageUrl.trim())
-      );
-    })
     .map((item) => ({ ...item, imageUrl: item.imageUrl.trim() }));
 
-  return { wardrobeItems, shoppingItems };
+  return { wardrobeItems, wardrobeOutfits, shoppingItems };
 };
 
 const hasRenderableRecommendations = (data) => {
@@ -174,7 +183,478 @@ class SafeBoundary extends React.Component {
   }
 }
 
-export default function AIChatScreen({ navigation, route }) {
+function ChatHeader({
+  navigation,
+  onNewConversation,
+  onDeleteConversation,
+  newConversationDisabled,
+  deleteConversationDisabled,
+}) {
+  return (
+    <View style={styles.header}>
+      <TouchableOpacity style={styles.glassBtn} onPress={() => navigation.goBack()}>
+        <Ionicons name="arrow-forward" size={18} color={INK} />
+      </TouchableOpacity>
+      <View style={styles.headerCenter}>
+        <Text style={styles.headerTitle}>منسق الأزياء الذكي</Text>
+      </View>
+      <View style={styles.headerActions}>
+        <TouchableOpacity
+          style={styles.glassBtn}
+          onPress={onNewConversation}
+          disabled={newConversationDisabled}
+          accessibilityRole="button"
+          accessibilityLabel="محادثة جديدة"
+        >
+          <Ionicons name="refresh-outline" size={18} color={INK} />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.glassBtn}
+          onPress={onDeleteConversation}
+          disabled={deleteConversationDisabled}
+          accessibilityRole="button"
+          accessibilityLabel="حذف المحادثة"
+        >
+          <Ionicons name="trash-outline" size={17} color={DANGER} />
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function RecommendationPiece({ piece, isShopping, onOpenLink }) {
+  return (
+    <TouchableOpacity
+      style={styles.gridCell}
+      activeOpacity={isShopping && piece.sourceUrl ? 0.75 : 1}
+      onPress={() => isShopping && piece.sourceUrl && onOpenLink(piece.sourceUrl)}
+    >
+      {piece.imageUrl ? (
+        <Image source={{ uri: piece.imageUrl }} style={styles.gridImage} resizeMode="cover" />
+      ) : (
+        <View style={[styles.gridImage, styles.gridImagePlaceholder]}>
+          <Ionicons name="shirt-outline" size={20} color="#D8C9D2" />
+        </View>
+      )}
+      {isShopping && piece.estimatedPriceEgp != null && (
+        <View style={styles.gridPriceBadge}>
+          <Text style={styles.gridPriceText}>{piece.estimatedPriceEgp} ج.م</Text>
+        </View>
+      )}
+    </TouchableOpacity>
+  );
+}
+
+function StructuredResponse({
+  data,
+  messageId,
+  activeTabByMsg,
+  setActiveTabByMsg,
+  feedbackByOutfitId,
+  feedbackPendingByOutfitId,
+  onFeedback,
+  onOpenLink,
+  onSave,
+  savingItemId,
+}) {
+  const { wardrobeItems, wardrobeOutfits, shoppingItems } = getRenderableOutfitItems(data);
+  const feedbackOutfits = (Array.isArray(data?.outfits) ? data.outfits : [])
+    .filter((outfit) => outfit?.outfitId);
+  const hasBoth = wardrobeItems.length > 0 && shoppingItems.length > 0;
+  if (
+    wardrobeItems.length === 0 &&
+    shoppingItems.length === 0 &&
+    feedbackOutfits.length === 0
+  ) return null;
+
+  const activeTab = activeTabByMsg[messageId] ||
+    (wardrobeItems.length > 0 ? 'wardrobe' : 'shopping');
+  return (
+    <View style={{ marginTop: 8 }}>
+      {feedbackOutfits.map((outfit, index) => {
+        const outfitId = String(outfit.outfitId);
+        const selectedFeedback = feedbackByOutfitId[outfitId];
+        const isPending = feedbackPendingByOutfitId[outfitId];
+        return (
+          <View key={`${outfitId}-${index}`} style={styles.feedbackRow}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="لم يعجبني"
+              style={[
+                styles.feedbackButton,
+                selectedFeedback === 'disliked' && styles.feedbackButtonSelected,
+              ]}
+              onPress={() => onFeedback(outfit.outfitId, 'disliked')}
+              disabled={isPending}
+            >
+              <Ionicons
+                name="thumbs-down-outline"
+                size={17}
+                color={selectedFeedback === 'disliked' ? '#FFFFFF' : MUTED}
+              />
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="أعجبني"
+              style={[
+                styles.feedbackButton,
+                selectedFeedback === 'liked' && styles.feedbackButtonSelected,
+              ]}
+              onPress={() => onFeedback(outfit.outfitId, 'liked')}
+              disabled={isPending}
+            >
+              <Ionicons
+                name="thumbs-up-outline"
+                size={17}
+                color={selectedFeedback === 'liked' ? '#FFFFFF' : MUTED}
+              />
+            </TouchableOpacity>
+          </View>
+        );
+      })}
+
+      {hasBoth && (
+        <View style={styles.pillTabsRow}>
+          {[
+            { key: 'wardrobe', label: 'من خزانتك' },
+            { key: 'shopping', label: 'مقترحة للشراء' },
+          ].map((tab, index) => (
+            <TouchableOpacity
+              key={`${tab.key}-${index}`}
+              style={[styles.pillTab, activeTab === tab.key && styles.pillTabActive]}
+              onPress={() => setActiveTabByMsg((previous) => ({ ...previous, [messageId]: tab.key }))}
+            >
+              <Text style={[styles.pillTabText, activeTab === tab.key && styles.pillTabTextActive]}>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      )}
+
+      {activeTab === 'wardrobe' && wardrobeOutfits.length > 0 && (
+        <View style={styles.outfitGroups}>
+          {wardrobeOutfits.map((outfit, outfitIndex) => (
+            <View key={`outfit-${outfit.id}-${outfitIndex}`} style={styles.outfitGroup}>
+              <Text style={styles.outfitTitle} numberOfLines={1}>
+                {outfit.name || outfit.title || outfit.label || `إطلالة ${outfitIndex + 1}`}
+              </Text>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.imageGrid}
+                keyboardShouldPersistTaps="handled"
+              >
+                {outfit.fromYourWardrobe.map((piece, pieceIndex) => (
+                  <RecommendationPiece
+                    key={`piece-${piece.itemId || piece.id || 'item'}-${pieceIndex}`}
+                    piece={piece}
+                    isShopping={false}
+                    onOpenLink={onOpenLink}
+                  />
+                ))}
+              </ScrollView>
+            </View>
+          ))}
+        </View>
+      )}
+
+      {activeTab === 'shopping' && shoppingItems.length > 0 && (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.imageGrid}
+          keyboardShouldPersistTaps="handled"
+        >
+          {shoppingItems.slice(0, 3).map((piece, index) => (
+            <RecommendationPiece
+              key={`piece-${piece.itemId || piece.id || 'item'}-${index}`}
+              piece={piece}
+              isShopping
+              onOpenLink={onOpenLink}
+            />
+          ))}
+        </ScrollView>
+      )}
+
+      {data.canSaveToWardrobe && data.saveMessageId && (
+        <TouchableOpacity
+          style={styles.saveToWardrobeBtn}
+          activeOpacity={0.85}
+          onPress={() => onSave(data.saveMessageId)}
+          disabled={savingItemId === data.saveMessageId}
+        >
+          {savingItemId === data.saveMessageId ? (
+            <ActivityIndicator size="small" color={ACCENT} />
+          ) : (
+            <>
+              <Ionicons name="bookmark-outline" size={15} color={ACCENT} />
+              <Text style={styles.saveToWardrobeBtnText}>حفظ في الخزانة</Text>
+            </>
+          )}
+        </TouchableOpacity>
+      )}
+    </View>
+  );
+}
+
+function ChatMessage({
+  item,
+  messages,
+  navigation,
+  isSending,
+  inputLocked,
+  onRetry,
+  onSend,
+  renderStructuredResponse,
+}) {
+  const failed = item.status === 'failed' || item.status === 'cancelled';
+  const isAssistant = item.sender == null ? item.isAI : item.sender !== 'user';
+  const responseData = { ...(item.structured || {}), ...(item.data || {}) };
+  const missingSlots =
+    responseData.sufficiency === 'none' || responseData.sufficiency === 'partial'
+      ? getMissingSlotLabels(responseData)
+      : [];
+  const displayText = (
+    (isAssistant && responseData.assistantMessage) ||
+    item.text ||
+    item.message ||
+    ''
+  ).trim();
+  const structuredContent =
+    isAssistant && (item.data || item.structured)
+      ? renderStructuredResponse(responseData, item.id)
+      : null;
+  const showBookingAction = isAssistant && responseData.suggestBookStylist === true;
+  const assistantBubbleText =
+    displayText || (!structuredContent ? 'تم استلام طلبك ولكن تعذر عرض التفاصيل.' : '');
+  const showBubble = isAssistant
+    ? Boolean(assistantBubbleText || missingSlots.length > 0)
+    : Boolean(item.imagePreview || displayText);
+
+  return (
+    <View style={[styles.messageRow, isAssistant ? styles.messageRowAI : styles.messageRowUser]}>
+      {isAssistant && (
+        <View style={styles.avatarCircle}>
+          <Ionicons name="chatbubble-ellipses-outline" size={13} color={ACCENT} />
+        </View>
+      )}
+      <View style={{ flexShrink: 1 }}>
+        {showBubble && (
+          <View
+            style={[
+              styles.bubble,
+              isAssistant ? styles.aiBubble : styles.userBubble,
+              item.status === 'sending' && styles.bubbleSending,
+              failed && styles.bubbleFailed,
+            ]}
+          >
+            {item.imagePreview && (
+              <Image source={{ uri: item.imagePreview }} style={styles.messageImagePreview} />
+            )}
+            {!!(isAssistant ? assistantBubbleText : displayText) && (
+              <Text style={[styles.bubbleText, isAssistant ? styles.aiText : styles.userText]}>
+                {isAssistant ? assistantBubbleText : displayText}
+              </Text>
+            )}
+            {isAssistant && missingSlots.length > 0 && (
+              <Text style={styles.missingSlotsNote}>
+                {`القطع الناقصة لإكمال الإطلالة: ${missingSlots.join(', ')}`}
+              </Text>
+            )}
+          </View>
+        )}
+
+        {structuredContent && <SafeBoundary>{structuredContent}</SafeBoundary>}
+
+        {showBookingAction && (
+          <TouchableOpacity
+            style={styles.bookingAction}
+            activeOpacity={0.85}
+            onPress={() =>
+              navigation.navigate('MainTabs', {
+                screen: 'Home',
+                params: { screen: 'ExploreMain' },
+              })
+            }
+          >
+            <Ionicons name="calendar-outline" size={17} color="#FFFFFF" />
+            <Text style={styles.bookingActionText}>حجز جلسة مع منسق أزياء</Text>
+          </TouchableOpacity>
+        )}
+
+        {failed && (
+          <View style={styles.failedRow}>
+            <Text style={styles.failedText}>{item.errorText || 'تعذر الإرسال.'}</Text>
+            <TouchableOpacity onPress={() => onRetry(item)} disabled={isSending || inputLocked}>
+              <Text style={styles.retryText}>إعادة المحاولة</Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {item.isWelcome && messages.length === 1 && (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.promptChipsRow}
+            keyboardShouldPersistTaps="handled"
+          >
+            {PROMPT_CHIPS.map((chip, chipIndex) => (
+              <TouchableOpacity
+                key={`${chip}-${chipIndex}`}
+                style={styles.promptChip}
+                activeOpacity={0.8}
+                onPress={() => onSend(chip)}
+                disabled={inputLocked || isSending}
+              >
+                <Text style={styles.promptChipText}>{chip}</Text>
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        )}
+      </View>
+    </View>
+  );
+}
+
+function SendingIndicator({ showSlowHint, onCancel }) {
+  return (
+    <View style={[styles.messageRow, styles.messageRowAI]}>
+      <View style={styles.avatarCircle}>
+        <Ionicons name="chatbubble-ellipses-outline" size={13} color={ACCENT} />
+      </View>
+      <View style={[styles.bubble, styles.aiBubble, styles.loadingBubble]}>
+        <ActivityIndicator size="small" color={ACCENT} />
+        <Text style={styles.loadingText}>
+          {showSlowHint
+            ? 'الطلب أخد وقت أطول من المعتاد، لحظات ونكمل...'
+            : 'جاري تجهيز أفضل إطلالة...'}
+        </Text>
+        <TouchableOpacity onPress={onCancel} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+          <Text style={styles.cancelText}>إلغاء</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+}
+
+function FollowUpChips({ suggestions, onSend }) {
+  return (
+    <View style={styles.followUpsWrap}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.followUpsRow}
+        keyboardShouldPersistTaps="handled"
+      >
+        {suggestions.map((text, index) => (
+          <TouchableOpacity
+            key={`${text}-${index}`}
+            style={styles.followUpChip}
+            activeOpacity={0.8}
+            onPress={() => onSend(text)}
+          >
+            <Text style={styles.followUpText}>{text}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+}
+
+function ChatComposer({
+  pendingImage,
+  onClearImage,
+  quotaReached,
+  quotaBerryRemaining,
+  onAttachImage,
+  isUploadingImage,
+  inputLocked,
+  isSending,
+  input,
+  onChangeInput,
+  onSend,
+}) {
+  const sendDisabled = (!input.trim() && !pendingImage) || inputLocked || isSending;
+
+  return (
+    <>
+      {pendingImage && (
+        <View style={styles.pendingImageBar}>
+          <Image source={{ uri: pendingImage.previewUri }} style={styles.pendingImageThumb} />
+          <Text style={styles.pendingImageText}>جاهزة للإرسال</Text>
+          <TouchableOpacity
+            onPress={onClearImage}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name="close-circle" size={20} color={DANGER} />
+          </TouchableOpacity>
+        </View>
+      )}
+
+      <View style={styles.inputBarWrapper}>
+        <View style={[styles.inputBar, quotaReached && styles.inputBarLocked]}>
+          {quotaBerryRemaining != null && (
+            <View
+              style={styles.berryQuota}
+              accessibilityRole="text"
+              accessibilityLabel={`${quotaBerryRemaining} من 5 رسائل متبقية`}
+            >
+              {Array.from({ length: 5 }, (_, index) => (
+                <View
+                  key={`quota-${index}`}
+                  style={[
+                    styles.berry,
+                    index < quotaBerryRemaining ? styles.berryAvailable : styles.berryUsed,
+                  ]}
+                />
+              ))}
+              <Text style={styles.berryQuotaText}>{quotaBerryRemaining} / 5</Text>
+            </View>
+          )}
+
+          <TouchableOpacity
+            style={styles.inputIconBtn}
+            activeOpacity={0.8}
+            onPress={onAttachImage}
+            disabled={isUploadingImage || inputLocked || isSending}
+          >
+            {isUploadingImage ? (
+              <ActivityIndicator size="small" color={ACCENT} />
+            ) : (
+              <Ionicons name="camera-outline" size={20} color={ACCENT} />
+            )}
+          </TouchableOpacity>
+
+          <TextInput
+            style={styles.input}
+            placeholder={
+              quotaReached ? 'انتهت حصة الرسائل في باقتك الحالية' : 'اكتب مناسبتك أو اسأل عن تنسيق طقم...'
+            }
+            placeholderTextColor="#B2A8AF"
+            value={input}
+            onChangeText={onChangeInput}
+            textAlign="right"
+            returnKeyType="send"
+            onSubmitEditing={() => onSend()}
+            editable={!isSending && !inputLocked}
+          />
+
+          <TouchableOpacity
+            style={[styles.sendBtn, sendDisabled && styles.sendBtnDisabled]}
+            onPress={() => onSend()}
+            disabled={sendDisabled}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="send" size={15} color="#fff" style={{ transform: [{ rotate: '180deg' }] }} />
+          </TouchableOpacity>
+        </View>
+      </View>
+    </>
+  );
+}
+
+function AIChatScreen({ navigation, route }) {
   const [messages, setMessages] = useState([buildWelcomeMessage()]);
   const [input, setInput] = useState('');
   const [conversationId, setConversationId] = useState(null);
@@ -330,7 +810,6 @@ export default function AIChatScreen({ navigation, route }) {
       const res = await sendStylistMessage({
         message: text,
         conversationId,
-        imageRef,
         signal: controller.signal,
         onRequestId: (id) => {
           requestIdRef.current = id;
@@ -349,6 +828,7 @@ export default function AIChatScreen({ navigation, route }) {
         time: nowTime(),
         refused,
         text: getAssistantText(res, refused),
+        data: refused ? null : res,
         structured: refused ? null : res,
         requestId: res?.requestId || null,
       };
@@ -547,139 +1027,6 @@ export default function AIChatScreen({ navigation, route }) {
     }
   };
 
-  /* ───────────── محتوى رد الـ AI ───────────── */
-  const renderStructuredContent = (data, messageId, previouslyRendered) => {
-    const { wardrobeItems, shoppingItems } =
-      data?.sufficiency === 'none'
-        ? { wardrobeItems: [], shoppingItems: [] }
-        : getRenderableOutfitItems(data, previouslyRendered);
-    const feedbackOutfits = (data?.sufficiency === 'none' ? [] : Array.isArray(data?.outfits) ? data.outfits : [])
-      .filter((outfit) => outfit?.outfitId);
-    const hasBoth = wardrobeItems.length > 0 && shoppingItems.length > 0;
-    if (
-      wardrobeItems.length === 0 &&
-      shoppingItems.length === 0 &&
-      feedbackOutfits.length === 0
-    ) return null;
-    const activeTab =
-      activeTabByMsg[messageId] || (wardrobeItems.length > 0 ? 'wardrobe' : 'shopping');
-    const gridData = activeTab === 'wardrobe' ? wardrobeItems : shoppingItems;
-
-    return (
-      <View style={{ marginTop: 8 }}>
-        {feedbackOutfits.map((outfit) => {
-          const outfitId = String(outfit.outfitId);
-          const selectedFeedback = feedbackByOutfitId[outfitId];
-          const isPending = feedbackPendingByOutfitId[outfitId];
-          return (
-            <View key={outfitId} style={styles.feedbackRow}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="لم يعجبني"
-                style={[
-                  styles.feedbackButton,
-                  selectedFeedback === 'disliked' && styles.feedbackButtonSelected,
-                ]}
-                onPress={() => handleStylistFeedback(outfit.outfitId, 'disliked')}
-                disabled={isPending}
-              >
-                <Ionicons
-                  name="thumbs-down-outline"
-                  size={17}
-                  color={selectedFeedback === 'disliked' ? '#FFFFFF' : MUTED}
-                />
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                accessibilityLabel="أعجبني"
-                style={[
-                  styles.feedbackButton,
-                  selectedFeedback === 'liked' && styles.feedbackButtonSelected,
-                ]}
-                onPress={() => handleStylistFeedback(outfit.outfitId, 'liked')}
-                disabled={isPending}
-              >
-                <Ionicons
-                  name="thumbs-up-outline"
-                  size={17}
-                  color={selectedFeedback === 'liked' ? '#FFFFFF' : MUTED}
-                />
-              </TouchableOpacity>
-            </View>
-          );
-        })}
-
-        {hasBoth && (
-          <View style={styles.pillTabsRow}>
-            {[
-              { key: 'wardrobe', label: 'من خزانتك' },
-              { key: 'shopping', label: 'مقترحة للشراء' },
-            ].map((tab) => (
-              <TouchableOpacity
-                key={tab.key}
-                style={[styles.pillTab, activeTab === tab.key && styles.pillTabActive]}
-                onPress={() => setActiveTabByMsg((prev) => ({ ...prev, [messageId]: tab.key }))}
-              >
-                <Text style={[styles.pillTabText, activeTab === tab.key && styles.pillTabTextActive]}>
-                  {tab.label}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
-        {gridData.length > 0 && (
-          <View style={styles.imageGrid}>
-            {gridData.map((item, idx) => {
-              const isShopping = activeTab === 'shopping';
-              const key = item.itemId || `${idx}-${item.title}`;
-              return (
-                <TouchableOpacity
-                  key={key}
-                  style={styles.gridCell}
-                  activeOpacity={isShopping && item.sourceUrl ? 0.75 : 1}
-                  onPress={() => isShopping && item.sourceUrl && openExternalLink(item.sourceUrl)}
-                >
-                  {item.imageUrl ? (
-                    <Image source={{ uri: item.imageUrl }} style={styles.gridImage} resizeMode="cover" />
-                  ) : (
-                    <View style={[styles.gridImage, styles.gridImagePlaceholder]}>
-                      <Ionicons name="shirt-outline" size={20} color="#D8C9D2" />
-                    </View>
-                  )}
-                  {isShopping && item.estimatedPriceEgp != null && (
-                    <View style={styles.gridPriceBadge}>
-                      <Text style={styles.gridPriceText}>{item.estimatedPriceEgp} ج.م</Text>
-                    </View>
-                  )}
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        )}
-
-        {data.canSaveToWardrobe && data.saveMessageId && (
-          <TouchableOpacity
-            style={styles.saveToWardrobeBtn}
-            activeOpacity={0.85}
-            onPress={() => handleSaveToWardrobe(data.saveMessageId)}
-            disabled={savingItemId === data.saveMessageId}
-          >
-            {savingItemId === data.saveMessageId ? (
-              <ActivityIndicator size="small" color={ACCENT} />
-            ) : (
-              <>
-                <Ionicons name="bookmark-outline" size={15} color={ACCENT} />
-                <Text style={styles.saveToWardrobeBtnText}>حفظ في الخزانة</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        )}
-
-      </View>
-    );
-  };
-
   const isWelcomeOnly = messages.length === 1 && messages[0].isWelcome;
 
   /* أسئلة المتابعة: من الباك إند لو موجودة، وإلا افتراضية لما الرد ما فيهوش قطع */
@@ -724,146 +1071,20 @@ export default function AIChatScreen({ navigation, route }) {
     return () => cancelAnimationFrame(frame);
   }, [messages, isSending, isWelcomeOnly]);
 
-  const renderMessage = ({ item, index }) => {
-    const failed = item.status === 'failed' || item.status === 'cancelled';
-    const previouslyRendered = collectPreviouslyRenderedCards(messages.slice(0, index));
-    const text = (item.text || item.structured?.assistantMessage || '').trim();
-    const bookingCtaText = item.isAI ? item.structured?.stylistBookingCta : null;
-    const displayText = typeof bookingCtaText === 'string'
-      ? text.split(bookingCtaText).join('').trim()
-      : text;
-    const structuredContent =
-      item.isAI && item.structured
-        ? renderStructuredContent(item.structured, item.id, previouslyRendered)
-        : null;
-    const showBookingAction =
-      item.isAI &&
-      (item.structured?.suggestBookStylist === true || Boolean(item.structured?.stylistBookingCta));
-    const showBubble = item.isAI
-      ? Boolean(displayText)
-      : Boolean(item.imagePreview || displayText);
-    if (item.isAI && !showBubble && !structuredContent && !showBookingAction && !failed) return null;
-
-    return (
-      <View style={[styles.messageRow, item.isAI ? styles.messageRowAI : styles.messageRowUser]}>
-        {item.isAI && (
-          <View style={styles.avatarCircle}>
-            <Ionicons name="chatbubble-ellipses-outline" size={13} color={ACCENT} />
-          </View>
-        )}
-
-        <View style={{ flexShrink: 1 }}>
-          {showBubble && (
-            <View
-              style={[
-                styles.bubble,
-                item.isAI ? styles.aiBubble : styles.userBubble,
-                item.status === 'sending' && styles.bubbleSending,
-                failed && styles.bubbleFailed,
-              ]}
-            >
-              {item.imagePreview && (
-                <Image source={{ uri: item.imagePreview }} style={styles.messageImagePreview} />
-              )}
-
-              {!!displayText && (
-                <Text style={[styles.bubbleText, item.isAI ? styles.aiText : styles.userText]}>
-                  {displayText}
-                </Text>
-              )}
-
-            </View>
-          )}
-
-          {structuredContent && <SafeBoundary>{structuredContent}</SafeBoundary>}
-
-          {showBookingAction && (
-            <TouchableOpacity
-              style={styles.bookingAction}
-              activeOpacity={0.85}
-              onPress={() =>
-                navigation.navigate('MainTabs', {
-                  screen: 'Home',
-                  params: { screen: 'ExploreMain' },
-                })
-              }
-            >
-              <Ionicons name="calendar-outline" size={17} color="#FFFFFF" />
-              <Text style={styles.bookingActionText}>حجز جلسة مع منسق أزياء</Text>
-            </TouchableOpacity>
-          )}
-
-          {failed && (
-            <View style={styles.failedRow}>
-              <Text style={styles.failedText}>{item.errorText || 'تعذر الإرسال.'}</Text>
-              <TouchableOpacity onPress={() => handleRetry(item)} disabled={isSending || inputLocked}>
-                <Text style={styles.retryText}>إعادة المحاولة</Text>
-              </TouchableOpacity>
-            </View>
-          )}
-
-          {item.isWelcome && messages.length === 1 && (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.promptChipsRow}
-              keyboardShouldPersistTaps="handled"
-            >
-              {PROMPT_CHIPS.map((chip) => (
-                <TouchableOpacity
-                  key={chip}
-                  style={styles.promptChip}
-                  activeOpacity={0.8}
-                  onPress={() => handleSend(chip)}
-                  disabled={inputLocked || isSending}
-                >
-                  <Text style={styles.promptChipText}>{chip}</Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          )}
-        </View>
-      </View>
-    );
-  };
-
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
-        {/* الهيدر */}
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.glassBtn} onPress={() => navigation.goBack()}>
-            <Ionicons name="arrow-forward" size={18} color={INK} />
-          </TouchableOpacity>
-
-          <View style={styles.headerCenter}>
-            <Text style={styles.headerTitle}>منسق الأزياء الذكي</Text>
-          </View>
-
-          <View style={styles.headerActions}>
-            <TouchableOpacity
-              style={styles.glassBtn}
-              onPress={handleNewConversation}
-              disabled={isInitializing}
-              accessibilityRole="button"
-              accessibilityLabel="محادثة جديدة"
-            >
-              <Ionicons name="refresh-outline" size={18} color={INK} />
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={styles.glassBtn}
-              onPress={handleDeleteConversation}
-              disabled={isInitializing || isSending || !conversationId}
-              accessibilityRole="button"
-              accessibilityLabel="حذف المحادثة"
-            >
-              <Ionicons name="trash-outline" size={17} color={DANGER} />
-            </TouchableOpacity>
-          </View>
-        </View>
+        <ChatHeader
+          navigation={navigation}
+          onNewConversation={handleNewConversation}
+          onDeleteConversation={handleDeleteConversation}
+          newConversationDisabled={isInitializing}
+          deleteConversationDisabled={isInitializing || isSending || !conversationId}
+        />
 
         {conversationError && (
           <View style={styles.conversationError}>
@@ -876,135 +1097,71 @@ export default function AIChatScreen({ navigation, route }) {
         <FlatList
           ref={listRef}
           data={messages}
-          keyExtractor={(item) => item.id}
+          keyExtractor={(item, index) => `${item._id || item.id || 'item'}-${index}`}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          renderItem={renderMessage}
+          renderItem={({ item }) => (
+            <ChatMessage
+              item={item}
+              messages={messages}
+              navigation={navigation}
+              isSending={isSending}
+              inputLocked={inputLocked}
+              onRetry={handleRetry}
+              onSend={handleSend}
+              renderStructuredResponse={(data, messageId) => (
+                <StructuredResponse
+                  data={data}
+                  messageId={messageId}
+                  activeTabByMsg={activeTabByMsg}
+                  setActiveTabByMsg={setActiveTabByMsg}
+                  feedbackByOutfitId={feedbackByOutfitId}
+                  feedbackPendingByOutfitId={feedbackPendingByOutfitId}
+                  onFeedback={handleStylistFeedback}
+                  onOpenLink={openExternalLink}
+                  onSave={handleSaveToWardrobe}
+                  savingItemId={savingItemId}
+                />
+              )}
+            />
+          )}
           onContentSizeChange={() => {
             if (!isWelcomeOnly) {
               requestAnimationFrame(() => listRef.current?.scrollToEnd({ animated: true }));
             }
           }}
           ListFooterComponent={
-            isSending ? (
-              <View style={[styles.messageRow, styles.messageRowAI]}>
-                <View style={styles.avatarCircle}>
-                  <Ionicons name="chatbubble-ellipses-outline" size={13} color={ACCENT} />
-                </View>
-                <View style={[styles.bubble, styles.aiBubble, styles.loadingBubble]}>
-                  <ActivityIndicator size="small" color={ACCENT} />
-                  <Text style={styles.loadingText}>
-                    {showSlowHint
-                      ? 'الطلب أخد وقت أطول من المعتاد، لحظات ونكمل...'
-                      : 'جاري تجهيز أفضل إطلالة...'}
-                  </Text>
-                  <TouchableOpacity onPress={handleCancel} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                    <Text style={styles.cancelText}>إلغاء</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ) : null
+            isSending ? <SendingIndicator showSlowHint={showSlowHint} onCancel={handleCancel} /> : null
           }
         />
 
-        {/* ردود سريعة لاستكمال الحوار */}
-        {showFollowUps && (
-          <View style={styles.followUpsWrap}>
-            {followUps.map((text) => (
-              <TouchableOpacity
-                key={text}
-                style={styles.followUpChip}
-                activeOpacity={0.8}
-                onPress={() => handleSend(text)}
-              >
-                <Text style={styles.followUpText}>{text}</Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        )}
-
-        {pendingImage && (
-          <View style={styles.pendingImageBar}>
-            <Image source={{ uri: pendingImage.previewUri }} style={styles.pendingImageThumb} />
-            <Text style={styles.pendingImageText}>جاهزة للإرسال</Text>
-            <TouchableOpacity
-              onPress={() => setPendingImage(null)}
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            >
-              <Ionicons name="close-circle" size={20} color={DANGER} />
-            </TouchableOpacity>
-          </View>
-        )}
-
-        {/* شريط الإدخال */}
-        <View style={styles.inputBarWrapper}>
-          <View style={[styles.inputBar, quotaReached && styles.inputBarLocked]}>
-            {quotaBerryRemaining != null && (
-              <View
-                style={styles.berryQuota}
-                accessibilityRole="text"
-                accessibilityLabel={`${quotaBerryRemaining} من 5 رسائل متبقية`}
-              >
-                {Array.from({ length: 5 }, (_, index) => {
-                  return (
-                    <View
-                      key={index}
-                      style={[
-                        styles.berry,
-                        index < quotaBerryRemaining ? styles.berryAvailable : styles.berryUsed,
-                      ]}
-                    />
-                  );
-                })}
-                <Text style={styles.berryQuotaText}>{quotaBerryRemaining} / 5</Text>
-              </View>
-            )}
-
-            <TouchableOpacity
-              style={styles.inputIconBtn}
-              activeOpacity={0.8}
-              onPress={handleAttachImage}
-              disabled={isUploadingImage || inputLocked || isSending}
-            >
-              {isUploadingImage ? (
-                <ActivityIndicator size="small" color={ACCENT} />
-              ) : (
-                <Ionicons name="camera-outline" size={20} color={ACCENT} />
-              )}
-            </TouchableOpacity>
-
-            <TextInput
-              style={styles.input}
-              placeholder={
-                quotaReached ? 'انتهت حصة الرسائل في باقتك الحالية' : 'اسألي عن تنسيق طقم أو مناسبة...'
-              }
-              placeholderTextColor="#B2A8AF"
-              value={input}
-              onChangeText={setInput}
-              textAlign="right"
-              returnKeyType="send"
-              onSubmitEditing={() => handleSend()}
-              editable={!isSending && !inputLocked}
-            />
-
-            <TouchableOpacity
-              style={[
-                styles.sendBtn,
-                ((!input.trim() && !pendingImage) || inputLocked || isSending) && styles.sendBtnDisabled,
-              ]}
-              onPress={() => handleSend()}
-              disabled={(!input.trim() && !pendingImage) || inputLocked || isSending}
-              activeOpacity={0.85}
-            >
-              <Ionicons name="send" size={15} color="#fff" style={{ transform: [{ rotate: '180deg' }] }} />
-            </TouchableOpacity>
-          </View>
-        </View>
+        {showFollowUps && <FollowUpChips suggestions={followUps} onSend={handleSend} />}
+        <ChatComposer
+          pendingImage={pendingImage}
+          onClearImage={() => setPendingImage(null)}
+          quotaReached={quotaReached}
+          quotaBerryRemaining={quotaBerryRemaining}
+          onAttachImage={handleAttachImage}
+          isUploadingImage={isUploadingImage}
+          inputLocked={inputLocked}
+          isSending={isSending}
+          input={input}
+          onChangeInput={setInput}
+          onSend={handleSend}
+        />
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
+
+// ✅ الضيف مايفتحش الشاشة دي ولا يبعت أي طلب للسيرفر (كان بيرجع 401)
+// الحماية بتتطبق على الشاشة نفسها، فمهما اتفتحت من أي مكان الضيف هيشوف طلب تسجيل الدخول
+export default withGuestGuard(AIChatScreen, {
+  title: 'المساعد الذكي',
+  message: 'سجّل دخولك للدردشة مع منسق الأزياء الذكي.',
+  icon: 'sparkles-outline',
+});
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: BG },
@@ -1083,6 +1240,13 @@ const styles = StyleSheet.create({
   bubbleSending: { opacity: 0.7 },
   bubbleFailed: { backgroundColor: '#9B5560' },
   bubbleText: { fontSize: 14, lineHeight: 21 },
+  missingSlotsNote: {
+    marginTop: 6,
+    color: MUTED,
+    fontSize: 12,
+    lineHeight: 18,
+    textAlign: 'right',
+  },
   aiText: { color: INK, textAlign: 'right' },
   userText: { color: '#fff', textAlign: 'right' },
   messageImagePreview: { width: 150, height: 150, borderRadius: 14, marginBottom: 8 },
@@ -1114,7 +1278,15 @@ const styles = StyleSheet.create({
   pillTabText: { fontSize: 11.5, fontWeight: '700', color: MUTED },
   pillTabTextActive: { color: '#fff' },
 
-  imageGrid: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 8 },
+  imageGrid: { flexDirection: 'row-reverse', gap: 8, paddingVertical: 2 },
+  outfitGroups: { gap: 12 },
+  outfitGroup: { gap: 6 },
+  outfitTitle: {
+    color: INK,
+    fontSize: 12,
+    fontWeight: '700',
+    textAlign: 'right',
+  },
   feedbackRow: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
@@ -1131,8 +1303,8 @@ const styles = StyleSheet.create({
   },
   feedbackButtonSelected: { backgroundColor: ACCENT },
   gridCell: {
-    width: '31%',
-    aspectRatio: 1,
+    width: 100,
+    height: 100,
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: '#FAF7F4',
@@ -1175,11 +1347,17 @@ const styles = StyleSheet.create({
   },
   bookingActionText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' },
   followUpsWrap: {
-    flexDirection: 'row-reverse',
-    flexWrap: 'wrap',
-    gap: 8,
+    flexGrow: 0,
+    flexShrink: 0,
+    height: 42,
     paddingHorizontal: 16,
-    paddingBottom: 6,
+    marginBottom: 4,
+  },
+  followUpsRow: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 8,
+    paddingVertical: 2,
   },
   followUpChip: {
     backgroundColor: '#FFFFFF',
@@ -1201,7 +1379,7 @@ const styles = StyleSheet.create({
   pendingImageThumb: { width: 40, height: 40, borderRadius: 10 },
   pendingImageText: { flex: 1, fontSize: 12, color: MUTED, textAlign: 'right' },
 
-  inputBarWrapper: { paddingHorizontal: 16, paddingBottom: 14, paddingTop: 4 },
+  inputBarWrapper: { paddingHorizontal: 16, paddingBottom: 8, paddingTop: 4 },
   inputBar: {
     flexDirection: 'row-reverse',
     alignItems: 'center',

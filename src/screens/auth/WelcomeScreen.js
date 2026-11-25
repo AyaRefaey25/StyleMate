@@ -1,97 +1,129 @@
-import React, { useContext } from "react";
+import React, { useContext, useState } from "react";
 import {
   View,
   Text,
   TouchableOpacity,
-  SafeAreaView,
   StyleSheet,
   Platform,
+  Modal,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 
 export default function WelcomeScreen({ navigation }) {
   const { enterAsGuest } = useContext(AuthContext);
+  const [roleModalVisible, setRoleModalVisible] = useState(false);
 
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         
-        {/* الشعار المركزي الراقي */}
-        <View style={styles.logoContainer}>
-          <Ionicons
-            name="shirt-outline"
-            size={78}
-            color="#7C313D"
-          />
+        {/* العنصر البيضاوي الأنيق وبداخله شعار مرافق */}
+        <View style={styles.heroOvalContainer}>
+          <View style={styles.brandBadge}>
+            <Text style={styles.brandBadgeTitle}>Murafiq</Text>
+            <View style={styles.accentLine} />
+          </View>
         </View>
 
         {/* العنوان والترحيب */}
-        <Text style={styles.brandTitle}>Murafiq</Text>
-        <Text style={styles.title}>أهلاً بك في منصة مرافق</Text>
+        <Text style={styles.title}>احصل علي  أفضل الإطلالات</Text>
 
         {/* الوصف التعريفي */}
         <Text style={styles.subtitle}>
-          وجهتك الأولى لاستشارات المظهر وتنسيق الإطلالات ومرافق التسوق
+          وجهتك الأولى لاستشارات المظهر وتنسيق الإطلالات ومرافق التسوق بأعلى معايير الأناقة.
         </Text>
 
-        {/* زر التصفح كزائر (Primary) */}
+        {/* أزرار التسجيل والدخول الرئيسية */}
+        <View style={styles.buttonsRow}>
+          {/* زرار إنشاء حساب */}
+          <TouchableOpacity
+            style={styles.outlineButton}
+            onPress={() => navigation.navigate("Register")}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.outlineButtonText}>إنشاء حساب</Text>
+          </TouchableOpacity>
+
+          {/* زرار تسجيل الدخول - يفتح نافذة اختيار الدور (عميل أو مرافق) */}
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={() => setRoleModalVisible(true)}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.primaryButtonText}>تسجيل الدخول</Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* زرار استكشف كضيف */}
         <TouchableOpacity
-          style={styles.primaryButton}
+          style={styles.secondaryButton}
           onPress={() => enterAsGuest()}
           activeOpacity={0.85}
         >
-          <Text style={styles.primaryButtonText}>استكشف</Text>
+          <Text style={styles.secondaryButtonText}>استمر كضيف</Text>
         </TouchableOpacity>
 
-        {/* زر إنشاء حساب عميل (Secondary / Accent) */}
-        <TouchableOpacity
-          style={styles.secondaryButton}
-          onPress={() => navigation.navigate("Register")}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.secondaryButtonText}>ابدأ </Text>
-        </TouchableOpacity>
-
-        {/* زر الانضمام كمرافق (Outline) */}
-        <TouchableOpacity
-          style={styles.outlineButton}
-          onPress={() => navigation.navigate("RegisterHelper")}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.outlineButtonText}>انضم إلينا كمرافق تسوق</Text>
-        </TouchableOpacity>
-
-        {/* قسم تسجيل الدخول للحسابات المسجلة مسبقاً */}
-        <Text style={styles.loginText}>لديك حساب بالفعل؟</Text>
-        
-        <View style={styles.loginOptions}>
+        {/* خيار الانضمام كمرافق */}
+        <View style={styles.footerLinksContainer}>
           <TouchableOpacity
-            style={styles.loginChip}
-            activeOpacity={0.8}
-            onPress={() =>
-              navigation.navigate("Login", {
-                role: "customer",
-              })
-            }
+            onPress={() => navigation.navigate("RegisterHelper")}
+            activeOpacity={0.7}
           >
-            <Text style={styles.loginChipText}>عميل</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.loginChip}
-            activeOpacity={0.8}
-            onPress={() =>
-              navigation.navigate("Login", {
-                role: "companion",
-              })
-            }
-          >
-            <Text style={styles.loginChipText}>مرافق</Text>
+            <Text style={styles.linkText}>هل تبحث عن عمل؟ <Text style={styles.linkBold}>انضم إلينا كمرافق تسوق</Text></Text>
           </TouchableOpacity>
         </View>
 
       </View>
+
+      {/* نافذة منبثقة (Modal) راقية لاختيار نوع تسجيل الدخول (عميل أو مرافق) */}
+      <Modal
+        visible={roleModalVisible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={() => setRoleModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <Text style={styles.modalTitle}>اختر نوع الحساب</Text>
+            <Text style={styles.modalSubtitle}>حدد طريقتك لتسجيل الدخول إلى منصة مرافق</Text>
+
+            <TouchableOpacity
+              style={styles.modalButtonPrimary}
+              onPress={() => {
+                setRoleModalVisible(false);
+                navigation.navigate("Login", { role: "customer" });
+              }}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="person-outline" size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
+              <Text style={styles.modalButtonPrimaryText}>  عميل</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.modalButtonSecondary}
+              onPress={() => {
+                setRoleModalVisible(false);
+                navigation.navigate("Login", { role: "companion" });
+              }}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="briefcase-outline" size={18} color="#7C313D" style={{ marginLeft: 8 }} />
+              <Text style={styles.modalButtonSecondaryText}>  مرافق  </Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={styles.modalCloseButton}
+              onPress={() => setRoleModalVisible(false)}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.modalCloseText}>إلغاء</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
@@ -99,123 +131,196 @@ export default function WelcomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7", // أوف وايت عاجي هادئ
+    backgroundColor: "#FBF9F7",
   },
   content: {
     flex: 1,
     justifyContent: "center",
+    alignItems: "center",
     paddingHorizontal: 28,
   },
-  logoContainer: {
-    width: 154,
-    height: 154,
-    borderRadius: 77,
-    backgroundColor: "#FAF7F4", // خلفية دافئة جداً
+  heroOvalContainer: {
+    width: 210,
+    height: 270,
+    borderRadius: 110,
+    backgroundColor: "#FAF7F4",
     justifyContent: "center",
     alignItems: "center",
-    alignSelf: "center",
-    marginBottom: 20,
+    marginBottom: 28,
     borderWidth: 1.5,
     borderColor: "#ECE5DE",
-    elevation: 2,
+    elevation: 3,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
   },
-  brandTitle: {
-    fontSize: 34,
+  brandBadge: {
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  brandBadgeTitle: {
+    fontSize: 38,
     fontFamily: Platform.OS === "ios" ? "Georgia" : "serif",
     fontWeight: "700",
-    color: "#7C313D", // البورجندي الأساسي
-    textAlign: "center",
-    letterSpacing: 2,
-    marginBottom: 6,
+    color: "#7C313D",
+    letterSpacing: 1.5,
+  },
+  accentLine: {
+    width: 24,
+    height: 2,
+    backgroundColor: "#DFCEB4",
+    borderRadius: 2,
+    marginTop: 6,
   },
   title: {
-    fontSize: 21,
+    fontSize: 24,
     fontWeight: "800",
-    color: "#1F1A1B", // رمادي فحمي داكن
+    color: "#1F1A1B",
     textAlign: "center",
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 13.5,
+    fontSize: 13,
     color: "#6B6264",
     textAlign: "center",
-    lineHeight: 22,
+    lineHeight: 20,
     marginBottom: 28,
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
   },
-  primaryButton: {
-    height: 52,
-    backgroundColor: "#7C313D", // بورجندي
-    borderRadius: 16,
-    justifyContent: "center",
-    alignItems: "center",
+  buttonsRow: {
+    flexDirection: "row-reverse",
+    gap: 12,
+    width: "100%",
     marginBottom: 12,
-    elevation: 3,
-    shadowColor: "#7C313D",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.25,
-    shadowRadius: 5,
-  },
-  primaryButtonText: {
-    color: "#FFFFFF",
-    fontSize: 15.5,
-    fontWeight: "800",
-  },
-  secondaryButton: {
-    height: 52,
-    backgroundColor: "#E8DCC4", // بيج كريمي دافئ (Accent)
-    borderRadius: 16,
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 12,
-  },
-  secondaryButtonText: {
-    color: "#1F1A1B", // رمادي فحمي للوضوح
-    fontSize: 15,
-    fontWeight: "800",
   },
   outlineButton: {
-    height: 52,
+    flex: 1,
+    height: 50,
     backgroundColor: "#FFFFFF",
     borderWidth: 1.2,
     borderColor: "#ECE5DE",
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 22,
   },
   outlineButtonText: {
     color: "#1F1A1B",
-    fontSize: 14.5,
+    fontSize: 14,
     fontWeight: "700",
   },
-  loginText: {
-    textAlign: "center",
-    color: "#6B6264",
-    fontSize: 12.5,
-    marginBottom: 10,
-    fontWeight: "600",
-  },
-  loginOptions: {
-    flexDirection: "row-reverse",
+  primaryButton: {
+    flex: 1,
+    height: 50,
+    backgroundColor: "#7C313D",
+    borderRadius: 16,
     justifyContent: "center",
-    gap: 12,
+    alignItems: "center",
+    elevation: 3,
+    shadowColor: "#7C313D",
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
   },
-  loginChip: {
-    backgroundColor: "#F0E8DC", // شمبانيا بيج هادئ
-    paddingVertical: 9,
-    paddingHorizontal: 22,
-    borderRadius: 20,
+  primaryButtonText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  secondaryButton: {
+    width: "100%",
+    height: 50,
+    backgroundColor: "#F2ECE4",
+    borderRadius: 16,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 20,
+  },
+  secondaryButtonText: {
+    color: "#1F1A1B",
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  footerLinksContainer: {
+    alignItems: "center",
+    marginTop: 4,
+  },
+  linkText: {
+    fontSize: 12.5,
+    color: "#6B6264",
+  },
+  linkBold: {
+    color: "#7C313D",
+    fontWeight: "800",
+  },
+  // Modal Styles
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(31, 26, 27, 0.5)",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 24,
+  },
+  modalContent: {
+    width: "100%",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 24,
+    padding: 24,
+    alignItems: "center",
     borderWidth: 1,
     borderColor: "#ECE5DE",
   },
-  loginChipText: {
-    color: "#7C313D", // بورجندي
+  modalTitle: {
+    fontSize: 18,
     fontWeight: "800",
+    color: "#1F1A1B",
+    marginBottom: 6,
+    textAlign: "center",
+  },
+  modalSubtitle: {
+    fontSize: 12.5,
+    color: "#6B6264",
+    textAlign: "center",
+    marginBottom: 22,
+  },
+  modalButtonPrimary: {
+    flexDirection: "row-reverse",
+    width: "100%",
+    height: 48,
+    backgroundColor: "#7C313D",
+    borderRadius: 14,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 10,
+  },
+  modalButtonPrimaryText: {
+    color: "#FFFFFF",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  modalButtonSecondary: {
+    flexDirection: "row-reverse",
+    width: "100%",
+    height: 48,
+    backgroundColor: "#FAF7F4",
+    borderWidth: 1.2,
+    borderColor: "#EAD7DC",
+    borderRadius: 14,
+    justifyContent: "center",
+    alignItems: "center",
+    marginBottom: 16,
+  },
+  modalButtonSecondaryText: {
+    color: "#7C313D",
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  modalCloseButton: {
+    paddingVertical: 8,
+  },
+  modalCloseText: {
+    color: "#6B6264",
     fontSize: 13,
+    fontWeight: "700",
   },
 });

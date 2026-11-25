@@ -25,7 +25,6 @@ export default function ConversationsListScreen({ navigation }) {
   const fetchConversations = useCallback(async () => {
     try {
       setLoading(true);
-      // دعم كافة مسميات حساب المرافق طبقاً لتقرير الفرونت إند
       const isStylistRole =
         user?.role === "stylist" ||
         user?.role === "companion" ||
@@ -42,7 +41,6 @@ export default function ConversationsListScreen({ navigation }) {
       else if (Array.isArray(resData?.bookings)) bookingsList = resData.bookings;
 
       if (Array.isArray(bookingsList) && bookingsList.length > 0) {
-        // ترتيب الحجوزات من الأحدث إلى الأقدم
         const sortedList = [...bookingsList].sort(
           (a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
         );
@@ -66,7 +64,6 @@ export default function ConversationsListScreen({ navigation }) {
             ? clientUser.profileImage || clientUser.avatar || clientObj.profileImage
             : stylistUser.profileImage || stylistUser.avatar || stylistObj.profileImage;
 
-          // اعتماد معرف الحجز bookingId كمعرف حصري للمحادثة طبقاً لقواعد الباك إند
           formattedConversations.push({
             id: bookingId,
             bookingId: bookingId,
@@ -118,7 +115,6 @@ export default function ConversationsListScreen({ navigation }) {
       recipientAvatar: item.avatar,
     };
 
-    // تجربة الانتقال لاسم الشاشة الموحد مع تأمين الـ Fallback لتفادي خطأ Unhandled Action
     try {
       navigation.navigate("ChatScreen", chatParams);
     } catch {

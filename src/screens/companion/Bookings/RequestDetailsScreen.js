@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useContext, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -7,14 +7,15 @@ import {
   TouchableOpacity,
   Image,
   ActivityIndicator,
-  Alert,
   Platform,
   Linking,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import Feather from "@expo/vector-icons/Feather";
 
+import { useAppAlert } from "../../../context/AlertContext";
 import {
   getStylistBroadcastFeed,
   getStylistIncomingRequests,
@@ -36,8 +37,15 @@ const C = {
   warnText: "#8A5A00",
 };
 
-// المدة الافتراضية (بالدقائق) للطلبات القديمة التي لا تحتوي على مدة
 const DEFAULT_DURATION_MINUTES = 120;
+
+// ===== إعدادات المسافة فوق الشريط العائم (عدّليهم لو احتجتي) =====
+// المسافة اللي الشريط العائم معلّق بيها من تحت الشاشة (لو الارتفاع المقاس مش شامله)
+const TAB_BAR_FLOAT_GAP = 12;
+// ارتفاع الشريط لو مفيش TabNavigator بيرجّع الارتفاع (احتياطي)
+const FALLBACK_TAB_BAR_HEIGHT = 64;
+// المسافة بين الفوتر والشريط العائم
+const FOOTER_GAP_ABOVE_TAB = 12;
 
 const getSafeId = (value) => {
   if (!value) return null;
@@ -48,24 +56,12 @@ const getSafeId = (value) => {
   return String(value);
 };
 
-const showMessage = (title, message) => {
-  if (Platform.OS === "web") window.alert(`${title}\n${message}`);
-  else Alert.alert(title, message);
-};
-
 const toEnglishDigits = (value) =>
   String(value).replace(/[٠-٩۰-۹]/g, (d) => {
     const code = d.charCodeAt(0);
     return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
   });
 
-/**
- * استخراج مدة الجلسة (بالدقائق) من الطلب.
- * السيرفر لا يخزّن حقل duration، لذلك شاشة العميل تكتب المدة داخل الوصف:
- *   "مدة الجلسة: 2 ساعات"
- * ندعم أيضاً الصيغة القديمة: "... لمدة 2 ساعات"
- * ترجع null لو لم نجد مدة.
- */
 const parseDurationMinutes = (request) => {
   const direct = Number(request?.duration ?? request?.durationMinutes);
   if (Number.isFinite(direct) && direct > 0) return direct;
@@ -79,7 +75,6 @@ const parseDurationMinutes = (request) => {
   return null;
 };
 
-// إخفاء سطر المدة من الوصف المعروض لأنه معروض كشارة مستقلة
 const cleanDescription = (description) =>
   String(description || "")
     .replace(/^\s*مدة الجلسة\s*:.*$/gm, "")
@@ -131,6 +126,18 @@ function InfoCard({ icon, title, tone = "white", children }) {
 }
 
 export default function RequestDetailsScreen({ navigation, route }) {
+  const { showAlert } = useAppAlert();
+
+  // مساحة الشريط العائم: لو الشاشة جوه TabNavigator ناخد الارتفاع الفعلي منه،
+  // غير كده نستخدم القيم الاحتياطية + الـ safe area السفلية.
+  const insets = useSafeAreaInsets();
+  const measuredTabBarHeight = useContext(BottomTabBarHeightContext);
+  const tabBarSpace =
+    (measuredTabBarHeight != null
+      ? measuredTabBarHeight
+      : insets.bottom + FALLBACK_TAB_BAR_HEIGHT) + TAB_BAR_FLOAT_GAP;
+  const footerBottomMargin = tabBarSpace + FOOTER_GAP_ABOVE_TAB;
+
   const routeParams = route?.params || {};
   const routeRequestId = getSafeId(
     routeParams.requestId || routeParams.id || routeParams.request?._id || routeParams.request?.id || routeParams.bookingId
@@ -148,15 +155,11 @@ export default function RequestDetailsScreen({ navigation, route }) {
 
   const reqId = getSafeId(requestData?._id || requestData?.id || paramRequestId || routeRequestId);
 
-  const isDirect =
-    typeof directParam === "boolean"
-      ? directParam
-      : Boolean(
-          requestData?.visibility === "direct" ||
-            requestData?.targetStylistId ||
-            requestData?.stylistId ||
-            requestData?.stylist
-        );
+  const isDirect = Boolean(
+    directParam === true ||
+      requestData?.visibility === "direct" ||
+      Boolean(requestData?.targetStylistId)
+  );
   const request = requestData;
   const client = request?.client || request?.clientId || request?.user || {};
   const clientName = client.name || client.nameAr || "عميل مرافق";
@@ -181,7 +184,6 @@ export default function RequestDetailsScreen({ navigation, route }) {
 
   const targetBudget = request?.budgetRange?.min ?? request?.price ?? request?.budget ?? null;
 
-  /* ------------------------------- المدة ------------------------------- */
   const parsedDuration = parseDurationMinutes(request);
   const durationIsAssumed = Boolean(request) && parsedDuration === null;
   const durationMinutes = parsedDuration ?? DEFAULT_DURATION_MINUTES;
@@ -224,9 +226,8 @@ export default function RequestDetailsScreen({ navigation, route }) {
     };
   }, [reqId, isDirect]);
 
-  /* ------------------------------ مكان اللقاء ------------------------------ */
   const meeting = request?.meetingLocation || {};
-  const coords = Array.isArray(meeting?.location?.coordinates) ? meeting.location.coordinates : null; // [lng, lat]
+  const coords = Array.isArray(meeting?.location?.coordinates) ? meeting.location.coordinates : null;
   const meetingAddress =
     meeting.address ||
     meeting.city ||
@@ -237,7 +238,9 @@ export default function RequestDetailsScreen({ navigation, route }) {
   const openMeetingPlace = () => {
     const query = coords ? `${coords[1]},${coords[0]}` : encodeURIComponent(meetingAddress);
     const url = `https://www.google.com/maps/search/?api=1&query=${query}`;
-    Linking.openURL(url).catch(() => showMessage("تنبيه", "تعذر فتح الخرائط."));
+    Linking.openURL(url).catch(() =>
+      showAlert("تنبيه", "تعذر فتح الخرائط.", { type: "warning" })
+    );
   };
 
   useEffect(() => {
@@ -295,11 +298,12 @@ export default function RequestDetailsScreen({ navigation, route }) {
     setLoadAttempt((attempt) => attempt + 1);
   };
 
-  // 1. قبول الموعد المباشر: يرسل عرضاً مُلزِماً للعميل بنفس السعر والمدة
   const handleAcceptBooking = async () => {
     if (loading) return;
     if (!reqId || targetBudget === null || !Number.isFinite(Number(targetBudget))) {
-      showMessage("بيانات غير مكتملة", "لا تتوفر بيانات كافية لتأكيد هذا الموعد.");
+      showAlert("بيانات غير مكتملة", "لا تتوفر بيانات كافية لتأكيد هذا الموعد.", {
+        type: "warning",
+      });
       return;
     }
 
@@ -312,39 +316,52 @@ export default function RequestDetailsScreen({ navigation, route }) {
           message: "تمت الموافقة وتأكيد الموعد المباشر بنفس السعر والشروط المحددة.",
         });
 
-        const successMsg =
-          "تم إرسال موافقتك للعميل. سيُسجَّل الموعد في جدولك بعد تأكيد العميل وتأمين الدفع.";
-        if (Platform.OS === "web") {
-          window.alert(successMsg);
-          navigation.goBack();
-        } else {
-          Alert.alert("تم إرسال موافقتك", successMsg, [
-            { text: "العودة للجدول", onPress: () => navigation.goBack() },
-          ]);
-        }
+        showAlert(
+          "تم إرسال موافقتك",
+          "تم إرسال موافقتك للعميل. سيُسجَّل الموعد في جدولك بعد تأكيد العميل وتأمين الدفع.",
+          {
+            type: "success",
+            confirmText: "العودة ",
+            onOk: () => navigation.reset({
+    index: 0,
+    routes: [{ name: "CompanionHome" }],
+  }),
+          }
+        );
       } catch (err) {
         const status = err?.response?.status;
         const serverMsg = err?.response?.data?.message || "";
 
         if (status === 409) {
-          showMessage("تنبيه", "تم إرسال عرضك على هذا الطلب بالفعل وهو في انتظار رد العميل.");
-          navigation.goBack();
+          showAlert(
+            "تنبيه",
+            "تم إرسال عرضك على هذا الطلب بالفعل وهو في انتظار رد العميل.",
+            {
+              type: "warning",
+              onOk: () => navigation.goBack(),
+            }
+          );
           return;
         }
         if (status === 403) {
-          showMessage(
+          showAlert(
             "غير مسموح",
-            serverMsg || "حسابك غير موثّق، أو وصلت للحد اليومي (5 عروض)."
+            serverMsg || "حسابك غير موثّق، أو وصلت للحد اليومي (5 عروض).",
+            { type: "error" }
           );
           return;
         }
         if (status === 400) {
-          showMessage("تعذر الإرسال", serverMsg || "الطلب منتهي أو لم يعد متاحاً.");
+          showAlert("تعذر الإرسال", serverMsg || "الطلب منتهي أو لم يعد متاحاً.", {
+            type: "error",
+          });
           return;
         }
 
         console.log("Error accepting request:", err?.response?.data || err.message);
-        showMessage("خطأ", serverMsg || "تعذر قبول الموعد حالياً، يرجى المحاولة لاحقاً.");
+        showAlert("خطأ", serverMsg || "تعذر قبول الموعد حالياً، يرجى المحاولة لاحقاً.", {
+          type: "error",
+        });
       } finally {
         setLoading(false);
       }
@@ -355,17 +372,15 @@ export default function RequestDetailsScreen({ navigation, route }) {
       : `\n\nمدة الجلسة: ${durationHours} ساعات.`;
     const confirmText = `هل أنت موافقة على تلبية هذا الموعد الخاص؟${assumedNote}`;
 
-    if (Platform.OS === "web") {
-      if (window.confirm(confirmText)) executeAccept();
-    } else {
-      Alert.alert("تأكيد قبول الموعد", confirmText, [
+    showAlert("تأكيد قبول الموعد", confirmText, {
+      type: "info",
+      buttons: [
         { text: "تراجع", style: "cancel" },
         { text: "تأكيد وقبول", onPress: executeAccept },
-      ]);
-    }
+      ],
+    });
   };
 
-  // 2. زر الاعتذار عن الطلب
   const handleDeclineBooking = async () => {
     if (loading) return;
 
@@ -373,28 +388,32 @@ export default function RequestDetailsScreen({ navigation, route }) {
       setLoading(true);
       try {
         await axiosInstance.patch(`/requests/${reqId}/decline`);
-        showMessage("تم", "تم الاعتذار عن تلبية الموعد بنجاح.");
-        navigation.goBack();
+        showAlert("تم بنجاح", "تم الاعتذار عن تلبية الموعد بنجاح.", {
+          type: "success",
+          onOk: () => navigation.goBack(),
+        });
       } catch (err) {
         console.log("Error declining request:", err?.response?.status, err?.response?.data || err.message);
-        showMessage("خطأ", err?.response?.data?.message || "تعذر الاعتذار عن الطلب.");
+        showAlert("خطأ", err?.response?.data?.message || "تعذر الاعتذار عن الطلب.", {
+          type: "error",
+        });
       } finally {
         setLoading(false);
       }
     };
 
-    if (Platform.OS === "web") {
-      if (window.confirm("هل ترغبين في الاعتذار عن هذا الموعد؟")) executeDecline();
-    } else {
-      Alert.alert("تأكيد الاعتذار", "هل ترغبين في الاعتذار عن هذا الموعد واستبعاده؟", [
+    showAlert("تأكيد الاعتذار", "هل ترغبين في الاعتذار عن هذا الموعد واستبعاده؟", {
+      type: "warning",
+      buttons: [
         { text: "إلغاء", style: "cancel" },
         { text: "تأكيد الاعتذار", style: "destructive", onPress: executeDecline },
-      ]);
-    }
+      ],
+    });
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    // edges بدون "bottom": مسافة الأسفل بنتحكم فيها إحنا (الفوتر) عشان متتحسبش مرتين
+    <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <View style={styles.header}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
@@ -427,7 +446,12 @@ export default function RequestDetailsScreen({ navigation, route }) {
         </View>
       ) : (
         <>
-          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+          {/* flex: 1 → بياخد المساحة المتبقية فوق الفوتر بالظبط، فمفيش حاجة بتتدارى */}
+          <ScrollView
+            style={styles.scroll}
+            contentContainerStyle={styles.content}
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.typeBadge}>
               <Ionicons
                 name={isDirect ? "sparkles" : "megaphone-outline"}
@@ -609,7 +633,8 @@ export default function RequestDetailsScreen({ navigation, route }) {
             ) : null}
           </ScrollView>
 
-          <View style={styles.footer}>
+          {/* الفوتر جزء من الـ layout تحت الـ ScrollView، ومرفوع فوق الشريط العائم بـ marginBottom */}
+          <View style={[styles.footer, { marginBottom: footerBottomMargin }]}>
             {isDirect ? (
               <>
                 <TouchableOpacity
@@ -690,7 +715,9 @@ const styles = StyleSheet.create({
   headerTitle: { fontSize: 17, fontWeight: "900", color: C.text },
   headerSpacer: { width: 44 },
 
-  content: { paddingHorizontal: 18, paddingTop: 6, paddingBottom: 120 },
+  scroll: { flex: 1 },
+  // الـ ScrollView بيقف فوق الفوتر تلقائياً، فمحتاجين مسافة صغيرة بس في آخر المحتوى
+  content: { paddingHorizontal: 18, paddingTop: 6, paddingBottom: 16 },
 
   typeBadge: {
     flexDirection: "row-reverse",
@@ -874,44 +901,42 @@ const styles = StyleSheet.create({
   budgetNum: { fontSize: 34, fontWeight: "900", color: "#FFFFFF" },
   budgetCurrency: { fontSize: 15, fontWeight: "800", color: "#F3E7D8" },
 
+  // مش absolute: جزء من الـ layout. marginBottom بييجي ديناميكي من الكومبوننت (footerBottomMargin)
   footer: {
-    position: "absolute",
-    bottom: 0,
-    left: 0,
-    right: 0,
+    marginHorizontal: 16,
     backgroundColor: "#FFFFFF",
-    paddingHorizontal: 18,
-    paddingTop: 14,
-    paddingBottom: Platform.OS === "ios" ? 30 : 16,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 22,
     flexDirection: "row-reverse",
     gap: 10,
-    elevation: 10,
+    borderWidth: 1,
+    borderColor: C.border,
+    elevation: 8,
     shadowColor: "#30242B",
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.1,
-    shadowRadius: 12,
+    shadowRadius: 10,
   },
   acceptBtn: {
     flex: 1,
     flexDirection: "row-reverse",
     backgroundColor: C.primary,
-    borderRadius: 20,
-    height: 54,
+    borderRadius: 16,
+    height: 50,
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
   },
   declineBtn: {
-    paddingHorizontal: 26,
-    height: 54,
-    borderRadius: 20,
+    paddingHorizontal: 22,
+    height: 50,
+    borderRadius: 16,
     backgroundColor: C.beige,
     alignItems: "center",
     justifyContent: "center",
   },
-  declineBtnText: { color: C.primary, fontWeight: "800", fontSize: 14.5 },
+  declineBtnText: { color: C.primary, fontWeight: "800", fontSize: 14 },
   retryBtn: {
     paddingHorizontal: 28,
     height: 48,

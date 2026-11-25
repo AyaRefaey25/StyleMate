@@ -13,7 +13,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 
 import Header from "../../components/Header";
-import SearchBar from "../../components/SearchBar";
 import HorizontalHelperCard from "../../components/HorizontalHelperCard";
 import { AuthContext } from "../../context/AuthContext";
 import { useUserLocation } from "../../hooks/useUserLocation";
@@ -33,7 +32,6 @@ const extractStylistList = (response) => {
 
 export default function HomeScreen({ navigation }) {
   const { user, isGuest } = useContext(AuthContext);
-  const [searchQuery, setSearchQuery] = useState("");
   const [favorites, setFavorites] = useState(new Set());
   const [stylists, setStylists] = useState([]);
   const [loadingStylists, setLoadingStylists] = useState(true);
@@ -44,7 +42,6 @@ export default function HomeScreen({ navigation }) {
   const handlePostRequest = () => navigation.navigate("PostRequest");
   const handleMenuPress = () => navigation.toggleDrawer?.();
   const handleNotificationPress = () => navigation.navigate("Notifications");
-  const handleLocationPress = () => navigation.navigate("ExploreScreen");
   const handleChatWithAI = () => navigation.navigate("AIChatScreen");
 
   const handleFavoritePress = (helperId, isFav) => {
@@ -105,49 +102,20 @@ export default function HomeScreen({ navigation }) {
     }, [location, user])
   );
 
-  const displayName =
-    user?.name || user?.email?.split("@")[0] || (isGuest ? "ضيفنا العزيز" : "عميل مرافق");
-
-  const getUserLocationString = () => {
-    if (typeof user?.governorate === "string" && user.governorate.trim()) {
-      return user.governorate;
-    }
-    if (typeof user?.city === "string" && user.city.trim()) {
-      return user.city;
-    }
-    if (typeof user?.area === "string" && user.area.trim()) {
-      return user.area;
-    }
-    if (location && typeof location === "object" && location.lat) {
-      return "موقعك الحالي";
-    }
-    return "القاهرة، مصر";
-  };
-
-  const userLocation = getUserLocationString();
-
   return (
-    <SafeAreaView style={styles.safeArea}>
-      {/* HEADER SECTION */}
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      {/* HEADER SECTION - بدون شريط بحث ومضبوط بأعلى الشاشة */}
       <View style={styles.Header}>
         <Header
-          userName={displayName}
-          location={userLocation}
           onMenuPress={handleMenuPress}
           onNotificationPress={handleNotificationPress}
-          onLocationPress={handleLocationPress}
-        />
-
-        {/* SEARCH BAR */}
-        <SearchBar
-          placeholder="ابحث عن مظهر، ستايلست، أو مناسبة..."
-          value={searchQuery}
-          onChangeText={setSearchQuery}
-          onSubmitEditing={() => navigation.navigate("ExploreMain", { query: searchQuery })}
         />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 20 }}>
+      <ScrollView 
+        showsVerticalScrollIndicator={false} 
+        contentContainerStyle={{ paddingBottom: 16 }}
+      >
         {/* HERO BANNER - AI STYLIST */}
         <ImageBackground
           source={{
@@ -179,7 +147,7 @@ export default function HomeScreen({ navigation }) {
           </View>
 
           {loadingStylists ? (
-            <ActivityIndicator color="#7C313D" style={{ marginVertical: 24 }} />
+            <ActivityIndicator color="#7C313D" style={{ marginVertical: 20 }} />
           ) : stylists.length === 0 ? (
             <Text style={styles.emptyNotice}>لا يوجد مرافقون متاحون في منطقتك حالياً</Text>
           ) : (
@@ -216,7 +184,7 @@ export default function HomeScreen({ navigation }) {
               انشر طلبك الآن واستقبل عروض أسعار من أمهر المنسقين مجاناً!
             </Text>
             <TouchableOpacity style={styles.buttoncta} activeOpacity={0.85} onPress={handlePostRequest}>
-              <Text style={styles.buttonCtaText}>انشر طلب مرافقة جديد</Text>
+              <Text style={styles.buttonCtaText}>انشر طلب مرافقة</Text>
             </TouchableOpacity>
           </View>
         </ImageBackground>
@@ -228,25 +196,28 @@ export default function HomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FBF9F7", // أوف وايت عاجي هادئ
+    backgroundColor: "#FBF9F7",
   },
   Header: {
-backgroundColor: "rgba(255, 255, 255, 0.92)", // للكروت وشريط البحث
-borderColor: "#EAD7DC",                        // إطار بورجندي ناعم جداً    width: "100%",
-    paddingVertical: 20,
-    paddingHorizontal: 18,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-    elevation: 4,
+    backgroundColor: "rgba(255, 255, 255, 0.95)",
+    borderBottomWidth: 1,
+    borderColor: "#EAD7DC",
+    width: "100%",
+    paddingTop: 6,
+    paddingBottom: 8,
+    paddingHorizontal: 16,
+    borderBottomLeftRadius: 22,
+    borderBottomRightRadius: 22,
+    elevation: 3,
     shadowColor: "#7C313D",
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
   },
   hero: {
-    height: 185,
+    height: 165,
     marginHorizontal: 16,
-    marginTop: 18,
+    marginTop: 14,
     justifyContent: "center",
     overflow: "hidden",
     borderRadius: 22,
@@ -255,77 +226,77 @@ borderColor: "#EAD7DC",                        // إطار بورجندي ناع
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(31, 26, 27, 0.45)", // داكن خفيف يحفظ تباين الخطوط البيضاء
+    backgroundColor: "rgba(31, 26, 27, 0.45)",
   },
   heroContent: {
-    padding: 20,
+    padding: 16,
     alignItems: "flex-end",
   },
   subtitle: {
     color: "#FFFFFF",
-    marginTop: 4,
-    marginBottom: 14,
+    marginTop: 2,
+    marginBottom: 10,
     textAlign: "right",
-    fontSize: 13.5,
+    fontSize: 12.5,
     fontWeight: "700",
-    lineHeight: 20,
+    lineHeight: 18,
     textShadowColor: "rgba(0, 0, 0, 0.3)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
   buttonAI: {
-    backgroundColor: "#E8DCC4", // بيج كريمي دافئ (Accent)
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-    borderRadius: 18,
+    backgroundColor: "#E8DCC4",
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: 14,
   },
   buttonAIText: {
-    color: "#1F1A1B", // رمادي فحمي داكن
+    color: "#1F1A1B",
     fontWeight: "800",
-    fontSize: 12.5,
+    fontSize: 11.5,
   },
   buttoncta: {
-    backgroundColor: "#7C313D", // بورجندي صريح
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    borderRadius: 18,
+    backgroundColor: "#7C313D",
+    paddingVertical: 7,
+    paddingHorizontal: 16,
+    borderRadius: 14,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.2)",
   },
   buttonCtaText: {
     color: "#FFFFFF",
     fontWeight: "800",
-    fontSize: 12.5,
+    fontSize: 11.5,
   },
   section: {
-    marginTop: 22,
+    marginTop: 14,
     paddingHorizontal: 16,
   },
   sectionHeaderRow: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12,
+    marginBottom: 8,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 14.5,
     fontWeight: "800",
-    color: "#1F1A1B", // نص رمادي فحمي متناغم
+    color: "#1F1A1B",
     textAlign: "right",
   },
   seeAllText: {
-    fontSize: 12.5,
+    fontSize: 12,
     fontWeight: "800",
-    color: "#7C313D", // رابط باللون البورجندي
+    color: "#7C313D",
   },
   emptyNotice: {
     textAlign: "center",
     color: "#6B6264",
-    fontSize: 12.5,
-    marginVertical: 20,
+    fontSize: 12,
+    marginVertical: 12,
     backgroundColor: "#FFFFFF",
-    padding: 16,
-    borderRadius: 16,
+    padding: 12,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: "#ECE5DE",
   },

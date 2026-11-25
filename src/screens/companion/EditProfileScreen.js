@@ -7,9 +7,7 @@ import {
   TouchableOpacity,
   TextInput,
   Image,
-
   ActivityIndicator,
-  Alert,
   Platform,
   KeyboardAvoidingView,
 } from "react-native";
@@ -19,6 +17,7 @@ import Feather from "@expo/vector-icons/Feather";
 import * as ImagePicker from "expo-image-picker";
 
 import { AuthContext } from "../../context/AuthContext";
+import { useAppAlert } from "../../context/AlertContext";
 import {
   getMyStylistProfile,
   createStylistProfile,
@@ -40,6 +39,7 @@ const PRESET_LANGUAGES = ["العربية", "الإنجليزية", "الفرن�
 
 export default function EditProfileScreen({ navigation }) {
   const { user, updateProfileLocal, refreshUserProfile } = useContext(AuthContext);
+  const { showAlert } = useAppAlert();
 
   const [loadingInitial, setLoadingInitial] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -62,16 +62,7 @@ export default function EditProfileScreen({ navigation }) {
   const [workingAreaText, setWorkingAreaText] = useState("");
   const [uploadingPortfolio, setUploadingPortfolio] = useState(false);
 
-  const showAlert = (title, message, onOk) => {
-    if (Platform.OS === "web") {
-      window.alert(`${title}\n${message}`);
-      if (onOk) onOk();
-    } else {
-      Alert.alert(title, message, [{ text: "حسناً", onPress: onOk }]);
-    }
-  };
-
-  // 1. فحص وجود البروفايل عند فتح الشاشة
+  // فحص وجود البروفايل عند فتح الشاشة
   useEffect(() => {
     const loadProfileData = async () => {
       try {
@@ -112,7 +103,9 @@ export default function EditProfileScreen({ navigation }) {
     try {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        showAlert("الإذن مطلوب", "نحتاج إذن الوصول لمعرض الصور لتغيير صورتك الشخصية");
+        showAlert("الإذن مطلوب", "نحتاج إذن الوصول لمعرض الصور لتغيير صورتك الشخصية", {
+          type: "warning",
+        });
         return;
       }
 
@@ -150,10 +143,12 @@ export default function EditProfileScreen({ navigation }) {
         await refreshUserProfile();
       }
 
-      showAlert("تم بنجاح", "تم تحديث الصورة الشخصية بنجاح");
+      showAlert("تم بنجاح", "تم تحديث الصورة الشخصية بنجاح", { type: "success" });
     } catch (error) {
       console.log("Avatar upload error:", error?.response?.data || error.message);
-      showAlert("خطأ", "فشل تغيير الصورة الشخصية، يرجى المحاولة لاحقاً");
+      showAlert("خطأ", "فشل تغيير الصورة الشخصية، يرجى المحاولة لاحقاً", {
+        type: "error",
+      });
     } finally {
       setUploadingAvatar(false);
     }
@@ -194,7 +189,9 @@ export default function EditProfileScreen({ navigation }) {
   const handlePickAndUploadPortfolio = async () => {
     const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!perm.granted) {
-      showAlert("الإذن مطلوب", "نحتاج إذن الوصول للصور لإضافة أعمالك لمعرض التنسيقات");
+      showAlert("الإذن مطلوب", "نحتاج إذن الوصول للصور لإضافة أعمالك لمعرض التنسيقات", {
+        type: "warning",
+      });
       return;
     }
 
@@ -217,7 +214,9 @@ export default function EditProfileScreen({ navigation }) {
         throw new Error("تعذر استلام رابط الصورة");
       }
     } catch (err) {
-      showAlert("خطأ", "فشل رفع الصورة إلى السيرفر، يرجى المحاولة مرة أخرى");
+      showAlert("خطأ", "فشل رفع الصورة إلى السيرفر، يرجى المحاولة مرة أخرى", {
+        type: "error",
+      });
     } finally {
       setUploadingPortfolio(false);
     }
@@ -251,12 +250,16 @@ export default function EditProfileScreen({ navigation }) {
   const handleSaveProfile = async () => {
     const priceNum = Number(hourlyPrice);
     if (isNaN(priceNum) || priceNum < 100) {
-      showAlert("تنبيه في السعر", "سعر الساعة يجب ألا يقل عن 100 جنيه مصري (شروط المنصة)");
+      showAlert("تنبيه في السعر", "سعر الساعة يجب ألا يقل عن 100 جنيه مصري (شروط المنصة)", {
+        type: "warning",
+      });
       return;
     }
 
     if (!bio.trim()) {
-      showAlert("تنبيه", "يرجى كتابة نبذة تعريفية قصيرة توضح خبرتك وأسلوبك للعملاء");
+      showAlert("تنبيه", "يرجى كتابة نبذة تعريفية قصيرة توضح خبرتك وأسلوبك للعملاء", {
+        type: "warning",
+      });
       return;
     }
 
@@ -282,9 +285,13 @@ export default function EditProfileScreen({ navigation }) {
       }
 
       showAlert(
-        "تم الحفظ بنجاح 🎉",
+        "تم الحفظ بنجاح",
         "تم تحديث ونشر ملفك التجاري بنجاح! سيظهر حسابك للعملاء في نتائج البحث والاستكشاف.",
-        () => navigation.goBack()
+        {
+          type: "success",
+          confirmText: "حسناً",
+          onOk: () => navigation.goBack(),
+        }
       );
     } catch (err) {
       console.log("Save Profile Error:", err.response?.data || err.message);
@@ -292,7 +299,7 @@ export default function EditProfileScreen({ navigation }) {
         err.response?.data?.message ||
         err.message ||
         "حدث خطأ أثناء حفظ الملف التجاري";
-      showAlert("فشل الحفظ", message);
+      showAlert("فشل الحفظ", message, { type: "error" });
     } finally {
       setSaving(false);
     }
@@ -606,7 +613,6 @@ const styles = StyleSheet.create({
   },
   headerTitle: { fontSize: 18.5, fontWeight: "800", color: "#1F1A1B" },
 
-  /* الصورة الشخصية */
   avatarSection: {
     alignItems: "center",
     marginBottom: 20,

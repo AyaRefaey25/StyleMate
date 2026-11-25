@@ -131,7 +131,6 @@ export default function HelperProfileScreen({ navigation }) {
   const ratingSummary = calculateRatingSummary(reviews);
   const clientCount = getClientCount(stylistProfile);
 
-  // 1. بانر التوثيق
   const renderVerificationBanner = () => {
     if (verificationStatus === "verified" || verificationStatus === "approved") {
       return (

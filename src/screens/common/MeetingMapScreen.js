@@ -1,32 +1,26 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  SafeAreaView,
   View,
   Text,
   StyleSheet,
   TouchableOpacity,
   Platform,
   Linking,
-  ActivityIndicator,
-  Dimensions,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
+import MapView, { Marker } from "react-native-maps";
 
-// استيراد الخرائط بأمان (تدعم الموبايل، وتعمل كـ Fallback أنيق على الويب)
-let MapView, Marker;
-if (Platform.OS !== "web") {
-  const Maps = require("react-native-maps");
-  MapView = Maps.default;
-  Marker = Maps.Marker;
-}
+// تحويل أي قيمة (string / number / null) لرقم صالح أو null
+const toNum = (v) => {
+  const n = typeof v === "string" ? parseFloat(v) : v;
+  return typeof n === "number" && Number.isFinite(n) ? n : null;
+};
 
-const { width, height } = Dimensions.get("window");
-
-// دالة حساب المسافة بالكيلومتر (Haversine Formula)
+// حساب المسافة بالكيلومتر (Haversine)
 function getDistanceKm(lat1, lon1, lat2, lon2) {
-  if (!lat1 || !lon1 || !lat2 || !lon2) return 0;
-  const R = 6371; // نصف قطر الأرض
+  const R = 6371;
   const dLat = ((lat2 - lat1) * Math.PI) / 180;
   const dLon = ((lon2 - lon1) * Math.PI) / 180;
   const a =
@@ -40,17 +34,22 @@ function getDistanceKm(lat1, lon1, lat2, lon2) {
 }
 
 export default function MeetingMapScreen({ route, navigation }) {
-  const {
-    meetingAddress = "22 شارع 9، المعادي، القاهرة",
-    destLat = 29.9599,
-    destLng = 31.2595,
-    partnerName = "المرافق",
-  } = route?.params || {};
+  const params = route?.params || {};
+  const meetingAddress = params.meetingAddress || "عنوان غير محدد";
+  const partnerName = params.partnerName || "المرافق";
 
+  // إحداثيات الوجهة بعد التنظيف
+  const destLat = toNum(params.destLat);
+  const destLng = toNum(params.destLng);
+  const hasDest = destLat !== null && destLng !== null;
+
+  const mapRef = useRef(null);
+  const [mapReady, setMapReady] = useState(false);
   const [userLocation, setUserLocation] = useState(null);
   const [loadingLoc, setLoadingLoc] = useState(true);
 
   useEffect(() => {
+    let mounted = true;
     (async () => {
       try {
         const { status } = await Location.requestForegroundPermissionsAsync();
@@ -58,40 +57,65 @@ export default function MeetingMapScreen({ route, navigation }) {
           const loc = await Location.getCurrentPositionAsync({
             accuracy: Location.Accuracy.Balanced,
           });
-          setUserLocation({
-            latitude: loc.coords.latitude,
-            longitude: loc.coords.longitude,
-          });
+          if (mounted) {
+            setUserLocation({
+              latitude: loc.coords.latitude,
+              longitude: loc.coords.longitude,
+            });
+          }
         }
       } catch (err) {
-        console.log("Loc fetch notice:", err.message);
+        console.log("Loc fetch notice:", err?.message);
       } finally {
-        setLoadingLoc(false);
+        if (mounted) setLoadingLoc(false);
       }
     })();
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const distanceKm = userLocation
-    ? getDistanceKm(
-        userLocation.latitude,
-        userLocation.longitude,
-        destLat,
-        destLng
-      )
+  // لما موقع المستخدم يوصل، نضبط الكاميرا لتشمل النقطتين
+  useEffect(() => {
+    if (!hasDest || !userLocation || !mapReady) return;
+    mapRef.current?.fitToCoordinates(
+      [{ latitude: destLat, longitude: destLng }, userLocation],
+      {
+        edgePadding: { top: 80, right: 60, bottom: 320, left: 60 },
+        animated: true,
+      }
+    );
+  }, [userLocation, mapReady, hasDest, destLat, destLng]);
+
+  const distanceKm =
+    hasDest && userLocation
+      ? getDistanceKm(userLocation.latitude, userLocation.longitude, destLat, destLng)
+      : null;
+
+  // تقدير وقت القيادة (40 كم/س في المدينة)
+  const estMinutes = distanceKm
+    ? Math.max(5, Math.round((distanceKm / 40) * 60))
     : null;
 
-  // تقدير وقت القيادة التقريبي (بمعدل 40 كم/س في المدينة)
-  const estMinutes = distanceKm ? Math.max(5, Math.round((distanceKm / 40) * 60)) : null;
-
   const handleOpenGoogleMaps = () => {
-    const url = Platform.select({
-      ios: `maps://app?daddr=${destLat},${destLng}&q=${encodeURIComponent(meetingAddress)}`,
-      android: `google.navigation:q=${destLat},${destLng}`,
-      default: `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}`,
-    });
-    Linking.openURL(url).catch(() => {
-      Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${destLat},${destLng}`);
-    });
+    const webUrl = hasDest
+      ? `https://www.google.com/maps/dir/?api=1&destination=${destLat},${destLng}`
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(meetingAddress)}`;
+
+    const nativeUrl = hasDest
+      ? Platform.select({
+          ios: `maps://app?daddr=${destLat},${destLng}`,
+          android: `google.navigation:q=${destLat},${destLng}`,
+        })
+      : null;
+
+    const openWeb = () => Linking.openURL(webUrl).catch(() => {});
+
+    if (nativeUrl) {
+      Linking.openURL(nativeUrl).catch(openWeb);
+    } else {
+      openWeb();
+    }
   };
 
   return (
@@ -105,46 +129,47 @@ export default function MeetingMapScreen({ route, navigation }) {
         <View style={{ width: 22 }} />
       </View>
 
-      {/* Map View */}
+      {/* Map */}
       <View style={styles.mapContainer}>
-        {Platform.OS !== "web" && MapView ? (
+        {hasDest ? (
           <MapView
+            ref={mapRef}
             style={styles.map}
+            onMapReady={() => setMapReady(true)}
             initialRegion={{
-              latitude: (destLat + (userLocation?.latitude || destLat)) / 2,
-              longitude: (destLng + (userLocation?.longitude || destLng)) / 2,
-              latitudeDelta: Math.max(0.08, Math.abs(destLat - (userLocation?.latitude || destLat)) * 1.5),
-              longitudeDelta: Math.max(0.08, Math.abs(destLng - (userLocation?.longitude || destLng)) * 1.5),
+              latitude: destLat,
+              longitude: destLng,
+              latitudeDelta: 0.02,
+              longitudeDelta: 0.02,
             }}
           >
-            {/* دبوس نقطة المقابلة */}
             <Marker
               coordinate={{ latitude: destLat, longitude: destLng }}
               title="مكان المقابلة"
               description={meetingAddress}
               pinColor="#A82D60"
             />
-
-            {/* دبوس موقع المستخدم */}
-            {userLocation && (
+            {userLocation ? (
               <Marker
                 coordinate={userLocation}
                 title="موقعك الحالي"
                 pinColor="#2563EB"
               />
-            )}
+            ) : null}
           </MapView>
         ) : (
-          /* واجهة الويب أو البديلة */
-          <View style={styles.webFallbackBox}>
+          <View style={styles.fallbackBox}>
             <Ionicons name="map-outline" size={60} color="#A82D60" />
-            <Text style={styles.webFallbackTitle}>خريطة مكان الالتقاء</Text>
-            <Text style={styles.webFallbackAddress}>{meetingAddress}</Text>
+            <Text style={styles.fallbackTitle}>خريطة مكان الالتقاء</Text>
+            <Text style={styles.fallbackAddress}>{meetingAddress}</Text>
+            <Text style={styles.fallbackNote}>
+              لم يتم تحديد إحداثيات دقيقة لهذا المكان
+            </Text>
           </View>
         )}
       </View>
 
-      {/* Bottom Floating Info Card */}
+      {/* Bottom Card */}
       <View style={styles.bottomCard}>
         <View style={styles.addressRow}>
           <View style={styles.iconCircle}>
@@ -192,7 +217,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === "android" ? 34 : 14,
+    paddingTop: 14,
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
@@ -203,15 +228,16 @@ const styles = StyleSheet.create({
   backBtn: { padding: 4 },
   mapContainer: { flex: 1 },
   map: { width: "100%", height: "100%" },
-  webFallbackBox: {
+  fallbackBox: {
     flex: 1,
     backgroundColor: "#FDF2F8",
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
   },
-  webFallbackTitle: { fontSize: 18, fontWeight: "800", color: "#2A1820", marginTop: 12 },
-  webFallbackAddress: { fontSize: 13, color: "#6B5964", marginTop: 6, textAlign: "center" },
+  fallbackTitle: { fontSize: 18, fontWeight: "800", color: "#2A1820", marginTop: 12 },
+  fallbackAddress: { fontSize: 13, color: "#6B5964", marginTop: 6, textAlign: "center" },
+  fallbackNote: { fontSize: 11.5, color: "#8E7D87", marginTop: 10, textAlign: "center" },
   bottomCard: {
     position: "absolute",
     bottom: 20,

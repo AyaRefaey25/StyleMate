@@ -35,7 +35,7 @@ export default function AboutMurafiqScreen({ navigation }) {
 
       <View style={styles.content}>
         <View style={styles.logoBadge}>
-          <Ionicons name="sparkles" size={36} color="#A82D60" />
+          <Ionicons name="sparkles" size={36} color="#7C313D" />
         </View>
 
         <Text style={styles.appName}>مُرافق | Murafiq</Text>

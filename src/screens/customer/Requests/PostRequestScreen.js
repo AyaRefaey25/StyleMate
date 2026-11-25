@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   ActivityIndicator,
-  Alert,
   Platform,
   Linking,
   KeyboardAvoidingView,
@@ -16,9 +15,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { createServiceRequest, updateServiceRequest } from "../../../api/requests";
+import { useAppAlert } from "../../../context/AlertContext";
 import LuxuryDatePickerModal from "../../../components/shared/LuxuryDatePickerModal";
 import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
-
 
 const C = {
   primary: "#6B1D2F",
@@ -50,11 +49,6 @@ const DURATION_OPTIONS = [
   { hours: 5, label: "5 ساعات" },
 ];
 
-const showMessage = (title, message) => {
-  if (Platform.OS === "web") window.alert(`${title}\n${message}`);
-  else Alert.alert(title, message);
-};
-
 function FormCard({ icon, title, tone = "white", children, style }) {
   const tones = {
     white: { bg: C.card, bubble: C.beige, icon: C.primary, title: C.text },
@@ -77,6 +71,8 @@ function FormCard({ icon, title, tone = "white", children, style }) {
 }
 
 export default function PostRequestScreen({ navigation, route }) {
+  const { showAlert } = useAppAlert();
+
   const editRequest = route?.params?.editRequest || null;
   const editRequestId =
     route?.params?.editRequestId || editRequest?._id || editRequest?.id || null;
@@ -206,20 +202,24 @@ export default function PostRequestScreen({ navigation, route }) {
   const openInMaps = () => {
     if (!place) return;
     const url = `https://www.google.com/maps/search/?api=1&query=${place.lat},${place.lng}`;
-    Linking.openURL(url).catch(() => showMessage("تنبيه", "تعذر فتح الخرائط."));
+    Linking.openURL(url).catch(() =>
+      showAlert("تنبيه", "تعذر فتح الخرائط.", { type: "warning" })
+    );
   };
 
   /* --------------------------------- الإرسال --------------------------------- */
   const handlePost = async () => {
     if (!title.trim()) {
-      Alert.alert("تنبيه", "يرجى كتابة عنوان مختصر لطلبك");
+      showAlert("تنبيه", "يرجى كتابة عنوان مختصر لطلبك", { type: "warning" });
       return;
     }
 
     const hourValue = Number(hour);
     const minuteValue = Number(minute);
     if (!hour || !minute || hourValue < 1 || hourValue > 12 || minuteValue < 0 || minuteValue > 59) {
-      Alert.alert("تنبيه", "يرجى إدخال ساعة من 1 إلى 12 ودقائق من 00 إلى 59");
+      showAlert("تنبيه", "يرجى إدخال ساعة من 1 إلى 12 ودقائق من 00 إلى 59", {
+        type: "warning",
+      });
       return;
     }
 
@@ -235,13 +235,12 @@ export default function PostRequestScreen({ navigation, route }) {
     };
 
     if (isDirectRequest) payload.targetStylistId = targetStylistId;
+
+    // المدة تُحفظ داخل الوصف
     const durationPrefix = `مدة الجلسة: ${durationHours} ساعات`;
     const cleanDesc = description.replace(/^\s*مدة الجلسة\s*:.*$/gm, "").trim();
     payload.description = cleanDesc ? `${durationPrefix}\n${cleanDesc}` : durationPrefix;
-    payload.duration = durationHours * 60;
-    payload.durationMinutes = durationHours * 60;
 
-    // مكان اللقاء: الاسم المقروء + نقطة GPS للمكان بالضبط
     if (place) {
       payload.meetingLocation = {
         address: placeLabel.slice(0, 200),
@@ -254,7 +253,9 @@ export default function PostRequestScreen({ navigation, route }) {
     if (budget.trim()) {
       const numBudget = Number(budget);
       if (isNaN(numBudget) || numBudget < 100) {
-        Alert.alert("تنبيه", "أقل ميزانية مقبولة للطلب هي 100 جنيه مصري");
+        showAlert("تنبيه", "أقل ميزانية مقبولة للطلب هي 100 جنيه مصري", {
+          type: "warning",
+        });
         return;
       }
       payload.budgetRange = { min: numBudget, max: numBudget };
@@ -269,8 +270,6 @@ export default function PostRequestScreen({ navigation, route }) {
           description: payload.description || "",
           date: payload.date,
           time: payload.time,
-          duration: payload.duration,
-          durationMinutes: payload.durationMinutes,
         };
 
         if (place) {
@@ -292,7 +291,6 @@ export default function PostRequestScreen({ navigation, route }) {
         try {
           await createServiceRequest(payload);
         } catch (firstError) {
-          // لو رفض السيرفر حقل الإحداثيات، نعيد المحاولة مرة واحدة بالعنوان فقط
           const hasCoords = Boolean(payload.meetingLocation?.location);
           if (firstError?.response?.status === 400 && hasCoords) {
             if (__DEV__) console.log("Retrying without coordinates:", firstError?.response?.data?.message);
@@ -306,42 +304,45 @@ export default function PostRequestScreen({ navigation, route }) {
         }
       }
 
-      const successTitle = isEditing ? "تم تحديث الطلب بنجاح" : "تم إرسال الطلب بنجاح ";
+      const successTitle = isEditing ? "تم تحديث الطلب بنجاح" : "تم إرسال الطلب بنجاح";
       const successMessage = isEditing
         ? "تم حفظ التعديلات على طلبك."
         : isDirectRequest
         ? `تم إرسال طلبك مباشرة إلى ${targetStylistName || "المنسق"}، وبانتظار تقديمه للعرض.`
         : "تم نشر طلبك لجميع خبراء المظهر المتاحين في منطقتك.";
 
-      if (Platform.OS === "web") {
-        window.alert(`${successTitle}\n${successMessage}`);
-        if (isEditing) navigation.goBack();
-        else navigateBackHome();
-      } else {
-        Alert.alert(successTitle, successMessage, [
-          {
-            text: isEditing ? "العودة إلى طلباتي" : "العودة للرئيسية",
-            onPress: isEditing ? () => navigation.goBack() : navigateBackHome,
-          },
-        ]);
-      }
+      showAlert(successTitle, successMessage, {
+        type: "success",
+        confirmText: isEditing ? "العودة إلى طلباتي" : "العودة للرئيسية",
+        onOk: isEditing ? () => navigation.goBack() : navigateBackHome,
+      });
     } catch (error) {
       console.log("Error posting request:", error?.response?.data || error.message);
       const serverMessage = error?.response?.data?.message || "";
 
       if (serverMessage.includes("capacity reached")) {
-        Alert.alert(
+        showAlert(
           "وصلتِ للحد الأقصى",
           "لديكِ طلبات مفتوحة بالفعل وصلت للحد المسموح به في باقتك الحالية.\n\nيرجى إنهاء أحد طلباتك السابقة أولاً.",
-          [
-            { text: "عرض طلباتي", onPress: () => navigation.navigate("ClientRequests") },
-            { text: "إلغاء", style: "cancel" },
-          ]
+          {
+            type: "warning",
+            buttons: [
+              { text: "إلغاء", style: "cancel" },
+              {
+                text: "عرض طلباتي",
+                onPress: () => navigation.navigate("ClientRequests"),
+              },
+            ],
+          }
         );
         return;
       }
 
-      Alert.alert("خطأ في النشر", serverMessage || "تعذر نشر الطلب، يرجى المحاولة لاحقاً.");
+      showAlert(
+        "خطأ في النشر",
+        serverMessage || "تعذر نشر الطلب، يرجى المحاولة لاحقاً.",
+        { type: "error" }
+      );
     } finally {
       setLoading(false);
     }
@@ -386,7 +387,7 @@ export default function PostRequestScreen({ navigation, route }) {
               ? "حدّث تفاصيل طلبك قبل استلام العروض"
               : isDirectRequest
               ? `طلب مخصص سيصل مباشرة إلى ${targetStylistName || "المنسق"}`
-              : "انشر طلبك  من هنا "}
+              : "انشر طلبك من هنا"}
           </Text>
 
           {/* العنوان */}
@@ -449,7 +450,7 @@ export default function PostRequestScreen({ navigation, route }) {
                   <Ionicons name="map-outline" size={20} color="#FFFFFF" />
                   <Text style={styles.mapBtnText}>اختار مكان اللقاء من الخريطة</Text>
                 </TouchableOpacity>
-                <Text style={styles.orText}>أو اكتب العنوان  </Text>
+                <Text style={styles.orText}>أو اكتب العنوان</Text>
                 <TextInput
                   placeholder="مثال: مول العرب ، جنينة مول ، شارع التسعين"
                   placeholderTextColor={C.muted}
@@ -467,7 +468,7 @@ export default function PostRequestScreen({ navigation, route }) {
               <Ionicons name="chevron-back" size={18} color={C.muted} />
               <View style={styles.dateTextGroup}>
                 <Text style={styles.dateValue}>{formattedDate}</Text>
-                <Text style={styles.dateHint}>اختار اليوم </Text>
+                <Text style={styles.dateHint}>اختار اليوم</Text>
               </View>
             </TouchableOpacity>
             <LuxuryDatePickerModal
@@ -583,8 +584,8 @@ export default function PostRequestScreen({ navigation, route }) {
               <View style={styles.chipsRow}>
                 {[
                   { id: "any", label: "الكل متاح" },
-                  { id: "female", label: "امرأة  " },
-                  { id: "male", label: "رجل  " },
+                  { id: "female", label: "امرأة" },
+                  { id: "male", label: "رجل" },
                 ].map((item) => {
                   const active = preferredGender === item.id;
                   return (

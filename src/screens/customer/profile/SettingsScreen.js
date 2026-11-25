@@ -5,9 +5,9 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  Alert,
   Platform,
   Linking,
+  Alert,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,9 +26,7 @@ export default function SettingsScreen({ navigation }) {
   const handleLogout = () => {
     if (Platform.OS === "web") {
       const confirmed = window.confirm("هل أنت متأكد من رغبتك في تسجيل الخروج؟");
-      if (confirmed) {
-        logout();
-      }
+      if (confirmed) logout();
       return;
     }
 
@@ -96,9 +94,7 @@ export default function SettingsScreen({ navigation }) {
       const confirmed = window.confirm(
         "هل أنت متأكد من رغبتك في حذف الحساب نهائياً؟ لا يمكن التراجع عن هذا الإجراء."
       );
-      if (confirmed) {
-        performDelete();
-      }
+      if (confirmed) performDelete();
       return;
     }
 
@@ -117,8 +113,7 @@ export default function SettingsScreen({ navigation }) {
   };
 
   const handleRateUs = async () => {
-    const storeUrl =
-      Platform.OS === "ios" ? STORE_LINKS.ios : STORE_LINKS.android;
+    const storeUrl = Platform.OS === "ios" ? STORE_LINKS.ios : STORE_LINKS.android;
 
     try {
       const supported = await Linking.canOpenURL(storeUrl);
@@ -152,12 +147,13 @@ export default function SettingsScreen({ navigation }) {
         <View style={{ width: 38 }} />
       </View>
 
-      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-        
+      <ScrollView 
+        contentContainerStyle={styles.scrollContent} 
+        showsVerticalScrollIndicator={false}
+      >
         {/* قسم الدعم والمساعدة */}
         <Text style={styles.sectionHeader}>الدعم والمساعدة</Text>
         <View style={styles.card}>
-          {/* مركز المساعدة */}
           <TouchableOpacity 
             style={styles.row} 
             activeOpacity={0.7}
@@ -174,7 +170,6 @@ export default function SettingsScreen({ navigation }) {
 
           <View style={styles.separator} />
 
-          {/* تواصل معنا */}
           <TouchableOpacity 
             style={styles.row} 
             activeOpacity={0.7}
@@ -191,7 +186,6 @@ export default function SettingsScreen({ navigation }) {
 
           <View style={styles.separator} />
 
-          {/* الإبلاغ عن مشكلة */}
           <TouchableOpacity 
             style={styles.row} 
             activeOpacity={0.7}
@@ -210,7 +204,6 @@ export default function SettingsScreen({ navigation }) {
         {/* قسم حول المنصة والتقييم */}
         <Text style={styles.sectionHeader}>عن المنصة</Text>
         <View style={styles.card}>
-          {/* عن تطبيق مرافق */}
           <TouchableOpacity 
             style={styles.row} 
             activeOpacity={0.7}
@@ -227,7 +220,6 @@ export default function SettingsScreen({ navigation }) {
 
           <View style={styles.separator} />
 
-          {/* تقييم التطبيق */}
           <TouchableOpacity 
             style={styles.row} 
             activeOpacity={0.7}
@@ -246,7 +238,6 @@ export default function SettingsScreen({ navigation }) {
         {/* الحساب وإدارة الجلسة */}
         <Text style={styles.sectionHeader}>إدارة الحساب والأمان</Text>
         <View style={styles.card}>
-          {/* زر التوجه لشاشة أمان الحساب والجلسات */}
           <TouchableOpacity 
             style={styles.row} 
             activeOpacity={0.7}
@@ -281,7 +272,6 @@ export default function SettingsScreen({ navigation }) {
 
           <View style={styles.separator} />
 
-          {/* تسجيل الخروج */}
           <TouchableOpacity 
             style={styles.row} 
             activeOpacity={0.7}
@@ -298,7 +288,6 @@ export default function SettingsScreen({ navigation }) {
 
           <View style={styles.separator} />
 
-          {/* حذف الحساب */}
           <TouchableOpacity 
             style={styles.row} 
             activeOpacity={0.7}
@@ -314,7 +303,8 @@ export default function SettingsScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        <View style={{ height: 30 }} />
+        {/* مساحة إضافية بالأسفل لضمان عدم اختفاء أي خيار خلف الشريط العائم */}
+        <View style={{ height: 110 }} />
       </ScrollView>
     </SafeAreaView>
   );

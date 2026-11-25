@@ -1,7 +1,5 @@
 ﻿/**
  * GallaryScreen.js - شاشة الخزانة الرقمية الذكية (Smart Wardrobe)
- * التعديلات: أعداد الأقسام من GET /wardrobe/categories + فلترة وترقيم الصفحات من السيرفر.
- * عدّلي مسارات الـ hooks لو مكانها مختلف.
  */
 import React, { useState, useCallback, useMemo, useRef } from "react";
 import {
@@ -12,7 +10,6 @@ import {
   Image,
   ScrollView,
   ActivityIndicator,
-  Alert,
   Modal,
   Dimensions,
 } from "react-native";
@@ -21,15 +18,15 @@ import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../../liv/axios";
 import { getMyWardrobe, deleteWardrobeItem } from "../../../api/wardrobe";
-import { requestAiStyling } from "../../../api/ai";
+import { sendStylistMessage } from "../../../api/ai";
 import { getOutfitsLocal } from "../../../utils/outfitStorage";
 import useWardrobeCategories from "../../../hooks/useWardrobeCategories";
 import { FEATURES } from "../../../config/features";
+import { useAppAlert } from "../../../context/AlertContext";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PAGE_SIZE = 20;
 
-// مصفوفة التصنيفات مطابقة 100% لـ WARDROBE_CATEGORY_METADATA في الباك إند
 const CATEGORY_SECTIONS = [
   { key: "top", label: "بلوزات وتوبات" },
   { key: "bottom", label: "بناطيل وتنانير" },
@@ -41,7 +38,6 @@ const CATEGORY_SECTIONS = [
 ];
 const VALID_KEYS = new Set(["top", "bottom", "dress", "outerwear", "shoes", "accessory", "others"]);
 
-// دالة فحص وتطبيع دقيقة تقرأ نفس ما يرجعه الباك إند بعد الـ Normalizer
 const detectItemSlot = (item) => {
   if (!item) return "others";
 
@@ -56,12 +52,10 @@ const detectItemSlot = (item) => {
 
   const clean = String(rawCandidate).trim().toLowerCase();
 
-  // 1. تطابق مباشر مع الفئات السبع الرسمية
   if (VALID_KEYS.has(clean)) {
     return clean;
   }
 
-  // 2. معالجة الجمع أو المترادفات الإنجليزية الشائعة
   if (["tops", "shirt", "blouse", "t-shirt"].includes(clean)) return "top";
   if (["bottoms", "pants", "trousers", "skirt", "jeans"].includes(clean)) return "bottom";
   if (["dresses", "suit", "jumpsuit", "set"].includes(clean)) return "dress";
@@ -78,7 +72,6 @@ const getItemImage = (item) =>
   item.url ||
   (item.uploadRef ? `https://res.cloudinary.com/s2mm691a/image/upload/${item.uploadRef}` : null);
 
-// استخراج القائمة من أي شكل رد
 const extractList = (res) =>
   res?.data?.items ||
   res?.items ||
@@ -87,9 +80,9 @@ const extractList = (res) =>
   [];
 
 export default function GallaryScreen({ navigation }) {
-  // wardrobe = أول صفحة بدون فلتر (للقطع غير المنسقة واقتراحات الـ AI)
+  const { showAlert } = useAppAlert();
+
   const [wardrobe, setWardrobe] = useState([]);
-  // gridItems = القطع المعروضة في الشبكة (فلتر + ترقيم من السيرفر)
   const [gridItems, setGridItems] = useState([]);
   const [gridPage, setGridPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
@@ -109,7 +102,6 @@ export default function GallaryScreen({ navigation }) {
   const [selectedCategory, setSelectedCategory] = useState("all");
   const selectedRef = useRef("all");
 
-  // أعداد الأقسام من السيرفر بدل الحساب المحلي
   const { categories, total, refresh: refreshCategories } = useWardrobeCategories();
 
   useFocusEffect(
@@ -146,7 +138,6 @@ export default function GallaryScreen({ navigation }) {
     setRecentOutfits(outfits || []);
   };
 
-  // جلب صفحة من الشبكة (فلتر الفئة + الترقيم من السيرفر)
   const fetchGrid = async (category, page = 1) => {
     try {
       if (page === 1) setLoading(true);
@@ -200,8 +191,12 @@ export default function GallaryScreen({ navigation }) {
   const fetchAiSuggestions = async () => {
     try {
       setLoadingAi(true);
-      const res = await requestAiStyling({ message: "casual" });
-      const suggestions = res?.data?.outfits || res?.outfits || [];
+      const res = await sendStylistMessage({ message: "casual" });
+      const suggestions =
+        res?.outfits ||
+        res?.structuredResult?.outfits ||
+        res?.result?.outfits ||
+        [];
       setAiSuggestions(Array.isArray(suggestions) ? suggestions : []);
     } catch (e) {
       console.log("AI Stylist suggestion fetch error:", e?.message);
@@ -231,7 +226,6 @@ export default function GallaryScreen({ navigation }) {
     navigation.navigate("Outfits", { incomingItem: item });
   };
 
-  // تجربة القطعة بالذكاء الاصطناعي في غرفة القياس الافتراضية
   const handleVirtualTryOn = (item) => {
     setSelectedItemForAction(null);
     setPreviewItem(null);
@@ -251,39 +245,54 @@ export default function GallaryScreen({ navigation }) {
       refreshCategories();
     } catch (err) {
       console.log("Delete item error:", err?.message);
-      Alert.alert("خطأ", "تعذر حذف القطعة، حاولي مرة أخرى.");
+      showAlert("خطأ", "تعذر حذف القطعة، حاولي مرة أخرى.", { type: "error" });
     } finally {
       setDeletingId(null);
     }
   };
 
-  // يمسح كل القطع على السيرفر (مش أول صفحة بس)
   const handleClearWardrobe = async () => {
     if (total === 0 && wardrobe.length === 0) return;
-    try {
-      setClearingAll(true);
-      for (let round = 0; round < 50; round++) {
-        const res = await getMyWardrobe({ page: 1, limit: 50 });
-        const list = extractList(res);
-        if (list.length === 0) break;
-        for (const item of list) {
-          const id = item._id || item.id;
-          if (id) await deleteWardrobeItem(id).catch((e) => console.log(e));
-        }
+
+    showAlert(
+      "تفريغ الخزانة",
+      "هل أنتِ متأكدة من حذف جميع القطع من خزانتك؟ لا يمكن التراجع عن هذا الإجراء.",
+      {
+        type: "warning",
+        buttons: [
+          { text: "إلغاء", style: "cancel" },
+          {
+            text: "تفريغ الكل",
+            style: "destructive",
+            onPress: async () => {
+              try {
+                setClearingAll(true);
+                for (let round = 0; round < 50; round++) {
+                  const res = await getMyWardrobe({ page: 1, limit: 50 });
+                  const list = extractList(res);
+                  if (list.length === 0) break;
+                  for (const item of list) {
+                    const id = item._id || item.id;
+                    if (id) await deleteWardrobeItem(id).catch((e) => console.log(e));
+                  }
+                }
+                setWardrobe([]);
+                setGridItems([]);
+              } finally {
+                setClearingAll(false);
+                fetchWardrobe();
+              }
+            },
+          },
+        ],
       }
-      setWardrobe([]);
-      setGridItems([]);
-    } finally {
-      setClearingAll(false);
-      fetchWardrobe();
-    }
+    );
   };
 
   const unwornItems = wardrobe.filter(
     (item) => !item.lastWornAt && (item.wearCount || 0) === 0
   );
 
-  // أعداد الأقسام: من السيرفر، ومعها fallback محلي لو الطلب فشل
   const serverCounts = useMemo(() => {
     const map = {};
     categories.forEach((c) => {
@@ -376,7 +385,7 @@ export default function GallaryScreen({ navigation }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* الهيدر العلوي */}
         <View style={styles.pageHeader}>
-          <Text style={styles.pageTitle}>خزانتي </Text>
+          <Text style={styles.pageTitle}>خزانتي</Text>
         </View>
 
         {!FEATURES.ENABLE_VIRTUAL_TRY_ON && (
@@ -426,7 +435,6 @@ export default function GallaryScreen({ navigation }) {
 
         {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
           <>
-            {/* آخر الإطلالات */}
             <View style={styles.sectionRow}>
               <Text style={styles.sectionTitle}>آخر الإطلالات المنسقة</Text>
             </View>
@@ -481,16 +489,15 @@ export default function GallaryScreen({ navigation }) {
 
         {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
           <>
-            {/* 2. اقتراحات الذكاء الاصطناعي (AI Stylist) */}
             <View style={styles.sectionRow}>
               <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 6 }}>
                 <Ionicons name="sparkles" size={16} color="#7C313D" />
-                <Text style={styles.sectionTitle}>اقتراحات المساعد الذكي </Text>
+                <Text style={styles.sectionTitle}>اقتراحات المساعد الذكي</Text>
               </View>
               {wardrobe.length >= 2 && (
                 <TouchableOpacity onPress={fetchAiSuggestions} disabled={loadingAi}>
                   <Text style={styles.refreshAiLink}>
-                    {loadingAi ? "جاري التنسيق..." : "اقتراح جديد "}
+                    {loadingAi ? "جاري التنسيق..." : "اقتراح جديد"}
                   </Text>
                 </TouchableOpacity>
               )}
@@ -499,7 +506,7 @@ export default function GallaryScreen({ navigation }) {
             {loadingAi ? (
               <View style={styles.aiLoadingBox}>
                 <ActivityIndicator size="small" color="#7C313D" />
-                <Text style={styles.aiLoadingText}>مساعدك الذكي  يقوم بتحليل وتنسيق قطعك...</Text>
+                <Text style={styles.aiLoadingText}>مساعدك الذكي يقوم بتحليل وتنسيق قطعك...</Text>
               </View>
             ) : aiSuggestions.length > 0 ? (
               <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
@@ -528,12 +535,11 @@ export default function GallaryScreen({ navigation }) {
               </View>
             )}
 
-            {/* 3. قطع لسه ما اتلبستش */}
             {unwornItems.length > 0 && (
               <>
                 <View style={styles.sectionRow}>
                   <Text style={styles.sectionTitle}>قطع لم تُنسّق بعد</Text>
-                  <Text style={styles.sectionSubtitle}>جربي تنسيقها في إطلالة جديدة </Text>
+                  <Text style={styles.sectionSubtitle}>جربي تنسيقها في إطلالة جديدة</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
                   {unwornItems.map((item) => renderGarmentCard(item, { withDelete: false }))}
@@ -543,7 +549,7 @@ export default function GallaryScreen({ navigation }) {
           </>
         )}
 
-        {/* 4. أقسام الخزانة */}
+        {/* أقسام الخزانة */}
         <View style={styles.categoriesHeaderRow}>
           <Text style={styles.categoriesHeaderTitle}>أقسام الخزانة</Text>
           <TouchableOpacity onPress={handleClearWardrobe} disabled={clearingAll}>
@@ -555,7 +561,7 @@ export default function GallaryScreen({ navigation }) {
           </TouchableOpacity>
         </View>
 
-        {/* فلتر الفئات - Pills (الأعداد من GET /wardrobe/categories) */}
+        {/* فلتر الفئات */}
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -621,7 +627,7 @@ export default function GallaryScreen({ navigation }) {
       >
         <View style={styles.modalBackdrop}>
           <View style={styles.actionModalCard}>
-            <Text style={styles.actionModalTitle}>خيارات القطعة </Text>
+            <Text style={styles.actionModalTitle}>خيارات القطعة</Text>
             <Text style={styles.actionModalSubtitle}>حددي الإجراء المطلوب لهذه القطعة</Text>
 
             {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
@@ -631,7 +637,7 @@ export default function GallaryScreen({ navigation }) {
                 onPress={() => handleVirtualTryOn(selectedItemForAction)}
               >
                 <Ionicons name="sparkles" size={17} color="#FFFFFF" />
-                <Text style={styles.modalActionBtnAiText}>تجربة القطعة  (Virtual Try-On)</Text>
+                <Text style={styles.modalActionBtnAiText}>تجربة القطعة (Virtual Try-On)</Text>
               </TouchableOpacity>
             )}
 
@@ -700,7 +706,7 @@ export default function GallaryScreen({ navigation }) {
                     onPress={() => handleVirtualTryOn(previewItem)}
                   >
                     <Ionicons name="sparkles" size={17} color="#FFFFFF" />
-                    <Text style={styles.modalActionBtnAiText}>تجربة القطعة  (Virtual Try-On)</Text>
+                    <Text style={styles.modalActionBtnAiText}>تجربة القطعة (Virtual Try-On)</Text>
                   </TouchableOpacity>
                 )}
               </>
@@ -890,8 +896,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     gap: 6,
   },
-
-  // Modals Styling
   modalBackdrop: {
     flex: 1,
     backgroundColor: "rgba(31, 26, 27, 0.55)",
@@ -958,7 +962,6 @@ const styles = StyleSheet.create({
   modalActionBtnSecondaryText: { color: "#1F1A1B", fontSize: 13, fontWeight: "700" },
   modalActionBtnCancel: { paddingVertical: 8, alignItems: "center" },
   modalActionBtnCancelText: { color: "#8A8183", fontSize: 13, fontWeight: "600" },
-
   previewCard: {
     width: "100%",
     maxWidth: 360,
@@ -983,8 +986,6 @@ const styles = StyleSheet.create({
     height: SCREEN_WIDTH * 0.72,
     marginVertical: 16,
   },
-
-  // Pills الفئات
   pillsRow: {
     flexDirection: "row-reverse",
     gap: 8,
@@ -1023,7 +1024,6 @@ const styles = StyleSheet.create({
     color: "#7C313D",
     backgroundColor: "#FFFFFF",
   },
-
   gridWrap: {
     flexDirection: "row-reverse",
     flexWrap: "wrap",
@@ -1045,7 +1045,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   gridCardImage: { width: "78%", height: "78%" },
-
   loadMoreBtn: {
     alignSelf: "center",
     marginTop: 16,

@@ -1,25 +1,13 @@
 import axiosInstance from "../liv/axios";
 
 export const loginUser = async (email, password) => {
-  try {
-    const payload = {
-      email: email.trim().toLowerCase(),
-      password: password.trim(),
-    };
+  const payload = {
+    email: email.trim().toLowerCase(),
+    password: password.trim(),
+  };
 
-    console.log(" FULL LOGIN PAYLOAD SENT TO SERVER:", JSON.stringify(payload));
-    console.log(" AXIOS BASE URL:", axiosInstance.defaults.baseURL);
-
-    const response = await axiosInstance.post("/auth/login", payload);
-    console.log("===== LOGIN SUCCESS =====:", response.data);
-    return response.data;
-  } catch (error) {
-    console.log("===== LOGIN ERROR =====");
-    console.log("Full Error Object:", error);
-    console.log("Backend response data:", error.response?.data);
-    console.log("Backend status:", error.response?.status);
-    throw error;
-  }
+  const response = await axiosInstance.post("/auth/login", payload);
+  return response.data;
 };
 
 export const register = async (
@@ -29,23 +17,16 @@ export const register = async (
   confirmPassword,
   role = "client"
 ) => {
-  try {
-    const payload = {
-      name: name.trim(),
-      email: email.trim().toLowerCase(),
-      password: password,
-      confirmpassword: confirmPassword || password, // بالحروف الصغيرة كما يطلب الباك إند بالضبط
-      role: role,
-    };
+  const payload = {
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+    password: password,
+    confirmpassword: confirmPassword || password, // بالحروف الصغيرة كما يطلب الباك إند بالضبط
+    role: role,
+  };
 
-    console.log("Register request payload:", payload);
-    const response = await axiosInstance.post("/auth/register", payload);
-    console.log("Register response:", response.data);
-    return response.data;
-  } catch (error) {
-    console.log("Register error response:", error.response?.data);
-    throw error;
-  }
+  const response = await axiosInstance.post("/auth/register", payload);
+  return response.data;
 };
 
 export const verifyEmail = async (email, otp) => {
