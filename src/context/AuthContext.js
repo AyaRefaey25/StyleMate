@@ -7,6 +7,7 @@ import React, {
   useState,
 } from "react";
 import { clearTokens, getAccessToken, saveTokens } from "../liv/tokenStorage";
+import { setOnSessionExpired } from "../liv/axios";
 import {
   getMyProfile,
   submitVerificationDocs,
@@ -52,6 +53,16 @@ export default function AuthProvider({ children }) {
     return () => {
       cancelled = true;
     };
+  }, []);
+
+  // لما السيرفر يرفض تجديد التوكن، axios بيمسح التوكنات ويبلغنا هنا
+  // فنخرج المستخدم عشان يرجع لشاشة الدخول بدل ما يفضل جوه وكل الطلبات تفشل
+  useEffect(() => {
+    setOnSessionExpired(() => {
+      setUser(null);
+      setIsGuest(false);
+    });
+    return () => setOnSessionExpired(null);
   }, []);
 const loginWithApiUser = useCallback(async (response) => {
     const payload = response?.data?.data || response?.data || response || {};

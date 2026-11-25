@@ -3,7 +3,8 @@ import axiosInstance from "../liv/axios";
 export const loginUser = async (email, password) => {
   const payload = {
     email: email.trim().toLowerCase(),
-    password: password.trim(),
+    // الباسورد بيتبعت زي ما هو بالظبط، زي التسجيل، عشان المسافات جزء منه
+    password,
   };
 
   const response = await axiosInstance.post("/auth/login", payload);
