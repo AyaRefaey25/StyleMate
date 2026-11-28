@@ -29,7 +29,8 @@ axiosInstance.interceptors.request.use(
     // وقت التطوير بس: كل طلب بيتكتب في ترمينال Expo عشان نعرف التطبيق بيبعت إيه وإمتى
     if (__DEV__) {
       const params = config.params ? ` ${JSON.stringify(config.params)}` : '';
-      console.log(`[API] ${String(config.method || 'get').toUpperCase()} ${config.url}${params}`);
+      const time = new Date().toTimeString().slice(0, 8); // الساعة عشان نعرف الطلبات بتتكرر كل قد إيه
+      console.log(`[API ${time}] ${String(config.method || 'get').toUpperCase()} ${config.url}${params}`);
     }
     const accessToken = await getAccessToken();
     if (accessToken) {

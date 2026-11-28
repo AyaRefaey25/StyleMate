@@ -1,4 +1,4 @@
-import React, { useState, useContext, useCallback } from "react";
+import React, { useState, useContext, useCallback, useRef } from "react";
 import {
   View,
   ScrollView,
@@ -17,6 +17,9 @@ import HorizontalHelperCard from "../../components/HorizontalHelperCard";
 import { AuthContext } from "../../context/AuthContext";
 import { useUserLocation } from "../../hooks/useUserLocation";
 import { getNearbyStylists, searchStylists } from "../../api/stylists";
+
+// أقل مدة بين تحميلين لقايمة المرافقين لما اليوزر يرجع للرئيسية
+const STYLISTS_REFETCH_MS = 30000;
 
 const extractStylistList = (response) => {
   let payload = response?.data ?? response;
@@ -43,6 +46,8 @@ export default function HomeScreen({ navigation }) {
   const lng = location?.lng;
   const rawCity = user?.governorate || user?.city || "";
   const cityQuery = typeof rawCity === "string" ? rawCity : "";
+  // آخر تحميل: إمتى، وبأنهي موقع/مدينة (لو اتغيروا نحمّل على طول)
+  const lastStylistsFetchRef = useRef({ at: 0, key: "" });
 
   const handlePostRequest = () => navigation.navigate("PostRequest");
   const handleMenuPress = () => navigation.toggleDrawer?.();
@@ -66,6 +71,10 @@ export default function HomeScreen({ navigation }) {
       let active = true;
       // نستنى الموقع يتحدد (أو يفشل) الأول، بدل ما نطلب مرة من غيره ومرة بيه
       if (loadingLocation) return undefined;
+      const fetchKey = `${lat},${lng},${cityQuery}`;
+      const last = lastStylistsFetchRef.current;
+      if (last.key === fetchKey && Date.now() - last.at < STYLISTS_REFETCH_MS) return undefined;
+      lastStylistsFetchRef.current = { at: Date.now(), key: fetchKey };
       const fetchStylistsData = async () => {
         setLoadingStylists(true);
         try {

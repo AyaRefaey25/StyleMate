@@ -96,7 +96,6 @@ export default function HelperProfileScreen({ route, navigation }) {
                 typeof value === "object" ? value?._id || value?.id : value
               )
               .filter((value, index, values) => value && values.indexOf(value) === index);
-
             for (const revieweeId of reviewIds) {
               try {
                 const reviewsResponse = await getPublicStylistReviews(revieweeId, {
@@ -104,10 +103,10 @@ export default function HelperProfileScreen({ route, navigation }) {
                   limit: 100,
                 });
                 const reviewList = getReviewList(reviewsResponse);
-                if (reviewList.length) {
-                  if (active) setReviews(reviewList);
-                  break;
-                }
+
+                if (active) setReviews(reviewList);
+                break;
+
               } catch (error) {
                 console.log(
                   "خطأ في جلب تقييمات خبير المظهر:",
@@ -321,10 +320,10 @@ export default function HelperProfileScreen({ route, navigation }) {
                 <Text style={styles.reviewDate}>
                   {getReviewDate(review)
                     ? new Date(getReviewDate(review)).toLocaleDateString("ar-EG", {
-                        day: "numeric",
-                        month: "long",
-                        year: "numeric",
-                      })
+                      day: "numeric",
+                      month: "long",
+                      year: "numeric",
+                    })
                     : ""}
                 </Text>
                 {!!getReviewComment(review) && (
