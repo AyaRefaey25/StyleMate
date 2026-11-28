@@ -15,6 +15,7 @@ import {
   markAllNotificationsAsRead,
 } from "../api/notifications";
 import axiosInstance from "../liv/axios";
+import { fetchBookingsList } from "../api/bookings";
 import {
   collection,
   onSnapshot,
@@ -566,12 +567,12 @@ export function NotificationProvider({ children }) {
         }
         if (cancelled) return;
 
-        const response = await axiosInstance.get(
-          isStylist ? "/bookings/stylist" : "/bookings/mine"
-        );
+        const response = await fetchBookingsList(isStylist);
         if (cancelled) return;
 
-        const conversationIds = [
+        // اسم مختلف عن conversationIds اللي بره: الاسم نفسه كان بيعمل const جديد
+        // والسطر اللي تحت بيحاول يغيّره، فبيقع بخطأ "read-only" والـ listeners مابتتركبش
+        const freshIds = [
           ...new Set(
             getBookingList(response).flatMap((booking) => {
               const value =
@@ -588,7 +589,7 @@ export function NotificationProvider({ children }) {
           ),
         ];
 
-        const nextIds = new Set(conversationIds);
+        const nextIds = new Set(freshIds);
         unsubscribeListeners.forEach((unsubscribe, conversationId) => {
           if (!nextIds.has(conversationId)) {
             unsubscribe();

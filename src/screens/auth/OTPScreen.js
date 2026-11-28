@@ -27,6 +27,7 @@ export default function OTPScreen({ navigation, route }) {
   const [code, setCode] = useState(Array(CODE_LENGTH).fill(""));
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const inputsRef = useRef([]);
 
   useEffect(() => {
@@ -90,20 +91,36 @@ export default function OTPScreen({ navigation, route }) {
   };
 
   const handleResend = async () => {
-    if (secondsLeft > 0 || !email) return;
+    if (secondsLeft > 0 || !email || resending) return;
 
+    setResending(true);
     try {
-      const response = await resendOtp(email);
+      await resendOtp(email);
       setSecondsLeft(RESEND_SECONDS);
-      showAlert("تم الإرسال", response?.message || "تم إعادة إرسال الكود بنجاح", {
+      setCode(Array(CODE_LENGTH).fill(""));
+      inputsRef.current[0]?.focus();
+      showAlert("تم الإرسال", "بعتنا رمز جديد على إيميلك. لو مش لاقيه بص في الـ Spam.", {
         type: "success",
       });
     } catch (error) {
-      showAlert(
-        "خطأ",
-        error.response?.data?.message || "فشلت إعادة الإرسال",
-        { type: "error" }
-      );
+      const status = error?.response?.status;
+      if (status === 429) {
+        // السيرفر بيسمح برمز واحد كل دقيقة
+        setSecondsLeft(RESEND_SECONDS);
+        showAlert("استنى شوية", "اتبعت رمز من أقل من دقيقة، جرّب تاني بعد العداد ما يخلص.", {
+          type: "warning",
+        });
+      } else if (status === 400 && /already verified/i.test(String(error?.response?.data?.message || ""))) {
+        showAlert("الحساب مفعّل بالفعل", "سجّل دخولك بكلمة المرور.", {
+          type: "info",
+          confirmText: "تسجيل الدخول",
+          onOk: () => navigation.replace("Login", { email, role: route?.params?.role }),
+        });
+      } else {
+        showAlert("خطأ", error.response?.data?.message || "فشلت إعادة الإرسال", { type: "error" });
+      }
+    } finally {
+      setResending(false);
     }
   };
 
@@ -153,16 +170,31 @@ export default function OTPScreen({ navigation, route }) {
               ))}
             </View>
 
+            <Text style={styles.resendHint}>ما وصلكش الرمز؟ بص في الـ Spam أو اطلب رمز جديد.</Text>
             <TouchableOpacity
+              style={[styles.resendButton, (secondsLeft > 0 || resending) && styles.resendButtonDisabled]}
               onPress={handleResend}
-              disabled={secondsLeft > 0}
+              disabled={secondsLeft > 0 || resending}
               activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: secondsLeft > 0 || resending, busy: resending }}
             >
-              <Text style={[styles.resendText, secondsLeft > 0 && styles.resendTextDisabled]}>
-                {secondsLeft > 0
-                  ? `إعادة إرسال الرمز خلال ${secondsLeft} ثانية`
-                  : "إعادة إرسال الرمز الآن"}
-              </Text>
+              {resending ? (
+                <ActivityIndicator size="small" color="#7C313D" />
+              ) : (
+                <>
+                  <Ionicons
+                    name="refresh"
+                    size={15}
+                    color={secondsLeft > 0 ? "#A89F97" : "#7C313D"}
+                  />
+                  <Text style={[styles.resendText, secondsLeft > 0 && styles.resendTextDisabled]}>
+                    {secondsLeft > 0
+                      ? `إعادة الإرسال بعد ${secondsLeft} ثانية`
+                      : "إعادة إرسال الرمز"}
+                  </Text>
+                </>
+              )}
             </TouchableOpacity>
           </View>
         </View>
@@ -200,6 +232,26 @@ export default function OTPScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
+  resendHint: {
+    fontSize: 12.5,
+    color: "#6B6264",
+    textAlign: "center",
+    marginTop: 22,
+    marginBottom: 10,
+  },
+  resendButton: {
+    alignSelf: "center",
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 6,
+    minHeight: 44,
+    paddingHorizontal: 18,
+    borderRadius: 22,
+    borderWidth: 1.2,
+    borderColor: "#7C313D",
+    backgroundColor: "#FFFFFF",
+  },
+  resendButtonDisabled: { borderColor: "#ECE5DE" },
   container: {
     flex: 1,
     backgroundColor: "#FBF9F7",
@@ -291,7 +343,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#FAF7F4",
   },
   resendText: {
-    marginTop: 26,
     textAlign: "center",
     color: "#7C313D",
     fontWeight: "700",

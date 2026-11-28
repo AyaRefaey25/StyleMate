@@ -16,6 +16,7 @@ import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { AuthContext } from "../../../context/AuthContext";
 import { useAppAlert } from "../../../context/AlertContext";
 import { imageUpload } from "../../../api/users";
+import { goToVerificationPending } from "../../../utils/verificationStatus";
 
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
@@ -57,6 +58,16 @@ export default function CriminalRecordScreen({ navigation, route }) {
       return;
     }
 
+    // من غير صور الهوية الطلب هيترفض (أو أسوأ: كان بيتبعت بقيم وهمية mock_*)
+    if (!idFrontUrl || !idBackUrl || !selfieUrl) {
+      showAlert(
+        "بيانات ناقصة",
+        "محتاجين صور الهوية الأول. ارجع لخطوة رفع الهوية وكمّل منها.",
+        { type: "warning", confirmText: "رجوع", onOk: () => navigation.goBack() }
+      );
+      return;
+    }
+
     setLoading(true);
     try {
       const uploadRes = await imageUpload(policeCert, "kyc-documents");
@@ -67,9 +78,9 @@ export default function CriminalRecordScreen({ navigation, route }) {
       }
 
       const fullDocumentsPayload = [
-        { type: "national_id_front", documentRef: idFrontUrl || "mock_front" },
-        { type: "national_id_back", documentRef: idBackUrl || "mock_back" },
-        { type: "selfie_with_id", documentRef: selfieUrl || "mock_selfie" },
+        { type: "national_id_front", documentRef: idFrontUrl },
+        { type: "national_id_back", documentRef: idBackUrl },
+        { type: "selfie_with_id", documentRef: selfieUrl },
         { type: "police_clearance_certificate", documentRef: policeCertUrl },
       ];
 
@@ -78,26 +89,11 @@ export default function CriminalRecordScreen({ navigation, route }) {
       }
 
       if (updateProfileLocal) {
-        updateProfileLocal({
-          verificationStatus: "pending",
-          kycSubmitted: true,
-          onboardingComplete: true,
-        });
+        updateProfileLocal({ kycSubmitted: true, onboardingComplete: true });
       }
 
-      showAlert(
-        "تم الإرسال بنجاح",
-        "تم رفع الفيش الجنائي وجاري مراجعة طلب التوثيق.",
-        {
-          type: "success",
-          confirmText: "حسناً",
-          onOk: () => {
-            if (fromProfile) {
-              navigation.navigate("ProfileTab");
-            }
-          },
-        }
-      );
+      // بدل ما نرجع لشاشة رفع الملفات: شاشة حالة التوثيق مكانها
+      goToVerificationPending(navigation, { fromProfile });
     } catch (error) {
       showAlert(
         "خطأ",

@@ -17,7 +17,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../../liv/axios";
-import { getMyWardrobe, deleteWardrobeItem } from "../../../api/wardrobe";
+import { getMyWardrobe, deleteWardrobeItem, getWardrobeVersion } from "../../../api/wardrobe";
 import { sendStylistMessage } from "../../../api/ai";
 import { getOutfitsLocal } from "../../../utils/outfitStorage";
 import useWardrobeCategories from "../../../hooks/useWardrobeCategories";
@@ -26,6 +26,8 @@ import { useAppAlert } from "../../../context/AlertContext";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PAGE_SIZE = 20;
+// أقل مدة بين تحميلين للخزانة لما اليوزر يرجع للشاشة
+const FOCUS_REFETCH_MS = 30000;
 
 const CATEGORY_SECTIONS = [
   { key: "top", label: "بلوزات وتوبات" },
@@ -97,6 +99,8 @@ export default function GallaryScreen({ navigation }) {
   const [previewItem, setPreviewItem] = useState(null);
 
   const [aiSuggestions, setAiSuggestions] = useState([]);
+  const [aiQuotaReached, setAiQuotaReached] = useState(false);
+  const hasFetchedOnceRef = useRef(false);
   const [recentOutfits, setRecentOutfits] = useState([]);
   const [wardrobeCapacity, setWardrobeCapacity] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -104,10 +108,17 @@ export default function GallaryScreen({ navigation }) {
 
   const { categories, total, refresh: refreshCategories } = useWardrobeCategories();
 
+  // الرجوع للشاشة من أي شاشة داخلية كان بيبعت كل الطلبات من جديد في كل مرة،
+  // فبنعيد التحميل بس لو الخزانة اتغيرت، أو آخر تحميل كان من أكتر من FOCUS_REFETCH_MS
+  const lastFocusFetchRef = useRef({ at: 0, version: -1 });
   useFocusEffect(
     useCallback(() => {
+      loadRecentOutfits(); // من التخزين المحلي، مش طلب للسيرفر
+      const last = lastFocusFetchRef.current;
+      const version = getWardrobeVersion();
+      if (version === last.version && Date.now() - last.at < FOCUS_REFETCH_MS) return;
+      lastFocusFetchRef.current = { at: Date.now(), version };
       fetchWardrobe();
-      loadRecentOutfits();
       loadWardrobeCapacity();
     }, [])
   );
@@ -176,11 +187,13 @@ export default function GallaryScreen({ navigation }) {
         await fetchGrid(selectedRef.current, 1);
       }
 
-      refreshCategories();
+      // الأقسام بتتجاب لوحدها أول ما الشاشة تفتح (useWardrobeCategories)،
+      // فبنطلبها هنا بس في المرات اللي بعد كده
+      if (hasFetchedOnceRef.current) refreshCategories();
+      hasFetchedOnceRef.current = true;
 
-      if (list.length >= 2) {
-        fetchAiSuggestions();
-      }
+      // ملحوظة: الاقتراحات الذكية مش بتتطلب أوتوماتيك هنا. كل طلب بيتحسب من
+      // حصة رسائل اليوزر، فبتتطلب بس لما اليوزر يدوس 'اقتراح جديد'
     } catch (err) {
       console.log("GallaryScreen fetch error:", err?.message);
     } finally {
@@ -189,6 +202,7 @@ export default function GallaryScreen({ navigation }) {
   };
 
   const fetchAiSuggestions = async () => {
+    if (loadingAi || aiQuotaReached) return;
     try {
       setLoadingAi(true);
       const res = await sendStylistMessage({ message: "casual" });
@@ -199,7 +213,18 @@ export default function GallaryScreen({ navigation }) {
         [];
       setAiSuggestions(Array.isArray(suggestions) ? suggestions : []);
     } catch (e) {
-      console.log("AI Stylist suggestion fetch error:", e?.message);
+      console.log("AI Stylist suggestion fetch error:", e?.kind, e?.message);
+      if (e?.kind === "quota") {
+        // الحصة خلصت: منعيدش المحاولة، ونعرض الباقات بدل كده
+        setAiQuotaReached(true);
+        showAlert("انتهت رسائل المساعد الذكي", e.message, {
+          type: "warning",
+          buttons: [
+            { text: "لاحقاً", style: "cancel" },
+            { text: "عرض الباقات", onPress: () => navigation.navigate("SubscriptionPlans") },
+          ],
+        });
+      }
     } finally {
       setLoadingAi(false);
     }
@@ -495,9 +520,9 @@ export default function GallaryScreen({ navigation }) {
                 <Text style={styles.sectionTitle}>اقتراحات المساعد الذكي</Text>
               </View>
               {wardrobe.length >= 2 && (
-                <TouchableOpacity onPress={fetchAiSuggestions} disabled={loadingAi}>
+                <TouchableOpacity onPress={fetchAiSuggestions} disabled={loadingAi || aiQuotaReached}>
                   <Text style={styles.refreshAiLink}>
-                    {loadingAi ? "جاري التنسيق..." : "اقتراح جديد"}
+                    {loadingAi ? "جاري التنسيق..." : aiQuotaReached ? "انتهت الحصة" : "اقتراح جديد"}
                   </Text>
                 </TouchableOpacity>
               )}

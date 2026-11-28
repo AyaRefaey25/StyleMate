@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { clearTokens, getAccessToken, saveTokens } from "../liv/tokenStorage";
 import { setOnSessionExpired } from "../liv/axios";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import {
   getMyProfile,
   submitVerificationDocs,
@@ -21,6 +22,19 @@ const extractUser = (response) =>
   response?.data?.user || response?.user || response?.data || response || null;
 
 const STYLIST_ROLES = ["stylist", "companion", "helper"];
+
+// نسخة من بيانات المستخدم على الجهاز، عشان لو السيرفر مش متاح وقت فتح التطبيق
+// (429 / نت فاصل / 5xx) اليوزر يفضل داخل بدل ما يتحول لشاشة الدخول
+const CACHED_USER_KEY = "cachedUser";
+
+const readCachedUser = async () => {
+  try {
+    const raw = await AsyncStorage.getItem(CACHED_USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
 
 export default function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
@@ -43,6 +57,11 @@ export default function AuthProvider({ children }) {
         const status = error?.response?.status;
         if (status === 401 || status === 403) {
           await clearTokens();
+        } else {
+          // السيرفر مش متاح دلوقتي (429 / نت / 5xx) والتوكن لسه موجود:
+          // نكمّل بآخر بيانات محفوظة
+          const cached = await readCachedUser();
+          if (cached && !cancelled) setUser(cached);
         }
       } finally {
         if (!cancelled) setIsHydrating(false);
@@ -54,6 +73,15 @@ export default function AuthProvider({ children }) {
       cancelled = true;
     };
   }, []);
+
+  // تحديث النسخة المحفوظة مع أي تغيير في المستخدم، ومسحها عند الخروج
+  useEffect(() => {
+    if (isHydrating) return;
+    const sync = user
+      ? AsyncStorage.setItem(CACHED_USER_KEY, JSON.stringify(user))
+      : AsyncStorage.removeItem(CACHED_USER_KEY);
+    sync.catch((error) => console.log("Failed to sync cached user:", error?.message));
+  }, [user, isHydrating]);
 
   // لما السيرفر يرفض تجديد التوكن، axios بيمسح التوكنات ويبلغنا هنا
   // فنخرج المستخدم عشان يرجع لشاشة الدخول بدل ما يفضل جوه وكل الطلبات تفشل
@@ -103,7 +131,14 @@ const loginWithApiUser = useCallback(async (response) => {
     async (documents) => {
       const response = await submitVerificationDocs(documents);
       const updatedUser = response?.data?.user || response?.user;
-      if (updatedUser) updateProfileLocal(updatedUser);
+      if (updatedUser) {
+        updateProfileLocal(updatedUser);
+      } else {
+        setUser((current) => ({
+          ...(current || {}),
+          verification: { ...(current?.verification || {}), status: "pending" },
+        }));
+      }
       return response;
     },
     [updateProfileLocal]

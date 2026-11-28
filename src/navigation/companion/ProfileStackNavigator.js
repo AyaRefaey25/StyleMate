@@ -13,6 +13,7 @@ import CompanionHomeScreen from "../../screens/companion/CompanionHomeScreen";
 
 // شاشات التوثيق والأرباح
 import VerificationScreen from "../../screens/auth/VerificationScreen";
+import VerificationPendingScreen from "../../screens/auth/companion/VerificationPendingScreen";
 import CriminalRecordScreen from "../../screens/auth/companion/CriminalRecordScreen";
 import RequestDetailsScreen from "../../screens/companion/Bookings/RequestDetailsScreen";
 import PayoutSettingsScreen from "../../screens/companion/PayoutSettingsScreen"; // شاشة إعدادات الأرباح المفقودة
@@ -49,6 +50,7 @@ export default function ProfileStackNavigator() {
 
       {/* شاشات التوثيق وإعدادات سحب الأرباح */}
       <Stack.Screen name="Verification" component={VerificationScreen} />
+      <Stack.Screen name="VerificationPending" component={VerificationPendingScreen} />
       <Stack.Screen name="CriminalRecord" component={CriminalRecordScreen} />
       <Stack.Screen name="PayoutSettings" component={PayoutSettingsScreen} />
 

@@ -1,6 +1,5 @@
 import React from "react";
 import {
-  SafeAreaView,
   View,
   Text,
   StyleSheet,
@@ -10,8 +9,11 @@ import {
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import useScreenSafeAreaEdges from "../../hooks/useScreenSafeAreaEdges";
 
 export default function AboutMurafiqScreen({ navigation }) {
+  const safeAreaEdges = useScreenSafeAreaEdges();
   const handleRateApp = () => {
     // رابط متجر جوجل بلاي أو أبل ستور الرسمي
     const storeUrl =
@@ -24,7 +26,7 @@ export default function AboutMurafiqScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={safeAreaEdges}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Ionicons name="arrow-forward" size={22} color="#2A1820" />

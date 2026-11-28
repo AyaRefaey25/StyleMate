@@ -1,4 +1,4 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useEffect } from "react";
 import {
   View,
   Text,
@@ -15,13 +15,25 @@ import Feather from "@expo/vector-icons/Feather";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { AuthContext } from "../../context/AuthContext";
 import { useAppAlert } from "../../context/AlertContext";
-import { imageUpload, submitVerificationDocs } from "../../api/users";
+import { imageUpload } from "../../api/users";
+import { getVerificationStatus, goToVerificationPending } from "../../utils/verificationStatus";
 import { getAccessToken } from "../../liv/tokenStorage";
 
 export default function VerificationScreen({ navigation, route }) {
-  const { user, updateProfileLocal } = useContext(AuthContext);
+  const { user, updateProfileLocal, saveVerificationDocs } = useContext(AuthContext);
   const { showAlert } = useAppAlert();
   const isFromProfile = route?.params?.fromProfile === true;
+
+  // لو المستندات مرفوعة بالفعل (قيد المراجعة) أو الحساب موثّق، مفيش داعي لشاشة الرفع:
+  // نروح لشاشة الحالة على طول. المرفوض أو غير الموثّق بس هو اللي يرفع.
+  const verificationStatus = getVerificationStatus(user);
+  useEffect(() => {
+    // isFocused: لو المرافق في شاشة الفيش الجنائي (فوق الشاشة دي)، هي اللي بتتحكم في التنقل
+    if (!navigation.isFocused()) return;
+    if (verificationStatus === "pending" || verificationStatus === "verified") {
+      goToVerificationPending(navigation, { fromProfile: isFromProfile });
+    }
+  }, [verificationStatus]);
 
   const [idFront, setIdFront] = useState(null);
   const [idBack, setIdBack] = useState(null);
@@ -92,31 +104,12 @@ export default function VerificationScreen({ navigation, route }) {
           { type: "selfie_with_id", documentRef: selfieUrl },
         ];
 
-        await submitVerificationDocs(documentsPayload);
+        // بيعلّم الحالة pending في المستخدم، فالـ effect اللي فوق بيودّي لشاشة "قيد المراجعة"
+        await saveVerificationDocs(documentsPayload);
 
         if (updateProfileLocal) {
-          updateProfileLocal({
-            verificationStatus: "pending",
-            kycSubmitted: true,
-            onboardingComplete: true,
-          });
+          updateProfileLocal({ kycSubmitted: true, onboardingComplete: true });
         }
-
-        showAlert(
-          "تم الرفع بنجاح",
-          "تم استلام مستنداتك وهي الآن قيد المراجعة والتدقيق.",
-          {
-            type: "success",
-            confirmText: "متابعة",
-            onOk: () => {
-              if (isFromProfile) {
-                navigation.navigate("ProfileMain");
-              } else {
-                navigation.reset({ index: 0, routes: [{ name: "Home" }] });
-              }
-            },
-          }
-        );
       } else {
         // 3. إذا كان ستايلست: التمرير لشاشة الفيش الجنائي
         navigation.navigate("CriminalRecord", {

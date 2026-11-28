@@ -1,6 +1,5 @@
 import React, { useState, useContext, useCallback } from "react";
 import {
-  SafeAreaView,
   View,
   Text,
   StyleSheet,
@@ -12,11 +11,14 @@ import {
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { SafeAreaView } from "react-native-safe-area-context";
+import useScreenSafeAreaEdges from "../../hooks/useScreenSafeAreaEdges";
 import { useFocusEffect } from "@react-navigation/native";
 import { AuthContext } from "../../context/AuthContext";
-import axiosInstance from "../../liv/axios";
+import { fetchBookingsList } from "../../api/bookings";
 
 export default function ConversationsListScreen({ navigation }) {
+  const safeAreaEdges = useScreenSafeAreaEdges();
   const { user } = useContext(AuthContext);
   const [conversations, setConversations] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -30,8 +32,7 @@ export default function ConversationsListScreen({ navigation }) {
         user?.role === "companion" ||
         user?.role === "helper";
 
-      const endpoint = isStylistRole ? "/bookings/stylist" : "/bookings/mine";
-      const res = await axiosInstance.get(endpoint);
+      const res = await fetchBookingsList(isStylistRole);
       const resData = res?.data;
 
       let bookingsList = [];
@@ -123,7 +124,7 @@ export default function ConversationsListScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={safeAreaEdges}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBackBtn}>
           <Ionicons name="chevron-forward" size={20} color="#2A1820" />

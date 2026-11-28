@@ -5,6 +5,7 @@ import ProfileScreen from "../../screens/customer/profile/ProfileScreen";
 import EditProfileScreen from "../../screens/customer/profile/EditProfileScreen";
 import SettingsScreen from "../../screens/customer/profile/SettingsScreen";
 import VerificationScreen from "../../screens/auth/VerificationScreen";
+import VerificationPendingScreen from "../../screens/auth/companion/VerificationPendingScreen";
 import ClientRequestsScreen from "../../screens/customer/Requests/ClientRequestsScreen";
 import PostRequestScreen from "../../screens/customer/Requests/PostRequestScreen";
 import OffersScreen from "../../screens/customer/Requests/OffersScreen";
@@ -35,6 +36,7 @@ function ProfileStackNavigator() {
       <Stack.Screen name="EditProfile" component={EditProfileScreen} />
       <Stack.Screen name="Settings" component={SettingsScreen} />
       <Stack.Screen name="Verification" component={VerificationScreen} />
+      <Stack.Screen name="VerificationPending" component={VerificationPendingScreen} />
       <Stack.Screen name="ClientRequests" component={ClientRequestsScreen} />
       <Stack.Screen name="PostRequest" component={PostRequestScreen} />
       <Stack.Screen name="OffersScreen" component={OffersScreen} />

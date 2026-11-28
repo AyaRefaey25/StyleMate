@@ -16,6 +16,7 @@ import AntDesign from "@expo/vector-icons/AntDesign";
 import { AuthContext } from "../../../context/AuthContext";
 import { useAppAlert } from "../../../context/AlertContext";
 import { loginUser, googleAuth } from "../../../api/auth";
+import { isUnverifiedEmailError, startEmailVerification } from "../../../utils/emailVerification";
 import { useGoogleAuth } from "../../../hooks/useGoogleAuth";
 
 const COLORS = {
@@ -86,6 +87,30 @@ export default function LoginScreen({ navigation, route }) {
       const res = await loginUser(cleanEmail, password);
       await loginWithApiUser(res);
     } catch (error) {
+      setLoading(false);
+      if (isUnverifiedEmailError(error)) {
+        showAlert(
+          "الحساب لسه ما اتفعّلش",
+          "محتاجين نتأكد من إيميلك الأول. هنبعتلك رمز جديد تكتبه وتكمّل.",
+          {
+            type: "warning",
+            buttons: [
+              { text: "لاحقاً", style: "cancel" },
+              {
+                text: "إرسال الرمز",
+                onPress: () =>
+                  startEmailVerification({
+                    email: cleanEmail,
+                    role: route?.params?.role,
+                    navigation,
+                    showAlert,
+                  }),
+              },
+            ],
+          }
+        );
+        return;
+      }
       showAlert(
         "خطأ",
         error.response?.data?.message || error.message || "تعذر إتمام الدخول",

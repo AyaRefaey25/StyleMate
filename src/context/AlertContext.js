@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback } from "react";
+import React, { createContext, useContext, useState, useCallback, useEffect } from "react";
 import {
   Modal,
   View,
@@ -8,6 +8,7 @@ import {
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { setOnRateLimited } from "../liv/axios";
 
 const C = {
   primary: "#7C313D",
@@ -88,6 +89,24 @@ export function AlertProvider({ children }) {
       type: inferredType,
       buttons,
     });
+  }, []);
+
+  // تنبيه الـ 429 العام (axios بيحدد إمتى يتعرض). مش بيغطي على تنبيه مفتوح
+  useEffect(() => {
+    setOnRateLimited(() => {
+      setAlertState((prev) =>
+        prev.visible
+          ? prev
+          : {
+              visible: true,
+              title: "طلبات كثيرة",
+              message: "تم إرسال طلبات كثيرة خلال وقت قصير، من فضلك انتظري قليلاً ثم حاولي مرة أخرى.",
+              type: "warning",
+              buttons: [{ text: "حسناً" }],
+            }
+      );
+    });
+    return () => setOnRateLimited(null);
   }, []);
 
   const config = TYPE_CONFIG[alertState.type] || TYPE_CONFIG.info;

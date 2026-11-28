@@ -104,10 +104,14 @@ export default function ProfileScreen({ navigation }) {
 
     if (verificationStatus === "pending") {
       return (
-        <View style={[styles.bannerBox, styles.pendingBox]}>
+        <TouchableOpacity
+          style={[styles.bannerBox, styles.pendingBox]}
+          activeOpacity={0.8}
+          onPress={() => navigation.navigate("VerificationPending", { fromProfile: true })}
+        >
           <Ionicons name="time-outline" size={22} color="#7C313D" />
           <Text style={[styles.bannerText, styles.pendingText]}>مستنداتك قيد التدقيق والمراجعة من الإدارة...</Text>
-        </View>
+        </TouchableOpacity>
       );
     }
 

@@ -1,5 +1,20 @@
 import axiosInstance from "../liv/axios"; // أو ../lib/axios حسب مسار مجلدك
 
+// قائمة الحجوزات (بتاعة العميل أو المرافق) لأكتر من مكان في نفس الوقت:
+// BookingContext و NotificationContext بيطلبوها مع بعض أول ما التطبيق يفتح.
+// لو فيه طلب لنفس الـ endpoint لسه شغال، بنرجّع نفس الطلب بدل ما نبعت واحد تاني.
+// (بس الطلب الشغال، من غير كاش بعد ما يخلص، عشان أي تحديث بعد حجز جديد يجيب بيانات جديدة)
+const bookingsListInFlight = new Map();
+export const fetchBookingsList = (isStylist) => {
+  const endpoint = isStylist ? "/bookings/stylist" : "/bookings/mine";
+  if (bookingsListInFlight.has(endpoint)) return bookingsListInFlight.get(endpoint);
+  const request = axiosInstance.get(endpoint).finally(() => {
+    bookingsListInFlight.delete(endpoint);
+  });
+  bookingsListInFlight.set(endpoint, request);
+  return request;
+};
+
 // 1. جلب حجوزات العميل الخاصة به
 export const getMyBookings = async (params = {}) => {
   return await axiosInstance.get("/bookings/mine", { params });

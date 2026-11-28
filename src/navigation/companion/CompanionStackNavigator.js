@@ -16,6 +16,7 @@ import BookingReviewsScreen from '../../screens/common/BookingReviewsScreen';
 import ForgotPasswordScreen from "../../screens/auth/ForgotPasswordScreen";
 import SettingsScreen from "../../screens/customer/profile/SettingsScreen";
 import VerificationScreen from "../../screens/auth/VerificationScreen";
+import VerificationPendingScreen from "../../screens/auth/companion/VerificationPendingScreen";
 const Stack = createNativeStackNavigator();
 
 export default function CompanionStackNavigator() {
@@ -51,6 +52,7 @@ export default function CompanionStackNavigator() {
        <Stack.Screen name="ForgotPassword" component={ForgotPasswordScreen} />
        <Stack.Screen name="Settings" component={SettingsScreen} />
        <Stack.Screen name="Verification" component={VerificationScreen} />
+       <Stack.Screen name="VerificationPending" component={VerificationPendingScreen} />
        
     </Stack.Navigator>
   );

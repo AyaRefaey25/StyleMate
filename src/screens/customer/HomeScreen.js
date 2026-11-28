@@ -37,7 +37,12 @@ export default function HomeScreen({ navigation }) {
   const [loadingStylists, setLoadingStylists] = useState(true);
 
   // إحداثيات العميل الحالية
-  const { location } = useUserLocation();
+  const { location, loadingLocation } = useUserLocation();
+  // قيم بسيطة بدل الـ objects، عشان الـ effect مايتعادش لما نفس البيانات ترجع في object جديد
+  const lat = location?.lat;
+  const lng = location?.lng;
+  const rawCity = user?.governorate || user?.city || "";
+  const cityQuery = typeof rawCity === "string" ? rawCity : "";
 
   const handlePostRequest = () => navigation.navigate("PostRequest");
   const handleMenuPress = () => navigation.toggleDrawer?.();
@@ -59,18 +64,18 @@ export default function HomeScreen({ navigation }) {
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      // نستنى الموقع يتحدد (أو يفشل) الأول، بدل ما نطلب مرة من غيره ومرة بيه
+      if (loadingLocation) return undefined;
       const fetchStylistsData = async () => {
         setLoadingStylists(true);
         try {
           let dataList = [];
-          if (location?.lat && location?.lng) {
-            const res = await getNearbyStylists(location.lat, location.lng);
+          if (lat && lng) {
+            const res = await getNearbyStylists(lat, lng);
             dataList = extractStylistList(res);
           }
 
           if (!dataList || dataList.length === 0) {
-            const rawCity = user?.governorate || user?.city || "";
-            const cityQuery = typeof rawCity === "string" ? rawCity : "";
             const generalRes = await searchStylists({ city: cityQuery });
             dataList = extractStylistList(generalRes);
           }
@@ -99,7 +104,7 @@ export default function HomeScreen({ navigation }) {
       return () => {
         active = false;
       };
-    }, [location, user])
+    }, [loadingLocation, lat, lng, cityQuery])
   );
 
   return (

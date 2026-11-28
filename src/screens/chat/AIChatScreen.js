@@ -2,7 +2,7 @@
  * src/screens/chat/AIChatScreen.js
  * محادثة المنسّق الذكي: تحديث تفاؤلي، إلغاء، إعادة محاولة، قفل الحصة، polling عبر ai.js
  */
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useContext } from 'react';
 import {
   View,
   Text,
@@ -22,6 +22,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from '@react-navigation/native';
+import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
 import {
   createAiConversation,
   getAiConversationMessages,
@@ -245,6 +246,37 @@ function RecommendationPiece({ piece, isShopping, onOpenLink }) {
   );
 }
 
+function FeedbackButtons({ selected, pending, onFeedback }) {
+  return (
+    <View style={styles.feedbackRow}>
+      {[
+        { value: 'liked', icon: 'thumbs-up-outline', label: 'أعجبني' },
+        { value: 'disliked', icon: 'thumbs-down-outline', label: 'لم يعجبني' },
+      ].map(({ value, icon, label }) => (
+        <TouchableOpacity
+          key={value}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          accessibilityState={{ selected: selected === value, disabled: Boolean(pending) }}
+          style={[styles.feedbackButton, selected === value && styles.feedbackButtonSelected]}
+          onPress={() => onFeedback(value)}
+          disabled={pending}
+          hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
+        >
+          <Ionicons name={icon} size={15} color={selected === value ? '#FFFFFF' : MUTED} />
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+}
+
+// ردود المساعد ممكن تيجي إنجليزي: نظبط اتجاه النص حسب لغته بدل ما يتحاذي يمين دايماً
+const ARABIC_CHARS = /[\u0600-\u06FF]/;
+const textDirectionStyle = (text) =>
+  ARABIC_CHARS.test(text || '')
+    ? { textAlign: 'right', writingDirection: 'rtl' }
+    : { textAlign: 'left', writingDirection: 'ltr' };
+
 function StructuredResponse({
   data,
   messageId,
@@ -269,49 +301,32 @@ function StructuredResponse({
 
   const activeTab = activeTabByMsg[messageId] ||
     (wardrobeItems.length > 0 ? 'wardrobe' : 'shopping');
+  // الإطلالات اللي ليها مجموعة صور معروضة، عشان زرار التقييم يظهر جنب عنوانها
+  const groupedOutfitIds = new Set(
+    activeTab === 'wardrobe'
+      ? wardrobeOutfits.filter((outfit) => outfit.outfitId).map((outfit) => String(outfit.outfitId))
+      : []
+  );
+  const renderFeedback = (rawOutfitId) => (
+    <FeedbackButtons
+      selected={feedbackByOutfitId[String(rawOutfitId)]}
+      pending={feedbackPendingByOutfitId[String(rawOutfitId)]}
+      onFeedback={(value) => onFeedback(rawOutfitId, value)}
+    />
+  );
   return (
     <View style={{ marginTop: 8 }}>
-      {feedbackOutfits.map((outfit, index) => {
-        const outfitId = String(outfit.outfitId);
-        const selectedFeedback = feedbackByOutfitId[outfitId];
-        const isPending = feedbackPendingByOutfitId[outfitId];
-        return (
-          <View key={`${outfitId}-${index}`} style={styles.feedbackRow}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="لم يعجبني"
-              style={[
-                styles.feedbackButton,
-                selectedFeedback === 'disliked' && styles.feedbackButtonSelected,
-              ]}
-              onPress={() => onFeedback(outfit.outfitId, 'disliked')}
-              disabled={isPending}
-            >
-              <Ionicons
-                name="thumbs-down-outline"
-                size={17}
-                color={selectedFeedback === 'disliked' ? '#FFFFFF' : MUTED}
-              />
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityLabel="أعجبني"
-              style={[
-                styles.feedbackButton,
-                selectedFeedback === 'liked' && styles.feedbackButtonSelected,
-              ]}
-              onPress={() => onFeedback(outfit.outfitId, 'liked')}
-              disabled={isPending}
-            >
-              <Ionicons
-                name="thumbs-up-outline"
-                size={17}
-                color={selectedFeedback === 'liked' ? '#FFFFFF' : MUTED}
-              />
-            </TouchableOpacity>
+      {/* التقييم بيظهر جنب عنوان كل إطلالة تحت؛ هنا بس للإطلالات اللي مش معروضة كمجموعة صور */}
+      {feedbackOutfits
+        .filter((outfit) => !groupedOutfitIds.has(String(outfit.outfitId)))
+        .map((outfit, index) => (
+          <View key={`${outfit.outfitId}-${index}`} style={styles.outfitHeaderRow}>
+            <Text style={styles.outfitTitle} numberOfLines={1}>
+              {outfit.name || outfit.title || `إطلالة ${feedbackOutfits.indexOf(outfit) + 1}`}
+            </Text>
+            {renderFeedback(outfit.outfitId)}
           </View>
-        );
-      })}
+        ))}
 
       {hasBoth && (
         <View style={styles.pillTabsRow}>
@@ -336,9 +351,12 @@ function StructuredResponse({
         <View style={styles.outfitGroups}>
           {wardrobeOutfits.map((outfit, outfitIndex) => (
             <View key={`outfit-${outfit.id}-${outfitIndex}`} style={styles.outfitGroup}>
-              <Text style={styles.outfitTitle} numberOfLines={1}>
-                {outfit.name || outfit.title || outfit.label || `إطلالة ${outfitIndex + 1}`}
-              </Text>
+              <View style={styles.outfitHeaderRow}>
+                <Text style={styles.outfitTitle} numberOfLines={1}>
+                  {outfit.name || outfit.title || outfit.label || `إطلالة ${outfitIndex + 1}`}
+                </Text>
+                {outfit.outfitId ? renderFeedback(outfit.outfitId) : null}
+              </View>
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
@@ -453,7 +471,13 @@ function ChatMessage({
               <Image source={{ uri: item.imagePreview }} style={styles.messageImagePreview} />
             )}
             {!!(isAssistant ? assistantBubbleText : displayText) && (
-              <Text style={[styles.bubbleText, isAssistant ? styles.aiText : styles.userText]}>
+              <Text
+                style={[
+                  styles.bubbleText,
+                  isAssistant ? styles.aiText : styles.userText,
+                  textDirectionStyle(isAssistant ? assistantBubbleText : displayText),
+                ]}
+              >
                 {isAssistant ? assistantBubbleText : displayText}
               </Text>
             )}
@@ -567,6 +591,7 @@ function ChatComposer({
   onClearImage,
   quotaReached,
   quotaBerryRemaining,
+  quotaCounts,
   onAttachImage,
   isUploadingImage,
   inputLocked,
@@ -598,7 +623,11 @@ function ChatComposer({
             <View
               style={styles.berryQuota}
               accessibilityRole="text"
-              accessibilityLabel={`${quotaBerryRemaining} من 5 رسائل متبقية`}
+              accessibilityLabel={
+                quotaCounts
+                  ? `${quotaCounts.remaining} من ${quotaCounts.limit} رسائل متبقية`
+                  : undefined
+              }
             >
               {Array.from({ length: 5 }, (_, index) => (
                 <View
@@ -609,7 +638,11 @@ function ChatComposer({
                   ]}
                 />
               ))}
-              <Text style={styles.berryQuotaText}>{quotaBerryRemaining} / 5</Text>
+              {quotaCounts && (
+                <Text style={styles.berryQuotaText}>
+                  {quotaCounts.remaining} / {quotaCounts.limit}
+                </Text>
+              )}
             </View>
           )}
 
@@ -629,7 +662,7 @@ function ChatComposer({
           <TextInput
             style={styles.input}
             placeholder={
-              quotaReached ? 'انتهت حصة الرسائل في باقتك الحالية' : 'اكتب مناسبتك أو اسأل عن تنسيق طقم...'
+              quotaReached ? 'انتهت رسائل باقتك' : 'اسألي عن إطلالتك...'
             }
             placeholderTextColor="#B2A8AF"
             value={input}
@@ -1049,21 +1082,27 @@ function AIChatScreen({ navigation, route }) {
         : [];
   const showFollowUps =
     followUps.length > 0 && lastMessage?.isAI && !lastMessage.isWelcome && !isSending && !inputLocked;
-  const quotaBerryRemaining =
+  // الرقم المكتوب هو العدد الحقيقي (مثلاً 7 / 10)، والـ 5 نقط بتمثل النسبة
+  const quotaCounts =
     messageQuota?.limit > 0
-      ? Math.max(
-          0,
-          Math.min(
-            5,
-            Math.floor(
-              ((messageQuota.remaining ??
-                Math.max(messageQuota.limit - (messageQuota.used ?? 0), 0)) /
-                messageQuota.limit) *
-                5
-            ) - optimisticQuotaUsage
-          )
-        )
+      ? {
+          limit: messageQuota.limit,
+          remaining: Math.max(
+            0,
+            (messageQuota.remaining ??
+              Math.max(messageQuota.limit - (messageQuota.used ?? 0), 0)) -
+              optimisticQuotaUsage
+          ),
+        }
       : null;
+  const quotaBerryRemaining = quotaCounts
+    ? Math.min(5, Math.ceil((quotaCounts.remaining / quotaCounts.limit) * 5))
+    : null;
+
+  // لو الشاشة مفتوحة جوه التابات، شريط التابات بياخد مساحة أزرار النظام؛
+  // لو مفتوحة لوحدها لازم نسيب مساحة تحت عشان خانة الكتابة متتغطاش
+  const tabBarHeight = useContext(BottomTabBarHeightContext);
+  const safeAreaEdges = tabBarHeight ? ['top'] : ['top', 'bottom'];
 
   useEffect(() => {
     if (isWelcomeOnly) return undefined;
@@ -1072,7 +1111,7 @@ function AIChatScreen({ navigation, route }) {
   }, [messages, isSending, isWelcomeOnly]);
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={safeAreaEdges}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -1142,6 +1181,7 @@ function AIChatScreen({ navigation, route }) {
           onClearImage={() => setPendingImage(null)}
           quotaReached={quotaReached}
           quotaBerryRemaining={quotaBerryRemaining}
+          quotaCounts={quotaCounts}
           onAttachImage={handleAttachImage}
           isUploadingImage={isUploadingImage}
           inputLocked={inputLocked}
@@ -1216,7 +1256,8 @@ const styles = StyleSheet.create({
   promptChipText: { fontSize: 11.5, color: ACCENT, fontWeight: '600' },
 
   messageRow: { flexDirection: 'row-reverse', alignItems: 'flex-end', gap: 8 },
-  messageRowAI: { alignSelf: 'flex-start', maxWidth: '90%' },
+  // أيقونة المساعد على الطرف الخارجي وفوق، مش لازقة في آخر الصور
+  messageRowAI: { alignSelf: 'flex-start', maxWidth: '92%', flexDirection: 'row', alignItems: 'flex-start' },
   messageRowUser: { alignSelf: 'flex-end', maxWidth: '85%', flexDirection: 'row' },
   avatarCircle: {
     width: 26,
@@ -1229,14 +1270,14 @@ const styles = StyleSheet.create({
   bubble: { flexShrink: 1, padding: 14, borderRadius: 20 },
   aiBubble: {
     backgroundColor: '#FFFFFF',
-    borderBottomRightRadius: 6,
+    borderTopLeftRadius: 6,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 1,
   },
-  userBubble: { backgroundColor: ACCENT, borderBottomLeftRadius: 6 },
+  userBubble: { backgroundColor: ACCENT, borderBottomRightRadius: 6 },
   bubbleSending: { opacity: 0.7 },
   bubbleFailed: { backgroundColor: '#9B5560' },
   bubbleText: { fontSize: 14, lineHeight: 21 },
@@ -1278,33 +1319,41 @@ const styles = StyleSheet.create({
   pillTabText: { fontSize: 11.5, fontWeight: '700', color: MUTED },
   pillTabTextActive: { color: '#fff' },
 
-  imageGrid: { flexDirection: 'row-reverse', gap: 8, paddingVertical: 2 },
+  // row-reverse جوه ScrollView أفقي كان بيبدأ من آخر قطعة ويقص أول واحدة
+  imageGrid: { flexDirection: 'row', gap: 8, paddingVertical: 2 },
   outfitGroups: { gap: 12 },
   outfitGroup: { gap: 6 },
   outfitTitle: {
+    flexShrink: 1,
     color: INK,
     fontSize: 12,
     fontWeight: '700',
     textAlign: 'right',
   },
-  feedbackRow: {
+  outfitHeaderRow: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
+    justifyContent: 'space-between',
     gap: 8,
-    marginBottom: 8,
+    marginBottom: 2,
+  },
+  feedbackRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
   },
   feedbackButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#F4EEF0',
   },
   feedbackButtonSelected: { backgroundColor: ACCENT },
   gridCell: {
-    width: 100,
-    height: 100,
+    width: 88,
+    height: 88,
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: '#FAF7F4',

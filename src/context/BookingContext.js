@@ -6,7 +6,7 @@ import React, {
   useCallback,
   useRef,
 } from "react";
-import axiosInstance from "../liv/axios";
+import { fetchBookingsList } from "../api/bookings";
 import { AuthContext } from "./AuthContext";
 
 const BookingContext = createContext();
@@ -34,8 +34,7 @@ export function BookingProvider({ children }) {
 
     try {
       const isStylist = userRole === "stylist" || userRole === "companion" || userRole === "helper";
-      const endpoint = isStylist ? "/bookings/stylist" : "/bookings/mine";
-      const res = await axiosInstance.get(endpoint);
+      const res = await fetchBookingsList(isStylist);
       const payload = res?.data;
 
       let rawList = [];

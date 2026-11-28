@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../../context/AuthContext";
 import { useAppAlert } from "../../../context/AlertContext";
 import { register } from "../../../api/auth";
+import { isEmailTakenError, startEmailVerification } from "../../../utils/emailVerification";
 
 export default function RegisterScreen({ navigation }) {
   const [name, setName] = useState("");
@@ -117,6 +118,33 @@ export default function RegisterScreen({ navigation }) {
         }
       );
     } catch (error) {
+      if (isEmailTakenError(error)) {
+        showAlert(
+          "الإيميل ده متسجل قبل كده",
+          "لو سجّلت قبل كده وما كمّلتش رمز التفعيل، نقدر نبعتلك رمز جديد. ولو حسابك مفعّل، سجّل دخولك.",
+          {
+            type: "warning",
+            buttons: [
+              {
+                text: "تسجيل الدخول",
+                style: "cancel",
+                onPress: () => navigation.navigate("Login", { email: cleanEmail }),
+              },
+              {
+                text: "إرسال رمز جديد",
+                onPress: () =>
+                  startEmailVerification({
+                    email: cleanEmail,
+                    
+                    navigation,
+                    showAlert,
+                  }),
+              },
+            ],
+          }
+        );
+        return;
+      }
       const message =
         error.response?.data?.message ||
         error.message ||

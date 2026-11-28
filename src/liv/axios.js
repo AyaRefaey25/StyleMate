@@ -26,6 +26,11 @@ axiosInstance.interceptors.request.use(
   async (config) => {
     config.headers = config.headers || {};
     config.headers["X-Client-Type"] = "mobile";
+    // وقت التطوير بس: كل طلب بيتكتب في ترمينال Expo عشان نعرف التطبيق بيبعت إيه وإمتى
+    if (__DEV__) {
+      const params = config.params ? ` ${JSON.stringify(config.params)}` : '';
+      console.log(`[API] ${String(config.method || 'get').toUpperCase()} ${config.url}${params}`);
+    }
     const accessToken = await getAccessToken();
     if (accessToken) {
       config.headers.Authorization = `Bearer ${accessToken}`;
@@ -34,6 +39,26 @@ axiosInstance.interceptors.request.use(
   },
   (error) => Promise.reject(error)
 );
+
+// ===== إبلاغ الواجهة بالـ 429 (Too many requests) =====
+// 429 معناه إن السيرفر بيحدّ الطلبات، مش إن الجلسة انتهت: منعيدش الطلب
+// ومنخرّجش المستخدم، بس بنعرض تنبيه مرة واحدة كل RATE_LIMIT_NOTICE_MS
+const RATE_LIMIT_NOTICE_MS = 60000;
+let onRateLimited = null;
+let lastRateLimitNoticeAt = 0;
+export const setOnRateLimited = (fn) => {
+  onRateLimited = fn;
+};
+
+const notifyRateLimited = (error) => {
+  const url = error?.config?.url || "";
+  // شاشات المساعد الذكي والدخول بتعرض رسالة الحصة/الخطأ بنفسها
+  if (url.includes("/ai/") || url.includes("/auth/")) return;
+  const now = Date.now();
+  if (now - lastRateLimitNoticeAt < RATE_LIMIT_NOTICE_MS) return;
+  lastRateLimitNoticeAt = now;
+  onRateLimited?.(error?.response?.data?.message);
+};
 
 let isRefreshing = false;
 let pendingRequests = [];
@@ -53,6 +78,15 @@ axiosInstance.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
     const status = error.response?.status;
+
+    if (__DEV__ && status) {
+      console.log(`[API] ${status} ← ${originalRequest?.url}`);
+    }
+
+    if (status === 429) {
+      notifyRateLimited(error);
+      return Promise.reject(error);
+    }
 
     const isAuthRoute =
       originalRequest?.url?.includes("/auth/refresh-token") ||

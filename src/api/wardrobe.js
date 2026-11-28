@@ -2,6 +2,13 @@
 import { Platform } from 'react-native';
 import axiosInstance from '../liv/axios';
 
+// بيزيد مع كل إضافة/تعديل/حذف، عشان شاشة الخزانة تعرف إن لازم تحمّل من جديد
+let wardrobeVersion = 0;
+export const getWardrobeVersion = () => wardrobeVersion;
+const markWardrobeChanged = () => {
+  wardrobeVersion += 1;
+};
+
 // -------------------------------------------------------------
 // 0. الاشتراك والحد المسموح (جديد)
 // -------------------------------------------------------------
@@ -71,6 +78,7 @@ export const createWardrobeItem = async (uploadRef, category = null) => {
   const response = await axiosInstance.post('/wardrobe', body, {
     timeout: 60000,
   });
+  markWardrobeChanged();
   return response.data;
 };
 
@@ -109,6 +117,7 @@ export const getWardrobeItemById = async (id) => {
 // -------------------------------------------------------------
 export const updateWardrobeItem = async (id, updateData) => {
   const response = await axiosInstance.patch(`/wardrobe/${id}`, updateData);
+  markWardrobeChanged();
   return response.data;
 };
 
@@ -117,6 +126,7 @@ export const updateWardrobeItem = async (id, updateData) => {
 // -------------------------------------------------------------
 export const deleteWardrobeItem = async (id) => {
   const response = await axiosInstance.delete(`/wardrobe/${id}`);
+  markWardrobeChanged();
   return response.data;
 };
 
@@ -125,5 +135,6 @@ export const deleteWardrobeItem = async (id) => {
 // -------------------------------------------------------------
 export const saveWardrobeItemFromChat = async (messageId) => {
   const response = await axiosInstance.post('/ai/wardrobe/from-chat', { messageId });
+  markWardrobeChanged();
   return response.data;
 };

@@ -11,6 +11,7 @@ import ForgotPasswordScreen from "../screens/auth/ForgotPasswordScreen";
 // شاشات الاستكمال
 import PhoneNumberScreen from "../screens/auth/PhoneNumberScreen";
 import VerificationScreen from "../screens/auth/VerificationScreen";
+import VerificationPendingScreen from "../screens/auth/companion/VerificationPendingScreen";
 import CriminalRecordScreen from "../screens/auth/companion/CriminalRecordScreen";
 
 const Stack = createNativeStackNavigator();
@@ -32,6 +33,7 @@ export default function AuthNavigator() {
       {/* شاشات استكمال البيانات والتوثيق */}
       <Stack.Screen name="PhoneNumber" component={PhoneNumberScreen} />
       <Stack.Screen name="Verification" component={VerificationScreen} />
+      <Stack.Screen name="VerificationPending" component={VerificationPendingScreen} />
       <Stack.Screen name="CriminalRecord" component={CriminalRecordScreen} />
     </Stack.Navigator>
   );
