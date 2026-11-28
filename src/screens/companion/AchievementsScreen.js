@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
+import useFocusRefresh from "../../hooks/useFocusRefresh";
 
 import { AuthContext } from "../../context/AuthContext";
 import { getStylistReviews, getMyReviews, getClientReviews } from "../../api/reviews";
@@ -115,11 +115,9 @@ export default function AchievementsScreen({ navigation, route }) {
     }
   }, [targetUserId, isStylist, routeUserId]);
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       fetchAchievements();
-    }, [fetchAchievements])
-  );
+  }, [fetchAchievements]);
 
   const onRefresh = () => {
     setRefreshing(true);

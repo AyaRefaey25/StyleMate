@@ -21,6 +21,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useFocusEffect } from "@react-navigation/native";
+import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { captureRef } from "react-native-view-shot";
@@ -111,12 +112,16 @@ export default function OutfitsScreen({ navigation, route }) {
   const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split("T")[0]);
 const [shapeModelId, setShapeModelId] = useState(null);
 
+  // القطع في الاستوديو محفوظة على الموبايل: بنقراها كل مرة (مش طلب للسيرفر)
   useFocusEffect(
     useCallback(() => {
-      fetchActiveShapeModel();
       loadStudioItems();
     }, [])
   );
+  // المجسم من السيرفر: بقاعدة الـ 30 ثانية
+  useFocusRefresh(() => {
+    fetchActiveShapeModel();
+  }, []);
 
   const detectItemSlot = (item) => {
     const raw = (item.category || item.slot || item.type || item.subcategory || "").toLowerCase();

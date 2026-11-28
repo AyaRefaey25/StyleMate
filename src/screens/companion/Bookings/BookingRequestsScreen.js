@@ -12,7 +12,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
-import { useFocusEffect } from "@react-navigation/native";
+import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import axiosInstance from "../../../liv/axios";
 import ClientReputationBadge from "../../../components/ClientReputationBadge";
 import { getRatingSummary } from "../../../utils/reviewUtils";
@@ -98,11 +98,9 @@ export default function BookingRequestsScreen({ navigation }) {
     }
   };
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       fetchData();
-    }, [activeTab])
-  );
+  }, [activeTab]);
 
   const onRefresh = () => {
     setRefreshing(true);

@@ -13,7 +13,8 @@ import {
   AppState,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect, useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "@react-navigation/native";
+import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { getOffersForRequest, acceptOffer, rejectOffer } from "../../../api/offers";
@@ -151,11 +152,9 @@ export default function OffersScreen({ navigation, route }) {
     [requestId]
   );
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       fetchOffers();
-    }, [fetchOffers])
-  );
+  }, [fetchOffers]);
 
   const onRefresh = () => {
     setRefreshing(true);

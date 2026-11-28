@@ -13,7 +13,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useScreenSafeAreaEdges from "../../hooks/useScreenSafeAreaEdges";
-import { useFocusEffect } from "@react-navigation/native";
+import useFocusRefresh from "../../hooks/useFocusRefresh";
 import { AuthContext } from "../../context/AuthContext";
 import { fetchBookingsList } from "../../api/bookings";
 
@@ -97,11 +97,9 @@ export default function ConversationsListScreen({ navigation }) {
     }
   }, [user]);
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       fetchConversations();
-    }, [fetchConversations])
-  );
+  }, [fetchConversations]);
 
   const onRefresh = () => {
     setRefreshing(true);

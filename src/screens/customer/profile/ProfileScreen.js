@@ -10,7 +10,7 @@ import {
   Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "@react-navigation/native";
+import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { AuthContext } from "../../../context/AuthContext";
 import axiosInstance from "../../../liv/axios";
@@ -40,8 +40,7 @@ export default function ProfileScreen({ navigation }) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [myReviews, setMyReviews] = useState([]);
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       let active = true;
       const loadProfileAndBadges = async () => {
         try {
@@ -87,8 +86,7 @@ export default function ProfileScreen({ navigation }) {
       return () => {
         active = false;
       };
-    }, [refreshUserProfile, isStylist])
-  );
+  }, [refreshUserProfile, isStylist]);
 
   const verificationStatus = user?.verification?.status || user?.verificationStatus || "unverified";
 

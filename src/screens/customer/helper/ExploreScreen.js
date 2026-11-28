@@ -11,7 +11,7 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "@react-navigation/native";
+import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import { Ionicons } from "@expo/vector-icons";
 
 import HelperCard from "../../../components/HelperCard";
@@ -108,15 +108,13 @@ export default function ExploreScreen({ navigation }) {
     }
   }, [activeFilter]);
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       setLoading(true);
       fetchStylists();
       return () => {
         requestSeq.current += 1;
       };
-    }, [fetchStylists])
-  );
+  }, [fetchStylists]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);

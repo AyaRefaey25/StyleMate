@@ -13,7 +13,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Feather from "@expo/vector-icons/Feather";
-import { useFocusEffect } from "@react-navigation/native";
+import useFocusRefresh from "../../../hooks/useFocusRefresh";
 
 import axiosInstance from "../../../liv/axios";
 import { getMyClientRequests } from "../../../api/requests";
@@ -168,11 +168,9 @@ export default function ClientRequestsScreen({ navigation }) {
     }
   };
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       fetchRequests();
-    }, [])
-  );
+  }, []);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);

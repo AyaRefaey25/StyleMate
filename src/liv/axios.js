@@ -109,8 +109,17 @@ const endSession = async () => {
   if (onSessionExpired) onSessionExpired();
 };
 
+// ===== رقم بيزيد مع كل حفظ/تعديل/حذف ناجح =====
+// الشاشات (useFocusRefresh) بتقارنه عشان تعرف إن البيانات اتغيرت وتحمّل من جديد
+let mutationVersion = 0;
+export const getMutationVersion = () => mutationVersion;
+
 axiosInstance.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const method = String(response?.config?.method || "get").toLowerCase();
+    if (method !== "get" && method !== "head" && method !== "options") mutationVersion += 1;
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     const status = error.response?.status;

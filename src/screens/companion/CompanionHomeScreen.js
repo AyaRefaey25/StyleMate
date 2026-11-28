@@ -18,7 +18,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import Feather from "@expo/vector-icons/Feather";
 import * as Location from "expo-location";
-import { useFocusEffect, useIsFocused } from "@react-navigation/native";
+import { useIsFocused } from "@react-navigation/native";
+import useFocusRefresh from "../../hooks/useFocusRefresh";
 import { AuthContext } from "../../context/AuthContext";
 import { getStylistBroadcastFeed } from "../../api/requests";
 import { useUserLocation } from "../../hooks/useUserLocation";
@@ -249,13 +250,11 @@ export default function CompanionHomeScreen({ navigation }) {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       fetchFeed();
       fetchSessions();
       fetchNotifications({ silent: true });
-    }, [fetchFeed, fetchSessions, fetchNotifications])
-  );
+  }, [fetchFeed, fetchSessions, fetchNotifications]);
 
   useEffect(() => {
     if (!socket || !isFocused) return undefined;

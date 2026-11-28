@@ -11,7 +11,7 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "@react-navigation/native";
+import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
@@ -61,8 +61,7 @@ export default function HelperProfileScreen({ route, navigation }) {
   const [reviews, setReviews] = useState([]);
   const [reviewsLoading, setReviewsLoading] = useState(Boolean(stylistId));
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       let active = true;
       const loadFullProfile = async () => {
         if (!stylistId) {
@@ -127,8 +126,7 @@ export default function HelperProfileScreen({ route, navigation }) {
       return () => {
         active = false;
       };
-    }, [passedHelper, stylistId])
-  );
+  }, [passedHelper, stylistId]);
 
   if (loading) {
     return (

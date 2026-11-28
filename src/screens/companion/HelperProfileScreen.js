@@ -9,7 +9,7 @@ import {
   Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useFocusEffect } from "@react-navigation/native";
+import useFocusRefresh from "../../hooks/useFocusRefresh";
 import { Ionicons } from "@expo/vector-icons";
 
 import { AuthContext } from "../../context/AuthContext";
@@ -55,8 +55,7 @@ export default function HelperProfileScreen({ navigation }) {
   const [reviewsLoading, setReviewsLoading] = useState(true);
   const [reviews, setReviews] = useState([]);
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       let isMounted = true;
 
       const loadData = async () => {
@@ -121,8 +120,7 @@ export default function HelperProfileScreen({ navigation }) {
       return () => {
         isMounted = false;
       };
-    }, [refreshUserProfile, user?._id, user?.id])
-  );
+  }, [refreshUserProfile, user?._id, user?.id]);
 
   const verificationStatus =
     user?.verification?.status ||

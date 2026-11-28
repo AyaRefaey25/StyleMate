@@ -16,7 +16,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect } from "@react-navigation/native";
+import useFocusRefresh from "../../hooks/useFocusRefresh";
 import axiosInstance from "../../liv/axios";
 import { AuthContext } from "../../context/AuthContext";
 
@@ -159,12 +159,10 @@ export default function EarningsScreen({ navigation }) {
     }
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
+  useFocusRefresh(() => {
       fetchPayoutAccount();
       fetchEarningsAndHistory();
-    }, [fetchEarningsAndHistory])
-  );
+  }, [fetchEarningsAndHistory]);
 
   const onRefresh = () => {
     setRefreshing(true);
