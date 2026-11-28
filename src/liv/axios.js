@@ -16,6 +16,41 @@ const axiosInstance = axios.create({
 
 axiosInstance.defaults.headers.common["X-Client-Type"] = "mobile";
 
+// ===== منع الطلبات المكررة في نفس اللحظة (للتطبيق كله) =====
+// لو شاشتين (أو context وشاشة) طلبوا نفس الـ GET بنفس الـ params والأول لسه ما رجعش،
+// التاني ما بيبعتش طلب جديد: بياخد نفس الرد لما يوصل.
+// - GET بس: الطلبات اللي بتغيّر بيانات (POST/PATCH/DELETE) لازم تتبعت كل مرة.
+// - مفيش cache: أول ما الرد يوصل الطلب بيتشال، والطلب اللي بعده بيروح للسيرفر عادي.
+// - الطلبات اللي معاها signal (ممكن تتلغي) أو dedupe: false ما بتتشاركش.
+const inFlightGets = new Map();
+const baseAdapter = axios.getAdapter(axiosInstance.defaults.adapter);
+
+// كل طالب ياخد نسخة من الرد/الخطأ بالـ config بتاعه، عشان منطق تجديد التوكن
+// (اللي بيعلّم على config._retry) يشتغل لكل طلب لوحده
+const withOwnConfig = (sharedResult, config) =>
+  Object.assign(Object.create(Object.getPrototypeOf(sharedResult)), sharedResult, { config });
+
+axiosInstance.defaults.adapter = (config) => {
+  const canShare =
+    String(config.method || "get").toLowerCase() === "get" &&
+    !config.signal &&
+    config.dedupe !== false;
+  if (!canShare) return baseAdapter(config);
+
+  const key = `${config.url}|${JSON.stringify(config.params || {})}`;
+  let shared = inFlightGets.get(key);
+  if (!shared) {
+    shared = baseAdapter(config).finally(() => inFlightGets.delete(key));
+    inFlightGets.set(key, shared);
+  } else if (__DEV__) {
+    console.log(`[API] ↺ shared in-flight GET ${config.url}`);
+  }
+  return shared.then(
+    (response) => withOwnConfig(response, config),
+    (error) => Promise.reject(withOwnConfig(error, config))
+  );
+};
+
 // ===== إبلاغ الـ AuthContext بانتهاء الجلسة =====
 let onSessionExpired = null;
 export const setOnSessionExpired = (fn) => {
