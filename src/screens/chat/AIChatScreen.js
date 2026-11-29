@@ -36,6 +36,7 @@ import {
 } from '../../api/ai';
 import { uploadImageToCloudinary, saveWardrobeItemFromChat } from '../../api/wardrobe';
 import { withGuestGuard } from '../../components/GuestPrompt';
+import OutfitBoard from '../../components/chat/OutfitBoard';
 
 const ACCENT = '#7C313D';
 const ACCENT_SOFT = '#F4EEF0';
@@ -98,25 +99,6 @@ const isValidImageUrl = (value) =>
 
 const getItemIdentifier = (item) =>
   item?.id ?? item?._id ?? item?.itemId ?? item?.productId;
-
-const getMissingSlotLabels = (data) => {
-  const slots = [data?.gapDescriptions, data?.missingSlots].flatMap((value) =>
-    Array.isArray(value) ? value : typeof value === 'string' ? [value] : []
-  );
-  return [
-    ...new Set(
-      slots
-        .map((slot) => {
-          if (typeof slot === 'string') return slot.trim();
-          if (!slot || typeof slot !== 'object') return '';
-          return String(
-            slot.description || slot.label || slot.category || slot.name || slot.slot || ''
-          ).trim();
-        })
-        .filter(Boolean)
-    ),
-  ];
-};
 
 const deduplicateItemsById = (items) => {
   const seenIds = new Set();
@@ -223,25 +205,62 @@ function ChatHeader({
   );
 }
 
-function RecommendationPiece({ piece, isShopping, onOpenLink }) {
+// أسماء الأقسام بالعربي (السيرفر بيبعتها بالإنجليزي: top / bottom / shoes ...)
+const SLOT_LABELS_AR = {
+  top: 'قطعة علوية',
+  bottom: 'بنطلون أو جيبة',
+  shoes: 'حذاء',
+  outerwear: 'جاكيت',
+  dress: 'فستان',
+  accessory: 'إكسسوار',
+  bag: 'شنطة',
+};
+
+// القطع الناقصة: الوصف العربي من السيرفر (gapDescriptions) لو موجود،
+// وإلا أسماء الأقسام مترجمة. ومش بنخلط الاتنين (كان بيطلع "top, bottom, shoes" وسط الكلام)
+const getMissingPieces = (data) => {
+  const gaps = (Array.isArray(data?.gapDescriptions) ? data.gapDescriptions : [])
+    .map((gap) => (typeof gap === 'string' ? gap : gap?.description || gap?.label || ''))
+    .map((text) => String(text).trim())
+    .filter(Boolean);
+  if (gaps.length) return [...new Set(gaps)];
+  return [...new Set(
+    (Array.isArray(data?.missingSlots) ? data.missingSlots : [])
+      .map((slot) => SLOT_LABELS_AR[String(slot).toLowerCase()] || '')
+      .filter(Boolean)
+  )];
+};
+
+// قطعة مقترحة من متجر: صورة، اسم، متجر وسعر، ولينك الشراء
+function ShopItemCard({ item, onOpenLink }) {
+  const canOpen = Boolean(item.sourceUrl);
+  const price = item.estimatedPriceEgp != null ? `${Math.round(item.estimatedPriceEgp)} ج.م` : null;
+  const meta = [item.retailer, price].filter(Boolean).join(' · ');
   return (
     <TouchableOpacity
-      style={styles.gridCell}
-      activeOpacity={isShopping && piece.sourceUrl ? 0.75 : 1}
-      onPress={() => isShopping && piece.sourceUrl && onOpenLink(piece.sourceUrl)}
+      style={styles.shopCard}
+      activeOpacity={canOpen ? 0.8 : 1}
+      onPress={() => canOpen && onOpenLink(item.sourceUrl)}
+      accessibilityRole={canOpen ? 'link' : undefined}
+      accessibilityLabel={canOpen ? `افتح ${item.title} في المتجر` : item.title}
     >
-      {piece.imageUrl ? (
-        <Image source={{ uri: piece.imageUrl }} style={styles.gridImage} resizeMode="cover" />
+      {item.imageUrl ? (
+        <Image source={{ uri: item.imageUrl }} style={styles.shopImage} resizeMode="cover" />
       ) : (
-        <View style={[styles.gridImage, styles.gridImagePlaceholder]}>
-          <Ionicons name="shirt-outline" size={20} color="#D8C9D2" />
+        <View style={[styles.shopImage, styles.pieceImagePlaceholder]}>
+          <Ionicons name="bag-handle-outline" size={22} color="#D8C9D2" />
         </View>
       )}
-      {isShopping && piece.estimatedPriceEgp != null && (
-        <View style={styles.gridPriceBadge}>
-          <Text style={styles.gridPriceText}>{piece.estimatedPriceEgp} ج.م</Text>
-        </View>
-      )}
+      <View style={styles.shopBody}>
+        <Text style={styles.shopTitle} numberOfLines={2}>{item.title || item.itemType}</Text>
+        {!!meta && <Text style={styles.shopMeta} numberOfLines={1}>{meta}</Text>}
+        {canOpen && (
+          <View style={styles.shopLinkRow}>
+            <Ionicons name="open-outline" size={12} color={ACCENT} />
+            <Text style={styles.shopLink}>افتح في المتجر</Text>
+          </View>
+        )}
+      </View>
     </TouchableOpacity>
   );
 }
@@ -279,138 +298,119 @@ const textDirectionStyle = (text) =>
 
 function StructuredResponse({
   data,
-  messageId,
-  activeTabByMsg,
-  setActiveTabByMsg,
   feedbackByOutfitId,
   feedbackPendingByOutfitId,
   onFeedback,
   onOpenLink,
   onSave,
+  onUpgrade,
+  onDragStateChange,
   savingItemId,
 }) {
-  const { wardrobeItems, wardrobeOutfits, shoppingItems } = getRenderableOutfitItems(data);
-  const feedbackOutfits = (Array.isArray(data?.outfits) ? data.outfits : [])
-    .filter((outfit) => outfit?.outfitId);
-  const hasBoth = wardrobeItems.length > 0 && shoppingItems.length > 0;
-  if (
-    wardrobeItems.length === 0 &&
-    shoppingItems.length === 0 &&
-    feedbackOutfits.length === 0
-  ) return null;
+  const { wardrobeOutfits } = getRenderableOutfitItems(data);
+  const missingPieces =
+    data?.sufficiency === 'none' || data?.sufficiency === 'partial' ? getMissingPieces(data) : [];
+  // من المتاجر: القطع اللي ليها صورة أو لينك بس (الباقي ظاهر في "ناقصك")
+  const shopItems = (Array.isArray(data?.suggestedToAcquire) ? data.suggestedToAcquire : [])
+    .filter((item) => item && (isValidImageUrl(item.imageUrl) || item.sourceUrl))
+    .slice(0, 6);
+  const upgradeText = data?.productSearchUpgradeCta;
+  const canSave = data?.canSaveToWardrobe && data?.saveMessageId;
 
-  const activeTab = activeTabByMsg[messageId] ||
-    (wardrobeItems.length > 0 ? 'wardrobe' : 'shopping');
-  // الإطلالات اللي ليها مجموعة صور معروضة، عشان زرار التقييم يظهر جنب عنوانها
-  const groupedOutfitIds = new Set(
-    activeTab === 'wardrobe'
-      ? wardrobeOutfits.filter((outfit) => outfit.outfitId).map((outfit) => String(outfit.outfitId))
-      : []
-  );
-  const renderFeedback = (rawOutfitId) => (
-    <FeedbackButtons
-      selected={feedbackByOutfitId[String(rawOutfitId)]}
-      pending={feedbackPendingByOutfitId[String(rawOutfitId)]}
-      onFeedback={(value) => onFeedback(rawOutfitId, value)}
-    />
-  );
+  if (!wardrobeOutfits.length && !missingPieces.length && !shopItems.length && !upgradeText && !canSave && !data?.matchHint) {
+    return null;
+  }
+
   return (
-    <View style={{ marginTop: 8 }}>
-      {/* التقييم بيظهر جنب عنوان كل إطلالة تحت؛ هنا بس للإطلالات اللي مش معروضة كمجموعة صور */}
-      {feedbackOutfits
-        .filter((outfit) => !groupedOutfitIds.has(String(outfit.outfitId)))
-        .map((outfit, index) => (
-          <View key={`${outfit.outfitId}-${index}`} style={styles.outfitHeaderRow}>
+    <View style={styles.structuredWrap}>
+      {/* الإطلالات من خزانة اليوزر: كارت لكل إطلالة */}
+      {wardrobeOutfits.map((outfit, outfitIndex) => (
+        <View key={`outfit-${outfit.id}-${outfitIndex}`} style={styles.outfitCard}>
+          <View style={styles.outfitHeaderRow}>
             <Text style={styles.outfitTitle} numberOfLines={1}>
-              {outfit.name || outfit.title || `إطلالة ${feedbackOutfits.indexOf(outfit) + 1}`}
+              {outfit.name || outfit.title || `إطلالة ${outfitIndex + 1}`}
             </Text>
-            {renderFeedback(outfit.outfitId)}
+            {outfit.outfitId ? (
+              <FeedbackButtons
+                selected={feedbackByOutfitId[String(outfit.outfitId)]}
+                pending={feedbackPendingByOutfitId[String(outfit.outfitId)]}
+                onFeedback={(value) => onFeedback(outfit.outfitId, value)}
+              />
+            ) : null}
           </View>
-        ))}
-
-      {hasBoth && (
-        <View style={styles.pillTabsRow}>
-          {[
-            { key: 'wardrobe', label: 'من خزانتك' },
-            { key: 'shopping', label: 'مقترحة للشراء' },
-          ].map((tab, index) => (
-            <TouchableOpacity
-              key={`${tab.key}-${index}`}
-              style={[styles.pillTab, activeTab === tab.key && styles.pillTabActive]}
-              onPress={() => setActiveTabByMsg((previous) => ({ ...previous, [messageId]: tab.key }))}
-            >
-              <Text style={[styles.pillTabText, activeTab === tab.key && styles.pillTabTextActive]}>
-                {tab.label}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      )}
-
-      {activeTab === 'wardrobe' && wardrobeOutfits.length > 0 && (
-        <View style={styles.outfitGroups}>
-          {wardrobeOutfits.map((outfit, outfitIndex) => (
-            <View key={`outfit-${outfit.id}-${outfitIndex}`} style={styles.outfitGroup}>
-              <View style={styles.outfitHeaderRow}>
-                <Text style={styles.outfitTitle} numberOfLines={1}>
-                  {outfit.name || outfit.title || outfit.label || `إطلالة ${outfitIndex + 1}`}
-                </Text>
-                {outfit.outfitId ? renderFeedback(outfit.outfitId) : null}
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.imageGrid}
-                keyboardShouldPersistTaps="handled"
-              >
-                {outfit.fromYourWardrobe.map((piece, pieceIndex) => (
-                  <RecommendationPiece
-                    key={`piece-${piece.itemId || piece.id || 'item'}-${pieceIndex}`}
-                    piece={piece}
-                    isShopping={false}
-                    onOpenLink={onOpenLink}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-          ))}
-        </View>
-      )}
-
-      {activeTab === 'shopping' && shoppingItems.length > 0 && (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.imageGrid}
-          keyboardShouldPersistTaps="handled"
-        >
-          {shoppingItems.slice(0, 3).map((piece, index) => (
-            <RecommendationPiece
-              key={`piece-${piece.itemId || piece.id || 'item'}-${index}`}
-              piece={piece}
-              isShopping
-              onOpenLink={onOpenLink}
-            />
-          ))}
-        </ScrollView>
-      )}
-
-      {data.canSaveToWardrobe && data.saveMessageId && (
-        <TouchableOpacity
-          style={styles.saveToWardrobeBtn}
-          activeOpacity={0.85}
-          onPress={() => onSave(data.saveMessageId)}
-          disabled={savingItemId === data.saveMessageId}
-        >
-          {savingItemId === data.saveMessageId ? (
-            <ActivityIndicator size="small" color={ACCENT} />
-          ) : (
-            <>
-              <Ionicons name="bookmark-outline" size={15} color={ACCENT} />
-              <Text style={styles.saveToWardrobeBtnText}>حفظ في الخزانة</Text>
-            </>
+          {/* لوحة الإطلالة: القطع في أماكنها واليوزر يقدر يحركها */}
+          <OutfitBoard pieces={outfit.fromYourWardrobe} onDragStateChange={onDragStateChange} />
+          {!!outfit.rationale && (
+            <Text style={[styles.rationaleText, textDirectionStyle(outfit.rationale)]}>
+              <Text style={styles.rationaleLabel}>ليه؟ </Text>
+              {outfit.rationale}
+            </Text>
           )}
+        </View>
+      ))}
+
+      {/* القطع الناقصة عشان الإطلالة تكمل */}
+      {missingPieces.length > 0 && (
+        <View style={styles.missingWrap}>
+          <Text style={styles.sectionLabel}>ناقصك عشان تكمّل الإطلالة</Text>
+          <View style={styles.missingChips}>
+            {missingPieces.map((text, index) => (
+              <View key={`missing-${index}`} style={styles.missingChip}>
+                <Ionicons name="add-circle-outline" size={14} color={ACCENT} />
+                <Text style={[styles.missingChipText, textDirectionStyle(text)]}>{text}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      {/* قطع من المتاجر */}
+      {shopItems.length > 0 && (
+        <View>
+          <Text style={styles.sectionLabel}>تكمّلها من المتاجر</Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.shopRow}
+            keyboardShouldPersistTaps="handled"
+          >
+            {shopItems.map((item, index) => (
+              <ShopItemCard key={`shop-${item.sourceUrl || item.title}-${index}`} item={item} onOpenLink={onOpenLink} />
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* الباقة ما فيهاش بحث المتاجر: السيرفر بيبعت الرسالة دي */}
+      {!!upgradeText && (
+        <TouchableOpacity style={styles.upgradeBanner} activeOpacity={0.85} onPress={onUpgrade}>
+          <Ionicons name="sparkles-outline" size={16} color={ACCENT} />
+          <Text style={styles.upgradeText}>{upgradeText}</Text>
+          <Text style={styles.upgradeLink}>الباقات</Text>
         </TouchableOpacity>
+      )}
+
+      {/* لو اليوزر بعت صورة قطعة */}
+      {!!data?.matchHint && <Text style={styles.hintText}>{data.matchHint}</Text>}
+      {canSave && (
+        <View>
+          {!!data.saveToWardrobeCta && <Text style={styles.hintText}>{data.saveToWardrobeCta}</Text>}
+          <TouchableOpacity
+            style={styles.saveToWardrobeBtn}
+            activeOpacity={0.85}
+            onPress={() => onSave(data.saveMessageId)}
+            disabled={savingItemId === data.saveMessageId}
+          >
+            {savingItemId === data.saveMessageId ? (
+              <ActivityIndicator size="small" color={ACCENT} />
+            ) : (
+              <>
+                <Ionicons name="bookmark-outline" size={15} color={ACCENT} />
+                <Text style={styles.saveToWardrobeBtnText}>حفظ في الخزانة</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
       )}
     </View>
   );
@@ -429,10 +429,6 @@ function ChatMessage({
   const failed = item.status === 'failed' || item.status === 'cancelled';
   const isAssistant = item.sender == null ? item.isAI : item.sender !== 'user';
   const responseData = { ...(item.structured || {}), ...(item.data || {}) };
-  const missingSlots =
-    responseData.sufficiency === 'none' || responseData.sufficiency === 'partial'
-      ? getMissingSlotLabels(responseData)
-      : [];
   const displayText = (
     (isAssistant && responseData.assistantMessage) ||
     item.text ||
@@ -447,7 +443,7 @@ function ChatMessage({
   const assistantBubbleText =
     displayText || (!structuredContent ? 'تم استلام طلبك ولكن تعذر عرض التفاصيل.' : '');
   const showBubble = isAssistant
-    ? Boolean(assistantBubbleText || missingSlots.length > 0)
+    ? Boolean(assistantBubbleText)
     : Boolean(item.imagePreview || displayText);
 
   return (
@@ -481,11 +477,6 @@ function ChatMessage({
                 {isAssistant ? assistantBubbleText : displayText}
               </Text>
             )}
-            {isAssistant && missingSlots.length > 0 && (
-              <Text style={styles.missingSlotsNote}>
-                {`القطع الناقصة لإكمال الإطلالة: ${missingSlots.join(', ')}`}
-              </Text>
-            )}
           </View>
         )}
 
@@ -493,8 +484,9 @@ function ChatMessage({
 
         {showBookingAction && (
           <TouchableOpacity
-            style={styles.bookingAction}
-            activeOpacity={0.85}
+            style={styles.bookingLink}
+            activeOpacity={0.7}
+            accessibilityRole="link"
             onPress={() =>
               navigation.navigate('MainTabs', {
                 screen: 'Home',
@@ -502,8 +494,10 @@ function ChatMessage({
               })
             }
           >
-            <Ionicons name="calendar-outline" size={17} color="#FFFFFF" />
-            <Text style={styles.bookingActionText}>حجز جلسة مع منسق أزياء</Text>
+            <Ionicons name="calendar-outline" size={15} color={MUTED} />
+            <Text style={styles.bookingLinkText}>
+              محتاج رأي متخصص؟ <Text style={styles.bookingLinkAccent}>احجز جلسة مع منسق</Text>
+            </Text>
           </TouchableOpacity>
         )}
 
@@ -701,7 +695,8 @@ function AIChatScreen({ navigation, route }) {
   const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [pendingImage, setPendingImage] = useState(null); // { previewUri, uploadRef }
   const [savingItemId, setSavingItemId] = useState(null);
-  const [activeTabByMsg, setActiveTabByMsg] = useState({});
+  // بيتقفل وقت سحب قطعة في لوحة الإطلالة، عشان الشاشة ما تتحركش مع الصباع
+  const [listScrollEnabled, setListScrollEnabled] = useState(true);
   const [feedbackByOutfitId, setFeedbackByOutfitId] = useState({});
   const [feedbackPendingByOutfitId, setFeedbackPendingByOutfitId] = useState({});
 
@@ -1005,7 +1000,6 @@ function AIChatScreen({ navigation, route }) {
         conversationDeleted = true;
         setMessages([]);
         setFeedbackByOutfitId({});
-        setActiveTabByMsg({});
 
         const conversation = await createAiConversation('محادثة تنسيق جديدة');
         setConversationId(String(conversation.id || conversation._id));
@@ -1135,6 +1129,7 @@ function AIChatScreen({ navigation, route }) {
 
         <FlatList
           ref={listRef}
+          scrollEnabled={listScrollEnabled}
           data={messages}
           keyExtractor={(item, index) => `${item._id || item.id || 'item'}-${index}`}
           contentContainerStyle={styles.listContent}
@@ -1152,14 +1147,13 @@ function AIChatScreen({ navigation, route }) {
               renderStructuredResponse={(data, messageId) => (
                 <StructuredResponse
                   data={data}
-                  messageId={messageId}
-                  activeTabByMsg={activeTabByMsg}
-                  setActiveTabByMsg={setActiveTabByMsg}
                   feedbackByOutfitId={feedbackByOutfitId}
                   feedbackPendingByOutfitId={feedbackPendingByOutfitId}
                   onFeedback={handleStylistFeedback}
                   onOpenLink={openExternalLink}
                   onSave={handleSaveToWardrobe}
+                  onUpgrade={() => navigation.navigate('SubscriptionPlans')}
+                  onDragStateChange={(isDragging) => setListScrollEnabled(!isDragging)}
                   savingItemId={savingItemId}
                 />
               )}
@@ -1204,6 +1198,69 @@ export default withGuestGuard(AIChatScreen, {
 });
 
 const styles = StyleSheet.create({
+  // ── رد الـ AI (التصميم الجديد) ──
+  structuredWrap: { marginTop: 10, gap: 12 },
+  outfitCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#EFE8E6',
+    padding: 12,
+    gap: 10,
+  },
+  piecesRow: { flexDirection: 'row', gap: 8 },
+  pieceTile: { width: 84, gap: 5 },
+  pieceImage: { width: 84, height: 96, borderRadius: 14, backgroundColor: '#FAF7F4' },
+  pieceImagePlaceholder: { alignItems: 'center', justifyContent: 'center' },
+  pieceName: { fontSize: 11, lineHeight: 15, color: INK, textAlign: 'center' },
+  rationaleText: { fontSize: 12.5, lineHeight: 19, color: MUTED },
+  rationaleLabel: { fontWeight: '700', color: INK },
+  sectionLabel: { fontSize: 12.5, fontWeight: '700', color: INK, textAlign: 'right', marginBottom: 8 },
+  missingWrap: {},
+  missingChips: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 6 },
+  missingChip: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderStyle: 'dashed',
+    borderColor: '#D9B9C0',
+    backgroundColor: '#FFFFFF',
+    maxWidth: '100%',
+  },
+  missingChipText: { fontSize: 12, color: INK, flexShrink: 1 },
+  shopRow: { flexDirection: 'row', gap: 8 },
+  shopCard: {
+    width: 140,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#EFE8E6',
+    overflow: 'hidden',
+  },
+  shopImage: { width: '100%', height: 110, backgroundColor: '#FAF7F4' },
+  shopBody: { padding: 8, gap: 3 },
+  shopTitle: { fontSize: 12, lineHeight: 16, color: INK, textAlign: 'right' },
+  shopMeta: { fontSize: 11, color: MUTED, textAlign: 'right' },
+  shopLinkRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 4, marginTop: 2 },
+  shopLink: { fontSize: 11, fontWeight: '700', color: ACCENT },
+  upgradeBanner: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 8,
+    padding: 10,
+    borderRadius: 14,
+    backgroundColor: ACCENT_SOFT,
+  },
+  upgradeText: { flex: 1, fontSize: 12, lineHeight: 18, color: INK, textAlign: 'right' },
+  upgradeLink: { fontSize: 12, fontWeight: '700', color: ACCENT },
+  hintText: { fontSize: 12.5, lineHeight: 19, color: MUTED, textAlign: 'right', marginBottom: 6 },
+  bookingLink: { flexDirection: 'row-reverse', alignItems: 'center', gap: 6, marginTop: 10, paddingVertical: 4 },
+  bookingLinkText: { fontSize: 12.5, color: MUTED, textAlign: 'right' },
+  bookingLinkAccent: { color: ACCENT, fontWeight: '700' },
   container: { flex: 1, backgroundColor: BG },
 
   header: {
