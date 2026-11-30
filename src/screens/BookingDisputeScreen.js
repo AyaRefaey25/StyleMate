@@ -67,8 +67,6 @@ export default function BookingDisputeScreen({ navigation, route }) {
 
   // حالات الإلغاء
   const [cancelReason, setCancelReason] = useState("");
-  const [quoteLoading, setQuoteLoading] = useState(false);
-  const [cancellationQuote, setCancellationQuote] = useState(null);
 
   // حالات النزاع والأدلة
   const [disputeReason, setDisputeReason] = useState("");
@@ -121,23 +119,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
     };
   }, [bookingId, isAdmin, userId]);
 
-  // حساب تسعيرة وغرامة الإلغاء
-  const handleGetCancellationQuote = async () => {
-    setQuoteLoading(true);
-    try {
-      const res = await axiosInstance.get(`/bookings/${bookingId}/cancellation-quote`);
-      const data = res?.data?.data || res?.data;
-      setCancellationQuote(data);
-    } catch (err) {
-      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر حساب رسوم الإلغاء حالياً"), {
-        type: "warning",
-      });
-    } finally {
-      setQuoteLoading(false);
-    }
-  };
-
-  // تأكيد الإلغاء
+  // تأكيد الإلغاء (مفيش رسوم إلغاء: الدفع كاش وقت المقابلة)
   const handleConfirmCancel = async () => {
     if (!cancelReason.trim()) {
       showAlert("تنبيه", "يرجى توضيح سبب الإلغاء", { type: "warning" });
@@ -149,7 +131,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
       await axiosInstance.patch(`/bookings/${bookingId}/cancel`, {
         reason: cancelReason.trim(),
       });
-      showAlert("تم الإلغاء", "تم إلغاء الحجز بنجاح وتطبيق سياسة الرسوم.", {
+      showAlert("تم الإلغاء", "تم إلغاء الحجز بنجاح.", {
         type: "success",
         confirmText: "حسناً",
         onOk: () => navigation.navigate("Home"),
@@ -305,37 +287,9 @@ export default function BookingDisputeScreen({ navigation, route }) {
             <View style={styles.infoBanner}>
               <Ionicons name="alert-circle-outline" size={20} color="#6B1D2F" />
               <Text style={styles.infoBannerText}>
-                سيتم احتساب رسوم الإلغاء وتحديد قيمة المبلغ المسترد بناءً على الوقت المتبقي للموعد.
+                الإلغاء متاح قبل بدء الجلسة وبدون أي رسوم، لأن الدفع يكون نقداً عند المقابلة. لا يمكن الإلغاء بعد تسجيل أي طرف لحضوره.
               </Text>
             </View>
-
-            <TouchableOpacity
-              style={styles.quoteBtn}
-              onPress={handleGetCancellationQuote}
-              disabled={quoteLoading}
-              activeOpacity={0.85}
-            >
-              {quoteLoading ? (
-                <ActivityIndicator size="small" color="#6B1D2F" />
-              ) : (
-                <>
-                  <Ionicons name="calculator-outline" size={18} color="#6B1D2F" />
-                  <Text style={styles.quoteBtnText}>عرض نسبة الاسترداد والغرامة المتوقعة</Text>
-                </>
-              )}
-            </TouchableOpacity>
-
-            {cancellationQuote && (
-              <View style={styles.quoteResultBox}>
-                <Text style={styles.quoteResultTitle}>تقرير احتساب رسوم الإلغاء:</Text>
-                <Text style={styles.quoteRow}>
-                  • قيمة الغرامة: {cancellationQuote?.penaltyFee || cancellationQuote?.fee || 0} ج.م
-                </Text>
-                <Text style={styles.quoteRow}>
-                  • المسترد إليك: {cancellationQuote?.refundAmount || cancellationQuote?.refund || 0} ج.م
-                </Text>
-              </View>
-            )}
 
             <Text style={styles.label}>سبب إلغاء الموعد *</Text>
             <TextInput
@@ -541,29 +495,6 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   infoBannerText: { flex: 1, fontSize: 12, color: "#6B1D2F", textAlign: "right", lineHeight: 18, fontWeight: "600" },
-  quoteBtn: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#FAF7F4",
-    borderWidth: 1,
-    borderColor: "#DFCEB4",
-    borderRadius: 14,
-    height: 48,
-    gap: 6,
-    marginBottom: 14,
-  },
-  quoteBtnText: { fontSize: 13, fontWeight: "700", color: "#6B1D2F" },
-  quoteResultBox: {
-    backgroundColor: "#FAF7F4",
-    borderWidth: 1,
-    borderColor: "#DFCEB4",
-    borderRadius: 14,
-    padding: 14,
-    marginBottom: 16,
-  },
-  quoteResultTitle: { fontSize: 13, fontWeight: "800", color: "#6B1D2F", textAlign: "right", marginBottom: 6 },
-  quoteRow: { fontSize: 12.5, color: "#1F1A1B", textAlign: "right", lineHeight: 22 },
   label: { fontSize: 13, fontWeight: "700", color: "#1F1A1B", textAlign: "right", marginBottom: 8, marginTop: 4 },
   textArea: {
     backgroundColor: "#FAF7F4",
