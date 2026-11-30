@@ -8,6 +8,7 @@ import React, {
 } from "react";
 import { fetchBookingsList } from "../api/bookings";
 import { AuthContext } from "./AuthContext";
+import { DATE_LOCALE } from "../utils/locale";
 
 const BookingContext = createContext();
 
@@ -73,7 +74,7 @@ export function BookingProvider({ children }) {
             .toString()
             .padStart(2, "0")}`;
         } else if (dateVal) {
-          formattedTime = dateObj.toLocaleTimeString("ar-EG", {
+          formattedTime = dateObj.toLocaleTimeString(DATE_LOCALE, {
             hour: "2-digit",
             minute: "2-digit",
           });

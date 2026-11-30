@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePlanner } from "../context/PlannerContext";
+import { DATE_LOCALE } from "../utils/locale";
 
 export default function AddPersonalEventScreen({ navigation, route }) {
   const { addEvent } = usePlanner();
@@ -73,7 +74,7 @@ export default function AddPersonalEventScreen({ navigation, route }) {
     today.getFullYear(),
     today.getMonth(),
     selectedDay
-  ).toLocaleDateString("ar-EG", {
+  ).toLocaleDateString(DATE_LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",

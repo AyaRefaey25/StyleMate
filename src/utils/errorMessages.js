@@ -17,7 +17,7 @@ const KNOWN_MESSAGES = [
   [/account suspended/i, "تم إيقاف هذا الحساب. تواصل مع الدعم."],
   [/identity must be verified/i, "يجب توثيق هويتك أولاً."],
   // الحجز والجلسة
-  [/check-in is not permitted until/i, "لا يمكن تسجيل الحضور قبل الموعد بأكثر من ٣٠ دقيقة."],
+  [/check-in is not permitted until/i, "لا يمكن تسجيل الحضور قبل الموعد بأكثر من 30 دقيقة."],
   [/check-in is closed/i, "انتهى وقت تسجيل الحضور لأن موعد الجلسة انتهى."],
   [/cannot cancel after check-in/i, "لا يمكن إلغاء الحجز بعد تسجيل الحضور. انتظر الطرف الآخر، أو أبلغ عن عدم حضوره بعد انتهاء المهلة."],
   [/cannot cancel a session already in progress/i, "لا يمكن إلغاء جلسة بدأت بالفعل. أكّد انتهاء الخدمة أو افتح نزاعاً."],
@@ -28,7 +28,7 @@ const KNOWN_MESSAGES = [
   [/session must be in-progress/i, "لا يمكن تأكيد الدفع إلا بعد بدء الجلسة."],
   // التقييم
   [/reviews can only be submitted for completed/i, "يمكن التقييم بعد اكتمال الحجز فقط."],
-  [/14-day window/i, "انتهت مدة التقييم (١٤ يوماً من الحجز)."],
+  [/14-day window/i, "انتهت مدة التقييم (14 يوماً من الحجز)."],
   [/already submitted a review/i, "قيّمت هذا الحجز من قبل."],
 ];
 

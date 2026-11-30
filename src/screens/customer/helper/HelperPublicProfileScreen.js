@@ -26,6 +26,7 @@ import {
   getReviewDate,
   getReviewList,
 } from "../../../utils/reviewUtils";
+import { DATE_LOCALE } from "../../../utils/locale";
 
 // باليتة الفخامة الهادئة لعلامة مُرافق
 const LUXURY_PALETTE = {
@@ -317,7 +318,7 @@ export default function HelperProfileScreen({ route, navigation }) {
                 </View>
                 <Text style={styles.reviewDate}>
                   {getReviewDate(review)
-                    ? new Date(getReviewDate(review)).toLocaleDateString("ar-EG", {
+                    ? new Date(getReviewDate(review)).toLocaleDateString(DATE_LOCALE, {
                       day: "numeric",
                       month: "long",
                       year: "numeric",

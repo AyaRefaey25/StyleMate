@@ -23,6 +23,7 @@ import LuxuryTimePickerModal, { isPastTime, to24Hour } from "../../../components
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import useVerificationGate from "../../../hooks/useVerificationGate";
 import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
+import { DATE_LOCALE } from "../../../utils/locale";
 
 const C = {
   primary: "#6B1D2F",
@@ -259,7 +260,7 @@ export default function BookingRequestScreen({ navigation, route }) {
     }
   };
 
-  const formattedDate = chosenDate.toLocaleDateString("ar-EG", {
+  const formattedDate = chosenDate.toLocaleDateString(DATE_LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",

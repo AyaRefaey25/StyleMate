@@ -16,6 +16,7 @@ import useScreenSafeAreaEdges from "../../hooks/useScreenSafeAreaEdges";
 import useFocusRefresh from "../../hooks/useFocusRefresh";
 import { AuthContext } from "../../context/AuthContext";
 import { fetchBookingsList } from "../../api/bookings";
+import { DATE_LOCALE } from "../../utils/locale";
 
 export default function ConversationsListScreen({ navigation }) {
   const safeAreaEdges = useScreenSafeAreaEdges();
@@ -75,7 +76,7 @@ export default function ConversationsListScreen({ navigation }) {
             serviceType: b.serviceType || b.serviceTitle || "جلسة تنسيق ومرافقة",
             lastMessage: "جلسة نشطة - انقري لبدء المحادثة والتنسيق",
             time: b.createdAt
-              ? new Date(b.createdAt).toLocaleDateString("ar-EG", {
+              ? new Date(b.createdAt).toLocaleDateString(DATE_LOCALE, {
                   day: "numeric",
                   month: "short",
                 })

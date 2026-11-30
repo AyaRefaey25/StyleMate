@@ -15,6 +15,7 @@ import { getMyClientRequests } from "../../../api/requests";
 import { useAppAlert } from "../../../context/AlertContext";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import { DATE_LOCALE } from "../../../utils/locale";
 export default function RequestDetailsScreen({ navigation, route }) {
   const { showAlert } = useAppAlert();
 
@@ -210,7 +211,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
 
   const dateVal = request.date || request.scheduledDate || request.createdAt;
   const formattedDate = dateVal
-    ? new Date(dateVal).toLocaleDateString("ar-EG", {
+    ? new Date(dateVal).toLocaleDateString(DATE_LOCALE, {
         weekday: "long",
         day: "numeric",
         month: "long",

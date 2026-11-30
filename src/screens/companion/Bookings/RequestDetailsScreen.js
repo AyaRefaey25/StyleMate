@@ -24,6 +24,7 @@ import { getCompetingOffersForRequest } from "../../../api/offers";
 import axiosInstance from "../../../liv/axios";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import { DATE_LOCALE } from "../../../utils/locale";
 const C = {
   primary: "#6B1D2F",
   primaryDark: "#4E1222",
@@ -97,7 +98,7 @@ const formatOfferTime = (value) => {
   if (!value) return "وقت التقديم غير متاح";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "وقت التقديم غير متاح";
-  return date.toLocaleString("ar-EG", {
+  return date.toLocaleString(DATE_LOCALE, {
     day: "numeric",
     month: "short",
     hour: "2-digit",
@@ -175,7 +176,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
   const parsedDate = dateVal ? new Date(dateVal) : null;
   const formattedDate =
     parsedDate && !Number.isNaN(parsedDate.getTime())
-      ? parsedDate.toLocaleDateString("ar-EG", {
+      ? parsedDate.toLocaleDateString(DATE_LOCALE, {
           weekday: "long",
           day: "numeric",
           month: "long",

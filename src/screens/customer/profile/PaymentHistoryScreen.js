@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../../liv/axios";
+import { DATE_LOCALE } from "../../../utils/locale";
 
 export default function PaymentHistoryScreen({ navigation }) {
   const [payments, setPayments] = useState([]);
@@ -65,7 +66,7 @@ export default function PaymentHistoryScreen({ navigation }) {
   const renderItem = ({ item }) => {
     const badge = getStatusBadge(item.status);
     const dateFormatted = item.createdAt
-      ? new Date(item.createdAt).toLocaleDateString("ar-EG", {
+      ? new Date(item.createdAt).toLocaleDateString(DATE_LOCALE, {
           day: "numeric",
           month: "long",
           year: "numeric",

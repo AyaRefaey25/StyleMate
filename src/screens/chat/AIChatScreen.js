@@ -37,6 +37,7 @@ import {
 import { uploadImageToCloudinary, saveWardrobeItemFromChat } from '../../api/wardrobe';
 import { withGuestGuard } from '../../components/GuestPrompt';
 import OutfitBoard from '../../components/chat/OutfitBoard';
+import { DATE_LOCALE } from "../../utils/locale";
 
 const ACCENT = '#7C313D';
 const ACCENT_SOFT = '#F4EEF0';
@@ -65,7 +66,7 @@ const DEFAULT_FOLLOW_UPS = [
 ];
 
 const nowTime = () =>
-  new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+  new Date().toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' });
 
 const buildWelcomeMessage = () => ({
   id: `welcome-${Date.now()}`,
@@ -87,7 +88,7 @@ const mapServerMessage = (message) => {
       : message.content,
     imagePreview: message.imageUrl || null,
     isAI,
-    time: timestamp.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }),
+    time: timestamp.toLocaleTimeString(DATE_LOCALE, { hour: '2-digit', minute: '2-digit' }),
     structured: isAI ? structured : null,
     _ts: timestamp.getTime(),
   };

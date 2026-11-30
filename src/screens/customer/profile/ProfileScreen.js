@@ -16,6 +16,7 @@ import { AuthContext } from "../../../context/AuthContext";
 import axiosInstance from "../../../liv/axios";
 import { getMyReviews } from "../../../api/reviews";
 import { getReviewList } from "../../../utils/reviewUtils";
+import { DATE_LOCALE } from "../../../utils/locale";
 
 const stylistMenuItems = [
   { icon: "person-outline", label: "تعديل الملف المهني", screen: "EditProfile" },
@@ -223,7 +224,7 @@ export default function ProfileScreen({ navigation }) {
                   )}
                   {review.createdAt ? (
                     <Text style={styles.reviewDate}>
-                      {new Date(review.createdAt).toLocaleDateString("ar-EG")}
+                      {new Date(review.createdAt).toLocaleDateString(DATE_LOCALE)}
                     </Text>
                   ) : null}
                 </View>

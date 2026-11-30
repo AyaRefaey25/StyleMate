@@ -29,6 +29,7 @@ import {
 } from "firebase/firestore";
 import { signInWithCustomToken } from "firebase/auth";
 import { db, auth } from "../../config/firebase";
+import { DATE_LOCALE } from "../../utils/locale";
 
 const THEME = {
   primary: "#7C313D",
@@ -473,7 +474,7 @@ export default function ChatScreen({ route, navigation }) {
               const sender = getSenderDetails(item, isMe);
 
               const timeFormatted = item.createdAt
-                ? new Date(item.createdAt).toLocaleTimeString("ar-EG", {
+                ? new Date(item.createdAt).toLocaleTimeString(DATE_LOCALE, {
                     hour: "2-digit",
                     minute: "2-digit",
                   })

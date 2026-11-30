@@ -1,6 +1,7 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { colors } from "../styles/theme";
+import { DATE_LOCALE } from "../utils/locale";
 
 // مصفوفة الحالات تدعم الحروف الكبيرة والصغيرة لمنع انهيار الواجهة
 const statusMap = {
@@ -84,7 +85,7 @@ export default function OfferCard({ offer = {}, onPress }) {
           <Text style={styles.label}>التاريخ</Text>
           <Text style={styles.value}>
             {offer.createdAt
-              ? new Date(offer.createdAt).toLocaleDateString("ar-EG", {
+              ? new Date(offer.createdAt).toLocaleDateString(DATE_LOCALE, {
                   day: "numeric",
                   month: "short",
                 })

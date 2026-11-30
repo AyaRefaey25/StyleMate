@@ -22,6 +22,7 @@ import { useAppAlert } from "../../../context/AlertContext";
 import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtils";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import { DATE_LOCALE } from "../../../utils/locale";
 const LUXURY_PALETTE = {
   primary: "#7C313D",
   primaryLight: "#FAF3F5",
@@ -480,7 +481,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
   const createdAt = offer.createdAt ? new Date(offer.createdAt) : null;
   const createdDate =
     createdAt && Number.isFinite(createdAt.getTime())
-      ? createdAt.toLocaleDateString("ar-EG", {
+      ? createdAt.toLocaleDateString(DATE_LOCALE, {
           weekday: "long",
           day: "numeric",
           month: "long",

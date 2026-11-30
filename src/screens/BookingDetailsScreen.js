@@ -30,6 +30,7 @@ import { getBookingReview } from "../api/reviews";
 import { useUserLocation } from "../hooks/useUserLocation";
 
 import { getArabicErrorMessage } from "../utils/errorMessages";
+import { DATE_LOCALE } from "../utils/locale";
 // إعدادات الإصدار (Feature Flag)
 const APP_STAGE = "V1";
 
@@ -764,7 +765,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
 
   const dateVal = currentBooking.scheduledDate || currentBooking.date || currentBooking.createdAt;
   const dateFormatted = dateVal
-    ? new Date(dateVal).toLocaleDateString("ar-EG", {
+    ? new Date(dateVal).toLocaleDateString(DATE_LOCALE, {
         weekday: "long",
         day: "numeric",
         month: "long",

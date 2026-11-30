@@ -24,6 +24,7 @@ import {
   getReviewDate,
   getReviewList,
 } from "../../utils/reviewUtils";
+import { DATE_LOCALE } from "../../utils/locale";
 
 const getClientCount = (profile) => {
   const countFields = [
@@ -332,7 +333,7 @@ export default function HelperProfileScreen({ navigation }) {
                   </View>
                   <Text style={styles.reviewDate}>
                     {getReviewDate(review)
-                      ? new Date(getReviewDate(review)).toLocaleDateString("ar-EG", {
+                      ? new Date(getReviewDate(review)).toLocaleDateString(DATE_LOCALE, {
                           day: "numeric",
                           month: "long",
                           year: "numeric",

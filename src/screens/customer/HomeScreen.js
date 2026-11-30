@@ -17,6 +17,7 @@ import HorizontalHelperCard from "../../components/HorizontalHelperCard";
 import { AuthContext } from "../../context/AuthContext";
 import { useUserLocation } from "../../hooks/useUserLocation";
 import { getNearbyStylists, searchStylists } from "../../api/stylists";
+import { getRatingSummary } from "../../utils/reviewUtils";
 
 // أقل مدة بين تحميلين لقايمة المرافقين لما اليوزر يرجع للرئيسية
 const STYLISTS_REFETCH_MS = 30000;
@@ -33,11 +34,21 @@ const extractStylistList = (response) => {
   return Array.isArray(payload) ? payload : [];
 };
 
+// ترتيب المرافقين: الأعلى تقييماً الأول، ولو التقييم متساوي فالأكثر تقييمات
+const sortByRating = (list) =>
+  [...list].sort((a, b) => {
+    const ra = getRatingSummary(a);
+    const rb = getRatingSummary(b);
+    return (rb.averageRating || 0) - (ra.averageRating || 0) || (rb.totalReviews || 0) - (ra.totalReviews || 0);
+  });
+
 export default function HomeScreen({ navigation }) {
   const { user, isGuest } = useContext(AuthContext);
   const [favorites, setFavorites] = useState(new Set());
   const [stylists, setStylists] = useState([]);
   const [loadingStylists, setLoadingStylists] = useState(true);
+  // هل القايمة جاية من "القريبين مني" ولا القايمة العامة؟ (عشان نختار عنوان صح)
+  const [isNearbyList, setIsNearbyList] = useState(false);
 
   // إحداثيات العميل الحالية
   const { location, loadingLocation } = useUserLocation();
@@ -84,10 +95,13 @@ export default function HomeScreen({ navigation }) {
             dataList = extractStylistList(res);
           }
 
-          if (!dataList || dataList.length === 0) {
+          const nearby = dataList.length > 0;
+          if (!nearby) {
             const generalRes = await searchStylists({ city: cityQuery });
-            dataList = extractStylistList(generalRes);
+            // القايمة العامة: نرتبها بالتقييم (القريبين بيفضلوا مترتبين بالمسافة)
+            dataList = sortByRating(extractStylistList(generalRes));
           }
+          if (active) setIsNearbyList(nearby);
 
           const sanitizedStylists = dataList.map((item) => {
             let cleanLoc = "مصر";
@@ -156,7 +170,11 @@ export default function HomeScreen({ navigation }) {
               <Text style={styles.seeAllText}>عرض الكل</Text>
             </TouchableOpacity>
             <Text style={styles.sectionTitle}>
-              {location ? "مرافقون متاحون بالقرب منك" : "أبرز المرافقين المعتمدين"}
+              {isNearbyList
+                ? "مرافقون متاحون بالقرب منك"
+                : stylists.some((s) => getRatingSummary(s).totalReviews > 0)
+                  ? "الأعلى تقييماً"
+                  : "مرافقون معتمدون"}
             </Text>
           </View>
 

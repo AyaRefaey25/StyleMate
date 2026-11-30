@@ -21,6 +21,7 @@ import { getOffersForRequest } from "../../../api/offers";
 import { useAppAlert } from "../../../context/AlertContext";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import { DATE_LOCALE } from "../../../utils/locale";
 const THEME = {
   primary: "#7C313D",
   primaryLight: "#FAF3F5",
@@ -442,7 +443,7 @@ export default function ClientRequestsScreen({ navigation }) {
 
     const dateVal = item.date || item.createdAt;
     const formattedDate = dateVal
-      ? new Date(dateVal).toLocaleDateString("ar-EG", {
+      ? new Date(dateVal).toLocaleDateString(DATE_LOCALE, {
           weekday: "short",
           month: "short",
           day: "numeric",

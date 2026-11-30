@@ -17,6 +17,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import axiosInstance from "../../../liv/axios";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import { DATE_LOCALE } from "../../../utils/locale";
 // اسم شاشة تفاصيل العرض كما هو مسجل في stack المرافقة. غيّره هنا فقط إن اختلف.
 const OFFER_DETAILS_SCREEN = "OfferDetails";
 
@@ -191,7 +192,7 @@ export default function OffersScreen({ navigation }) {
       item.request?.title || item.requestId?.title || item.requestTitle || "طلب مرافقة";
     const clientName = item.client?.name || item.clientId?.name || item.clientName || "";
     const createdAt = item.createdAt
-      ? new Date(item.createdAt).toLocaleDateString("ar-EG", { day: "numeric", month: "long" })
+      ? new Date(item.createdAt).toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long" })
       : "";
     const durationLabel = formatDuration(item.duration);
 

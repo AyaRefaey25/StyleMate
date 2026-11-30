@@ -16,6 +16,7 @@ import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import axiosInstance from "../../../liv/axios";
 import ClientReputationBadge from "../../../components/ClientReputationBadge";
 import { getRatingSummary } from "../../../utils/reviewUtils";
+import { DATE_LOCALE } from "../../../utils/locale";
 
 const THEME = {
   primary: "#7C313D",
@@ -44,13 +45,13 @@ export default function BookingRequestsScreen({ navigation }) {
     const date = new Date(isoString);
     if (isNaN(date.getTime())) return "مؤخراً";
 
-    const formattedDate = date.toLocaleDateString("ar-EG", {
+    const formattedDate = date.toLocaleDateString(DATE_LOCALE, {
       weekday: "short",
       day: "numeric",
       month: "short",
     });
 
-    const formattedTime = date.toLocaleTimeString("ar-EG", {
+    const formattedTime = date.toLocaleTimeString(DATE_LOCALE, {
       hour: "2-digit",
       minute: "2-digit",
       hour12: true,
@@ -167,7 +168,7 @@ export default function BookingRequestsScreen({ navigation }) {
 
     const meetingDate = item.date || item.scheduledDate;
     const formattedMeetingDate = meetingDate
-      ? new Date(meetingDate).toLocaleDateString("ar-EG", {
+      ? new Date(meetingDate).toLocaleDateString(DATE_LOCALE, {
           weekday: "long",
           day: "numeric",
           month: "long",
@@ -256,7 +257,7 @@ export default function BookingRequestsScreen({ navigation }) {
 
     const dateVal = item.scheduledDate || item.date;
     const formattedMeetingDate = dateVal
-      ? new Date(dateVal).toLocaleDateString("ar-EG", {
+      ? new Date(dateVal).toLocaleDateString(DATE_LOCALE, {
           weekday: "long",
           day: "numeric",
           month: "long",

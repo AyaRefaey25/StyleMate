@@ -21,6 +21,7 @@ import axiosInstance from "../../liv/axios";
 import { AuthContext } from "../../context/AuthContext";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
+import { DATE_LOCALE } from "../../utils/locale";
 export default function EarningsScreen({ navigation }) {
   const { user } = useContext(AuthContext);
 
@@ -213,7 +214,7 @@ export default function EarningsScreen({ navigation }) {
     const isCancelled = item.status === "cancelled";
 
     const dateFormatted = item.date
-      ? new Date(item.date).toLocaleDateString("ar-EG", {
+      ? new Date(item.date).toLocaleDateString(DATE_LOCALE, {
           day: "numeric",
           month: "short",
           year: "numeric",

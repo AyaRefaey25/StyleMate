@@ -29,6 +29,7 @@ import ClientReputationBadge from "../../components/ClientReputationBadge";
 import { getRatingSummary } from "../../utils/reviewUtils";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
+import { DATE_LOCALE } from "../../utils/locale";
 const FEED_REFRESH_GAP_MS = 30000;
 const FEED_POLL_INTERVAL_MS = 60000;
 
@@ -47,7 +48,7 @@ const formatRequestDate = (value) => {
   if (!value) return null;
   const d = new Date(value);
   if (isNaN(d.getTime())) return null;
-  return d.toLocaleDateString("ar-EG", {
+  return d.toLocaleDateString(DATE_LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",

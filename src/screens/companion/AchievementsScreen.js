@@ -27,6 +27,7 @@ import {
   getReviewDate,
   getReviewList,
 } from "../../utils/reviewUtils";
+import { DATE_LOCALE } from "../../utils/locale";
 
 export default function AchievementsScreen({ navigation, route }) {
   const { user } = useContext(AuthContext);
@@ -255,7 +256,7 @@ export default function AchievementsScreen({ navigation, route }) {
 
               const reviewDate = getReviewDate(rev);
               const formattedDate = reviewDate
-                ? new Date(reviewDate).toLocaleDateString("ar-EG", {
+                ? new Date(reviewDate).toLocaleDateString(DATE_LOCALE, {
                     day: "numeric",
                     month: "long",
                     year: "numeric",

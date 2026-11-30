@@ -19,6 +19,7 @@ import { useAppAlert } from "../../../context/AlertContext";
 import useVerificationGate from "../../../hooks/useVerificationGate";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import { DATE_LOCALE } from "../../../utils/locale";
 // ارتفاع شريط التنقل العائم تقريباً (يُستخدم لو React Navigation ما بلّغ بارتفاعه)
 const TAB_BAR_FALLBACK = 84;
 
@@ -35,7 +36,7 @@ const formatRequestDate = (value) => {
   if (!value) return "لم يحدد العميل التاريخ";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleDateString("ar-EG", {
+  return date.toLocaleDateString(DATE_LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",

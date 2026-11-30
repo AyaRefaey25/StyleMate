@@ -21,6 +21,7 @@ import LuxuryDatePickerModal from "../../../components/shared/LuxuryDatePickerMo
 import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import { DATE_LOCALE } from "../../../utils/locale";
 const C = {
   primary: "#6B1D2F",
   primaryDark: "#4E1222",
@@ -357,7 +358,7 @@ export default function PostRequestScreen({ navigation, route }) {
     }
   };
 
-  const formattedDate = selectedDate.toLocaleDateString("ar-EG", {
+  const formattedDate = selectedDate.toLocaleDateString(DATE_LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -585,6 +586,10 @@ export default function PostRequestScreen({ navigation, route }) {
                 style={styles.budgetInput}
               />
             </View>
+            {/* توضيح: الميزانية للطلب كله، والمرافق ممكن يبعت عرض بسعر أعلى */}
+            <Text style={styles.budgetHint}>
+              الميزانية للطلب كله وليست سعر الساعة. لكل مرافق سعر ساعة خاص به، ولو ميزانيتك أقل منه قد تصلك عروض أقل أو بسعر أعلى من ميزانيتك.
+            </Text>
           </FormCard>
 
           {/* تفضيل الجنس */}
@@ -814,6 +819,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
   },
   budgetSuffix: { fontSize: 14, fontWeight: "800", color: C.primary, marginRight: 10 },
+  budgetHint: { fontSize: 11.5, lineHeight: 18, color: C.muted, marginTop: 8, textAlign: "right" },
 
   chipsRow: { flexDirection: "row-reverse", gap: 8 },
   durationChipsRow: { flexDirection: "row-reverse", gap: 8, paddingVertical: 2 },
