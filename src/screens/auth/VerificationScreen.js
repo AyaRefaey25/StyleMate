@@ -19,6 +19,7 @@ import { imageUpload } from "../../api/users";
 import { getVerificationStatus, goToVerificationPending } from "../../utils/verificationStatus";
 import { getAccessToken } from "../../liv/tokenStorage";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 export default function VerificationScreen({ navigation, route }) {
   const { user, updateProfileLocal, saveVerificationDocs } = useContext(AuthContext);
   const { showAlert } = useAppAlert();
@@ -121,9 +122,7 @@ export default function VerificationScreen({ navigation, route }) {
       }
     } catch (error) {
       const message =
-        error?.response?.data?.message ||
-        error.message ||
-        "حدث خطأ أثناء رفع المستندات";
+        getArabicErrorMessage(error, "حدث خطأ أثناء رفع المستندات");
       showAlert("خطأ", message, { type: "error" });
     } finally {
       setLoading(false);

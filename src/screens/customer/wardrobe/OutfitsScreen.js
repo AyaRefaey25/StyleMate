@@ -35,6 +35,7 @@ import {
     getTryOnResult,
 } from "../../../api/ai";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const STUDIO_ITEMS_STORAGE_KEY = "@murafiq_studio_items";
 
 const OUTFIT_CATEGORIES = [
@@ -336,7 +337,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
       }
     } catch (err) {
       console.log("Virtual Try-On error:", err?.response?.data || err?.message);
-      const msg = err?.response?.data?.message || err?.message || "تعذر إجراء القياس الافتراضي.";
+      const msg = getArabicErrorMessage(err, "تعذر إجراء القياس الافتراضي.");
       Alert.alert("تنبيه", msg);
     } finally {
       setIsGeneratingTryOn(false);

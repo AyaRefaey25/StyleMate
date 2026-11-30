@@ -18,6 +18,7 @@ import { useAppAlert } from "../../../context/AlertContext";
 import { imageUpload } from "../../../api/users";
 import { goToVerificationPending } from "../../../utils/verificationStatus";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 export default function CriminalRecordScreen({ navigation, route }) {
@@ -97,7 +98,7 @@ export default function CriminalRecordScreen({ navigation, route }) {
     } catch (error) {
       showAlert(
         "خطأ",
-        error?.response?.data?.message || error.message || "حدث خطأ أثناء الرفع",
+        getArabicErrorMessage(error, "حدث خطأ أثناء الرفع"),
         { type: "error" }
       );
     } finally {

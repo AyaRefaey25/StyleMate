@@ -15,6 +15,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { useAppAlert } from "../../context/AlertContext";
 import { verifyEmail, resendOtp } from "../../api/auth";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
 
@@ -83,7 +84,7 @@ export default function OTPScreen({ navigation, route }) {
       );
     } catch (error) {
       const message =
-        error.response?.data?.message || "الكود غير صحيح أو منتهي الصلاحية";
+        getArabicErrorMessage(error, "الكود غير صحيح أو منتهي الصلاحية");
       showAlert("خطأ", message, { type: "error" });
     } finally {
       setLoading(false);
@@ -117,7 +118,7 @@ export default function OTPScreen({ navigation, route }) {
           onOk: () => navigation.replace("Login", { email, role: route?.params?.role }),
         });
       } else {
-        showAlert("خطأ", error.response?.data?.message || "فشلت إعادة الإرسال", { type: "error" });
+        showAlert("خطأ", getArabicErrorMessage(error, "فشلت إعادة الإرسال"), { type: "error" });
       }
     } finally {
       setResending(false);

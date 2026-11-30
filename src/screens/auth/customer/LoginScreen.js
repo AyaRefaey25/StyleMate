@@ -19,6 +19,7 @@ import { loginUser, googleAuth } from "../../../api/auth";
 import { isUnverifiedEmailError, startEmailVerification } from "../../../utils/emailVerification";
 import { useGoogleAuth } from "../../../hooks/useGoogleAuth";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const COLORS = {
   background: "#FBF9F7",
   primary: "#7C313D",
@@ -53,7 +54,7 @@ export default function LoginScreen({ navigation, route }) {
     } catch (error) {
       setLoading(false); // إيقاف التحميل فوراً عند حدوث خطأ من السيرفر
       const status = error.response?.status;
-      const msg = error.response?.data?.message || error.message || "فشل تسجيل الدخول بجوجل";
+      const msg = getArabicErrorMessage(error, "فشل تسجيل الدخول بجوجل");
       showAlert("خطأ في الاتصال", `Status: ${status || 'Unknown'} - ${msg}`, {
         type: "error",
       });
@@ -113,7 +114,7 @@ export default function LoginScreen({ navigation, route }) {
       }
       showAlert(
         "خطأ",
-        error.response?.data?.message || error.message || "تعذر إتمام الدخول",
+        getArabicErrorMessage(error, "تعذر إتمام الدخول"),
         { type: "error" }
       );
       setLoading(false);

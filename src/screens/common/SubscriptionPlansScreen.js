@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../liv/axios";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 // قراءة مرحلة التطبيق (V1 أو V2)
 const APP_STAGE = process.env.EXPO_PUBLIC_APP_STAGE || "V1";
 
@@ -73,7 +74,7 @@ export default function SubscriptionPlansScreen({ navigation }) {
         navigation.navigate("PaymentWebView", { url: checkoutUrl });
       }
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "تعذر بدء جلسة الترقية");
+      showAlert("خطأ", getArabicErrorMessage(err, "تعذر بدء جلسة الترقية"));
     } finally {
       setSubscribingId(null);
     }

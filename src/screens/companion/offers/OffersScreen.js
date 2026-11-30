@@ -16,6 +16,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import axiosInstance from "../../../liv/axios";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 // اسم شاشة تفاصيل العرض كما هو مسجل في stack المرافقة. غيّره هنا فقط إن اختلف.
 const OFFER_DETAILS_SCREEN = "OfferDetails";
 
@@ -150,7 +151,7 @@ export default function OffersScreen({ navigation }) {
           prev.map((o) => (getOfferId(o) === id ? { ...o, status: "withdrawn" } : o))
         );
       } catch (err) {
-        showMessage("خطأ", err?.response?.data?.message || "تعذر سحب العرض.");
+        showMessage("خطأ", getArabicErrorMessage(err, "تعذر سحب العرض."));
       } finally {
         setWithdrawingId(null);
       }

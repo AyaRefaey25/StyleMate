@@ -15,6 +15,7 @@ import { useAppAlert } from "../../../context/AlertContext";
 import { register } from "../../../api/auth";
 import { isEmailTakenError, startEmailVerification } from "../../../utils/emailVerification";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 export default function RegisterScreen({ navigation }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -146,9 +147,7 @@ export default function RegisterScreen({ navigation }) {
         return;
       }
       const message =
-        error.response?.data?.message ||
-        error.message ||
-        "تعذر إنشاء الحساب في الوقت الحالي، يرجى المحاولة لاحقاً.";
+        getArabicErrorMessage(error, "تعذر إنشاء الحساب في الوقت الحالي، يرجى المحاولة لاحقاً.");
       showAlert("تعذر التسجيل", message, { type: "error" });
     } finally {
       setLoading(false);

@@ -19,6 +19,7 @@ import { getGovernorates } from "../../api/locations";
 import Dropdown from "../../components/Dropdown";
 import axiosInstance from "../../liv/axios";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 export default function PhoneNumberScreen({ navigation }) {
   const { updateUserProfile, updateProfileLocal } = useAuth();
   const { showAlert } = useAppAlert();
@@ -134,9 +135,7 @@ export default function PhoneNumberScreen({ navigation }) {
     } catch (error) {
       console.log("FULL ERROR RESPONSE:", JSON.stringify(error?.response?.data, null, 2));
       const message =
-        error?.response?.data?.message ||
-        error?.message ||
-        "تعذر حفظ بيانات العنوان ورقم الهاتف";
+        getArabicErrorMessage(error, "تعذر حفظ بيانات العنوان ورقم الهاتف");
 
       showAlert("خطأ", message, { type: "error" });
     } finally {

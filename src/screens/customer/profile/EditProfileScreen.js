@@ -19,6 +19,7 @@ import { getGovernorates } from "../../../api/locations";
 import { imageUpload, updateProfileImage } from "../../../api/users";
 import Dropdown from "../../../components/Dropdown";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 export default function EditProfileScreen({ navigation }) {
   const { user, updateUserProfile, updateProfileLocal, refreshUserProfile } =
     useContext(AuthContext);
@@ -88,7 +89,7 @@ export default function EditProfileScreen({ navigation }) {
     } catch (error) {
       console.log("Save error:", error.response?.data || error.message);
       const message =
-        error.response?.data?.message || "حدث خطأ أثناء حفظ التعديلات";
+        getArabicErrorMessage(error, "حدث خطأ أثناء حفظ التعديلات");
       showAlert("خطأ", message, { type: "error" });
     } finally {
       setSaving(false);
@@ -145,7 +146,7 @@ export default function EditProfileScreen({ navigation }) {
       );
       showAlert(
         "خطأ",
-        error?.response?.data?.message || "فشل تحديث الصورة الشخصية",
+        getArabicErrorMessage(error, "فشل تحديث الصورة الشخصية"),
         { type: "error" }
       );
     } finally {

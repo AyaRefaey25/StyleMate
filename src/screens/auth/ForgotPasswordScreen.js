@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useAppAlert } from "../../context/AlertContext";
 import { forgotPassword } from "../../api/auth";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 export default function ForgotPasswordScreen({ navigation, route }) {
   const [email, setEmail] = useState(route?.params?.email || "");
   const [loading, setLoading] = useState(false);
@@ -45,7 +46,7 @@ export default function ForgotPasswordScreen({ navigation, route }) {
       );
     } catch (error) {
       const msg =
-        error.response?.data?.message || "تعذر إرسال الكود، يرجى المحاولة لاحقاً";
+        getArabicErrorMessage(error, "تعذر إرسال الكود، يرجى المحاولة لاحقاً");
       showAlert("خطأ", msg, { type: "error" });
     } finally {
       setLoading(false);

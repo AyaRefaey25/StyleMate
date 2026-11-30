@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../../context/AuthContext";
 import { logoutAllDevices } from "../../../api/auth";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 // روابط المتاجر الرسمية
 const STORE_LINKS = {
   ios: "https://apps.apple.com/app/idXXXXXXXXX",
@@ -49,7 +50,7 @@ export default function SettingsScreen({ navigation }) {
         await logout();
       } catch (error) {
         const message =
-          error?.response?.data?.message || "تعذر تسجيل الخروج من جميع الأجهزة.";
+          getArabicErrorMessage(error, "تعذر تسجيل الخروج من جميع الأجهزة.");
         if (Platform.OS === "web") {
           window.alert(message);
         } else {
@@ -81,7 +82,7 @@ export default function SettingsScreen({ navigation }) {
         await deleteAccount();
       } catch (error) {
         const message =
-          error.response?.data?.message || "تعذر حذف الحساب في الوقت الحالي";
+          getArabicErrorMessage(error, "تعذر حذف الحساب في الوقت الحالي");
         if (Platform.OS === "web") {
           window.alert(message);
         } else {

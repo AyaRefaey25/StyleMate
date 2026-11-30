@@ -28,6 +28,7 @@ import axiosInstance from "../../liv/axios";
 import ClientReputationBadge from "../../components/ClientReputationBadge";
 import { getRatingSummary } from "../../utils/reviewUtils";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 const FEED_REFRESH_GAP_MS = 30000;
 const FEED_POLL_INTERVAL_MS = 60000;
 
@@ -184,7 +185,7 @@ export default function CompanionHomeScreen({ navigation }) {
       }
     } catch (err) {
       const errDetail =
-        err?.response?.data?.message || "تعذر تحديد أو حفظ الموقع حالياً، يرجى المحاولة لاحقاً.";
+        getArabicErrorMessage(err, "تعذر تحديد أو حفظ الموقع حالياً، يرجى المحاولة لاحقاً.");
       if (Platform.OS === "web") window.alert(errDetail);
       else Alert.alert("تنبيه", errDetail);
     } finally {

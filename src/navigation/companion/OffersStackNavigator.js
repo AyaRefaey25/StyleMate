@@ -5,6 +5,8 @@ import OffersScreen from "../../screens/companion/offers/OffersScreen";
 
 import OfferDetailsScreen from "../../screens/companion/offers/OfferDetailsScreen";
 import SendOfferScreen from "../../screens/companion/offers/SendOfferScreen";
+import VerificationScreen from "../../screens/auth/VerificationScreen";
+import VerificationPendingScreen from "../../screens/auth/companion/VerificationPendingScreen";
 const Stack =
   createNativeStackNavigator();
 
@@ -28,6 +30,9 @@ export default function OffersStackNavigator() {
       component={OfferDetailsScreen}
       />
       <Stack.Screen name="SendOffer" component={SendOfferScreen} />
+      {/* تنبيه التوثيق في تقديم العرض بيودّي هنا */}
+      <Stack.Screen name="Verification" component={VerificationScreen} />
+      <Stack.Screen name="VerificationPending" component={VerificationPendingScreen} />
 
     </Stack.Navigator>
 

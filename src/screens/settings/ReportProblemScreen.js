@@ -24,6 +24,7 @@ import {
 import axiosInstance from "../../liv/axios";
 import { imageUpload } from "../../api/users";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 export default function ReportProblemScreen({ navigation, route }) {
   const { bookingId, booking } = route.params || {};
   const hasBooking = Boolean(bookingId);
@@ -89,7 +90,7 @@ export default function ReportProblemScreen({ navigation, route }) {
         if (err?.response?.status !== 404) {
           showAlert(
             "تعذر تحميل بيانات النزاع",
-            err?.response?.data?.message || "تحقق من الاتصال ثم أعد المحاولة."
+            getArabicErrorMessage(err, "تحقق من الاتصال ثم أعد المحاولة.")
           );
         }
       }
@@ -105,7 +106,7 @@ export default function ReportProblemScreen({ navigation, route }) {
       const data = res?.data?.data || res?.data;
       setCancellationQuote(data);
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر احتساب الرسوم حالياً");
+      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر احتساب الرسوم حالياً"));
     } finally {
       setQuoteLoading(false);
     }
@@ -126,7 +127,7 @@ export default function ReportProblemScreen({ navigation, route }) {
         navigation.navigate("Home");
       });
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "تعذر إلغاء الحجز");
+      showAlert("خطأ", getArabicErrorMessage(err, "تعذر إلغاء الحجز"));
     } finally {
       setLoading(false);
     }
@@ -147,7 +148,7 @@ export default function ReportProblemScreen({ navigation, route }) {
         () => navigation.goBack()
       );
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر تسجيل بلاغ عدم الحضور");
+      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر تسجيل بلاغ عدم الحضور"));
     } finally {
       setLoading(false);
     }
@@ -208,7 +209,7 @@ export default function ReportProblemScreen({ navigation, route }) {
         );
       }
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || err?.message || "تعذر إرسال البلاغ حالياً");
+      showAlert("خطأ", getArabicErrorMessage(err, "تعذر إرسال البلاغ حالياً"));
     } finally {
       setLoading(false);
       setUploadingEvidence(false);

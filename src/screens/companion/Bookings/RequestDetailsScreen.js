@@ -23,6 +23,7 @@ import {
 import { getCompetingOffersForRequest } from "../../../api/offers";
 import axiosInstance from "../../../liv/axios";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const C = {
   primary: "#6B1D2F",
   primaryDark: "#4E1222",
@@ -213,7 +214,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
       .catch((error) => {
         if (!cancelled) {
           setCompetingOffersError(
-            error?.response?.data?.message || "تعذر تحميل العروض المنافسة."
+            getArabicErrorMessage(error, "تعذر تحميل العروض المنافسة.")
           );
         }
       })
@@ -277,7 +278,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
       } catch (error) {
         if (!cancelled) {
           setRequestError(
-            error?.response?.data?.message || error?.message || "تعذر تحميل تفاصيل الطلب."
+            getArabicErrorMessage(error, "تعذر تحميل تفاصيل الطلب.")
           );
         }
       } finally {
@@ -346,20 +347,20 @@ export default function RequestDetailsScreen({ navigation, route }) {
         if (status === 403) {
           showAlert(
             "غير مسموح",
-            serverMsg || "حسابك غير موثّق، أو وصلت للحد اليومي (5 عروض).",
+            getArabicErrorMessage(err, "حسابك غير موثّق، أو وصلت للحد اليومي (5 عروض)."),
             { type: "error" }
           );
           return;
         }
         if (status === 400) {
-          showAlert("تعذر الإرسال", serverMsg || "الطلب منتهي أو لم يعد متاحاً.", {
+          showAlert("تعذر الإرسال", getArabicErrorMessage(err, "الطلب منتهي أو لم يعد متاحاً."), {
             type: "error",
           });
           return;
         }
 
         console.log("Error accepting request:", err?.response?.data || err.message);
-        showAlert("خطأ", serverMsg || "تعذر قبول الموعد حالياً، يرجى المحاولة لاحقاً.", {
+        showAlert("خطأ", getArabicErrorMessage(err, "تعذر قبول الموعد حالياً، يرجى المحاولة لاحقاً."), {
           type: "error",
         });
       } finally {
@@ -394,7 +395,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
         });
       } catch (err) {
         console.log("Error declining request:", err?.response?.status, err?.response?.data || err.message);
-        showAlert("خطأ", err?.response?.data?.message || "تعذر الاعتذار عن الطلب.", {
+        showAlert("خطأ", getArabicErrorMessage(err, "تعذر الاعتذار عن الطلب."), {
           type: "error",
         });
       } finally {

@@ -20,6 +20,7 @@ import useFocusRefresh from "../../hooks/useFocusRefresh";
 import axiosInstance from "../../liv/axios";
 import { AuthContext } from "../../context/AuthContext";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 export default function EarningsScreen({ navigation }) {
   const { user } = useContext(AuthContext);
 
@@ -200,7 +201,7 @@ export default function EarningsScreen({ navigation }) {
       setModalVisible(false);
       showAlert("تم بنجاح ✔", "تم حفظ وتحديث بيانات استلام الأرباح بنجاح.");
     } catch (err) {
-      const msg = err?.response?.data?.message || "تعذر حفظ البيانات في السيرفر حالياً";
+      const msg = getArabicErrorMessage(err, "تعذر حفظ البيانات في السيرفر حالياً");
       showAlert("خطأ", msg);
     } finally {
       setSavingAccount(false);

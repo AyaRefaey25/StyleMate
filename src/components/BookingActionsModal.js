@@ -15,6 +15,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { addDisputeEvidence, openDispute, reportNoShow } from "../api/bookings";
 import axiosInstance from "../liv/axios";
 
+import { getArabicErrorMessage } from "../utils/errorMessages";
 export default function BookingActionsModal({
   visible,
   onClose,
@@ -47,7 +48,7 @@ export default function BookingActionsModal({
       const data = res?.data?.data || res?.data;
       setCancellationQuote(data);
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر حساب رسوم الإلغاء حالياً");
+      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر حساب رسوم الإلغاء حالياً"));
     } finally {
       setQuoteLoading(false);
     }
@@ -68,7 +69,7 @@ export default function BookingActionsModal({
       onClose();
       if (onActionSuccess) onActionSuccess();
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "تعذر إلغاء الحجز");
+      showAlert("خطأ", getArabicErrorMessage(err, "تعذر إلغاء الحجز"));
     } finally {
       setLoading(false);
     }
@@ -83,7 +84,7 @@ export default function BookingActionsModal({
       onClose();
       if (onActionSuccess) onActionSuccess();
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر تسجيل بلاغ عدم الحضور");
+      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر تسجيل بلاغ عدم الحضور"));
     } finally {
       setLoading(false);
     }
@@ -108,7 +109,7 @@ export default function BookingActionsModal({
       onClose();
       if (onActionSuccess) onActionSuccess();
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "تعذر فتح النزاع");
+      showAlert("خطأ", getArabicErrorMessage(err, "تعذر فتح النزاع"));
     } finally {
       setLoading(false);
     }

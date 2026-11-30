@@ -20,6 +20,7 @@ import { getMyClientRequests } from "../../../api/requests";
 import { getOffersForRequest } from "../../../api/offers";
 import { useAppAlert } from "../../../context/AlertContext";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const THEME = {
   primary: "#7C313D",
   primaryLight: "#FAF3F5",
@@ -293,7 +294,7 @@ export default function ClientRequestsScreen({ navigation }) {
       showAlert("تم بنجاح", successMessage, { type: "success" });
     } catch (error) {
       console.log(`Error calling /requests/${requestId}/${endpointSuffix}:`, error?.response?.data || error.message);
-      const errMsg = error?.response?.data?.message || "تعذر تنفيذ العملية، حاول مرة أخرى.";
+      const errMsg = getArabicErrorMessage(error, "تعذر تنفيذ العملية، حاول مرة أخرى.");
       showAlert("تنبيه", errMsg, { type: "error" });
     } finally {
       setBusyRequestId(null);

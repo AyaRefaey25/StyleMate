@@ -16,6 +16,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { acceptOffer, getOffersForRequest } from "../../../api/offers";
 import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtils";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const getSafeId = (value) => {
   if (!value) return null;
   if (typeof value === "object") {
@@ -127,7 +128,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
             } catch (err) {
               Alert.alert(
                 "تعذر قبول العرض",
-                err?.response?.data?.message || "حدث خطأ أثناء معالجة قبول العرض."
+                getArabicErrorMessage(err, "حدث خطأ أثناء معالجة قبول العرض.")
               );
             } finally {
               setActionLoading(false);

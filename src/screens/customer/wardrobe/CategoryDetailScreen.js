@@ -18,6 +18,7 @@ import * as ImagePicker from "expo-image-picker";
 import { getMyWardrobe, uploadImageToCloudinary, createWardrobeItem } from "../../../api/wardrobe";
 import { useAppAlert } from "../../../context/AlertContext";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const SEASONS = [
   { id: "all", label: "الكل" },
   { id: "summer", label: "صيفي" },
@@ -130,7 +131,7 @@ export default function CategoryDetailScreen({ route, navigation }) {
     } catch (err) {
       showAlert(
         "خطأ",
-        "تعذر رفع القطعة: " + (err.response?.data?.message || err.message),
+        getArabicErrorMessage(err, "تعذر رفع القطعة، حاول مرة أخرى."),
         { type: "error" }
       );
     } finally {

@@ -14,6 +14,7 @@ import { getBookingDetails, getBookingDispute, respondToNoShow } from "../../api
 import { useAuth } from "../../context/AuthContext";
 import { useAppAlert } from "../../context/AlertContext";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 const THEME = {
   primary: "#6B1D2F",
   primaryDark: "#4E1222",
@@ -257,7 +258,7 @@ export default function NoShowResponseScreen({ navigation, route }) {
         if (isMounted()) setResponseSubmitted(false);
       } else if (isMounted()) {
         setStatusError(
-          error?.response?.data?.message || "تعذر التحقق من حالة الرد. يرجى المحاولة مرة أخرى."
+          getArabicErrorMessage(error, "تعذر التحقق من حالة الرد. يرجى المحاولة مرة أخرى.")
         );
       }
     } finally {
@@ -316,7 +317,7 @@ export default function NoShowResponseScreen({ navigation, route }) {
         );
         return;
       }
-      showAlert("خطأ", err?.response?.data?.message || "تعذر إرسال الرد حالياً", {
+      showAlert("خطأ", getArabicErrorMessage(err, "تعذر إرسال الرد حالياً"), {
         type: "error",
       });
     } finally {

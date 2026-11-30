@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { uploadImageToCloudinary, createWardrobeItem } from "../../../api/wardrobe";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const CATEGORIES = [
   { id: "top", label: "بلوزة / توب", icon: "shirt-outline" },
   { id: "bottom", label: "بنطلون / تنورة", icon: "file-tray-outline" },
@@ -100,9 +101,7 @@ const uploadRef = await uploadImageToCloudinary(processedUri, "wardrobe");
       }
 
       const serverMessage =
-        error?.response?.data?.message ||
-        error?.message ||
-        "تعذر حفظ القطعة، تأكدي من الاتصال بالخادم.";
+        getArabicErrorMessage(error, "تعذر حفظ القطعة، تأكدي من الاتصال بالخادم.");
       showAlert("تعذر الحفظ", serverMessage);
     } finally {
       setIsSaving(false);

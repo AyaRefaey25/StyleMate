@@ -23,6 +23,7 @@ import { useNotification } from "../../../context/NotificationContext";
 import { useAppAlert } from "../../../context/AlertContext";
 import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtils";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const LUXURY_PALETTE = {
   primary: "#7C313D",
   primaryLight: "#FAF3F5",
@@ -230,7 +231,7 @@ export default function OffersScreen({ navigation, route }) {
       setAppliedDiscount(0);
       showAlert(
         "كود غير صالح",
-        err?.response?.data?.message || "كود الخصم غير صحيح أو منتهي",
+        getArabicErrorMessage(err, "كود الخصم غير صحيح أو منتهي"),
         { type: "error" }
       );
     } finally {
@@ -249,7 +250,7 @@ export default function OffersScreen({ navigation, route }) {
       setOffers((prev) => prev.filter((o) => getOfferId(o) !== offerId));
       showAlert("تم الاستبعاد", "تم استبعاد هذا العرض بنجاح.", { type: "success" });
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "تعذر رفض العرض", {
+      showAlert("خطأ", getArabicErrorMessage(err, "تعذر رفض العرض"), {
         type: "error",
       });
     } finally {
@@ -293,7 +294,7 @@ export default function OffersScreen({ navigation, route }) {
         );
       } catch (err) {
         console.log("Error accepting offer:", err?.response?.data || err?.message);
-        showAlert("تنبيه", err?.response?.data?.message || "حدث خطأ أثناء معالجة العرض", {
+        showAlert("تنبيه", getArabicErrorMessage(err, "حدث خطأ أثناء معالجة العرض"), {
           type: "error",
         });
       } finally {

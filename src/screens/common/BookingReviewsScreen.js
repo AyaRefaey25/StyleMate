@@ -26,6 +26,7 @@ import {
   getReviewList,
 } from "../../utils/reviewUtils";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 const COLORS = {
   primary: "#7C313D",
   primaryLight: "#FAF3F5",
@@ -220,9 +221,7 @@ export default function BookingReviewsScreen({ navigation, route }) {
       );
     } catch (loadError) {
       setError(
-        loadError?.response?.data?.message ||
-          loadError?.message ||
-          "تعذر تحميل التقييمات. يرجى المحاولة مرة واحدة."
+        getArabicErrorMessage(loadError, "تعذر تحميل التقييمات. يرجى المحاولة مرة واحدة.")
       );
     } finally {
       setLoading(false);
@@ -281,7 +280,7 @@ export default function BookingReviewsScreen({ navigation, route }) {
     } catch (submitError) {
       showAlert(
         "تعذر إرسال التقييم",
-        submitError?.response?.data?.message || "يرجى المحاولة مرة أخرى.",
+        getArabicErrorMessage(submitError, "يرجى المحاولة مرة أخرى."),
         { type: "error" }
       );
     } finally {

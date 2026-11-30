@@ -29,6 +29,7 @@ import {
 import { getBookingReview } from "../api/reviews";
 import { useUserLocation } from "../hooks/useUserLocation";
 
+import { getArabicErrorMessage } from "../utils/errorMessages";
 // إعدادات الإصدار (Feature Flag)
 const APP_STAGE = "V1";
 
@@ -528,8 +529,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
     } catch (err) {
       showAlert(
         "تعذر تحديث الرمز",
-        err?.response?.data?.message ||
-          "تعذر تحديث تفاصيل الحجز. تحقق من الاتصال ثم حاول مرة أخرى.",
+        getArabicErrorMessage(err, "تعذر تحديث تفاصيل الحجز. تحقق من الاتصال ثم حاول مرة أخرى."),
         { type: "error" }
       );
     } finally {
@@ -561,7 +561,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
       setCashOtp("");
       setCashOtpPrompt(false);
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "رمز الكاش غير صحيح أو الجلسة ليست قيد التنفيذ", {
+      showAlert("خطأ", getArabicErrorMessage(err, "رمز الكاش غير صحيح أو الجلسة ليست قيد التنفيذ"), {
         type: "error",
       });
     } finally {
@@ -603,7 +603,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
         });
       }
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر تسجيل الوصول", { type: "warning" });
+      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر تسجيل الوصول"), { type: "warning" });
     } finally {
       setActionLoading(false);
     }
@@ -691,7 +691,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
         showAlert("تم تسجيل التأكيد", waitingMessage, { type: "info" });
       }
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر إنهاء الجلسة", { type: "warning" });
+      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر إنهاء الجلسة"), { type: "warning" });
     } finally {
       setActionLoading(false);
     }
@@ -743,7 +743,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
       setReviewModalVisible(false);
       showAlert("شكراً لك!", "شكراً لك! تم تسجيل تقييمك بنجاح.", { type: "success" });
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر إرسال التقييم حالياً", { type: "warning" });
+      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر إرسال التقييم حالياً"), { type: "warning" });
     } finally {
       setSubmittingReview(false);
     }

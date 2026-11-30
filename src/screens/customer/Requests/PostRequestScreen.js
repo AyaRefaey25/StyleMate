@@ -16,9 +16,11 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { createServiceRequest, updateServiceRequest } from "../../../api/requests";
 import { useAppAlert } from "../../../context/AlertContext";
+import useVerificationGate from "../../../hooks/useVerificationGate";
 import LuxuryDatePickerModal from "../../../components/shared/LuxuryDatePickerModal";
 import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const C = {
   primary: "#6B1D2F",
   primaryDark: "#4E1222",
@@ -72,6 +74,7 @@ function FormCard({ icon, title, tone = "white", children, style }) {
 
 export default function PostRequestScreen({ navigation, route }) {
   const { showAlert } = useAppAlert();
+  const { requireVerified, handleVerificationError } = useVerificationGate();
 
   const editRequest = route?.params?.editRequest || null;
   const editRequestId =
@@ -111,6 +114,11 @@ export default function PostRequestScreen({ navigation, route }) {
   const [preferredGender, setPreferredGender] = useState("any");
   const [loading, setLoading] = useState(false);
   const isEditing = Boolean(editRequestId);
+
+  // نشر طلب جديد محتاج حساب موثّق (التعديل لأ: الطلب اتنشر خلاص)
+  useEffect(() => {
+    if (!isEditing) requireVerified();
+  }, []);
 
   useEffect(() => {
     if (!editRequest) return;
@@ -318,6 +326,7 @@ export default function PostRequestScreen({ navigation, route }) {
       });
     } catch (error) {
       console.log("Error posting request:", error?.response?.data || error.message);
+      if (handleVerificationError(error)) return;
       const serverMessage = error?.response?.data?.message || "";
 
       if (serverMessage.includes("capacity reached")) {
@@ -340,7 +349,7 @@ export default function PostRequestScreen({ navigation, route }) {
 
       showAlert(
         "خطأ في النشر",
-        serverMessage || "تعذر نشر الطلب، يرجى المحاولة لاحقاً.",
+        getArabicErrorMessage(error, "تعذر نشر الطلب، يرجى المحاولة لاحقاً."),
         { type: "error" }
       );
     } finally {

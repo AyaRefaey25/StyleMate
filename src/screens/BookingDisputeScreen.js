@@ -18,6 +18,7 @@ import { imageUpload } from "../api/users";
 import { useAuth } from "../context/AuthContext";
 import { useAppAlert } from "../context/AlertContext";
 
+import { getArabicErrorMessage } from "../utils/errorMessages";
 const isHttpUrl = (value) => {
   if (typeof value !== "string" || !value.trim()) return false;
   try {
@@ -128,7 +129,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
       const data = res?.data?.data || res?.data;
       setCancellationQuote(data);
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر حساب رسوم الإلغاء حالياً", {
+      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر حساب رسوم الإلغاء حالياً"), {
         type: "warning",
       });
     } finally {
@@ -154,7 +155,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
         onOk: () => navigation.navigate("Home"),
       });
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "تعذر إلغاء الحجز", {
+      showAlert("خطأ", getArabicErrorMessage(err, "تعذر إلغاء الحجز"), {
         type: "error",
       });
     } finally {
@@ -181,7 +182,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
         }
       );
     } catch (err) {
-      showAlert("تنبيه", err?.response?.data?.message || "تعذر تسجيل بلاغ عدم الحضور", {
+      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر تسجيل بلاغ عدم الحضور"), {
         type: "warning",
       });
     } finally {
@@ -244,7 +245,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
         }
       );
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "تعذر تسجيل النزاع", {
+      showAlert("خطأ", getArabicErrorMessage(err, "تعذر تسجيل النزاع"), {
         type: "error",
       });
     } finally {

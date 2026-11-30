@@ -13,6 +13,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../liv/axios";
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 import { useAppAlert } from "../../context/AlertContext"; // ربط نظام التنبيهات الموحد
 
 export default function PayoutSettingsScreen({ navigation }) {
@@ -108,7 +109,7 @@ export default function PayoutSettingsScreen({ navigation }) {
         onConfirm: () => navigation?.goBack()
       });
     } catch (err) {
-      const msg = err?.response?.data?.message || "تعذر حفظ البيانات حالياً، يرجى المحاولة لاحقاً.";
+      const msg = getArabicErrorMessage(err, "تعذر حفظ البيانات حالياً، يرجى المحاولة لاحقاً.");
       showAlert({
         title: "خطأ",
         message: msg,

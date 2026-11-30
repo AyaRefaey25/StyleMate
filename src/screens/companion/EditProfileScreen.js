@@ -25,6 +25,7 @@ import {
 } from "../../api/stylists";
 import { imageUpload, updateProfileImage } from "../../api/users";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 // خدمات مقترحة سريعة للاختيار
 const PRESET_SERVICES = [
   "تنسيق ملابس مناسبات",
@@ -296,9 +297,7 @@ export default function EditProfileScreen({ navigation }) {
     } catch (err) {
       console.log("Save Profile Error:", err.response?.data || err.message);
       const message =
-        err.response?.data?.message ||
-        err.message ||
-        "حدث خطأ أثناء حفظ الملف التجاري";
+        getArabicErrorMessage(err, "حدث خطأ أثناء حفظ الملف التجاري");
       showAlert("فشل الحفظ", message, { type: "error" });
     } finally {
       setSaving(false);

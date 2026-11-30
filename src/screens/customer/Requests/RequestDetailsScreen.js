@@ -14,6 +14,7 @@ import axiosInstance from "../../../liv/axios";
 import { getMyClientRequests } from "../../../api/requests";
 import { useAppAlert } from "../../../context/AlertContext";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 export default function RequestDetailsScreen({ navigation, route }) {
   const { showAlert } = useAppAlert();
 
@@ -81,8 +82,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
         if (!cancelled) {
           setRequest(null);
           setRequestError(
-            error?.response?.data?.message ||
-              "تعذر تحميل تفاصيل الطلب. تحقق من الاتصال ثم حاول مرة أخرى."
+            getArabicErrorMessage(error, "تعذر تحميل تفاصيل الطلب. تحقق من الاتصال ثم حاول مرة أخرى.")
           );
           console.log("Error fetching client request details:", error?.response?.data || error.message);
         }
@@ -122,7 +122,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
         );
       } catch (err) {
         console.log("Error accepting direct request:", err?.response?.data || err.message);
-        const errMsg = err?.response?.data?.message || "تعذر قبول الطلب المباشر.";
+        const errMsg = getArabicErrorMessage(err, "تعذر قبول الطلب المباشر.");
         showAlert("خطأ", errMsg, { type: "error" });
       } finally {
         setActionLoading(false);
@@ -153,7 +153,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
           onOk: () => navigation.goBack(),
         });
       } catch (err) {
-        const errMsg = err?.response?.data?.message || "تعذر الاعتذار عن الطلب.";
+        const errMsg = getArabicErrorMessage(err, "تعذر الاعتذار عن الطلب.");
         showAlert("خطأ", errMsg, { type: "error" });
       } finally {
         setActionLoading(false);

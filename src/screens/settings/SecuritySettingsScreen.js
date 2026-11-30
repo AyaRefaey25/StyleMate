@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../liv/axios";
 
+import { getArabicErrorMessage } from "../../utils/errorMessages";
 export default function SecuritySettingsScreen({ navigation }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -78,7 +79,7 @@ export default function SecuritySettingsScreen({ navigation }) {
         setConfirmPassword("");
       });
     } catch (err) {
-      showAlert("خطأ", err?.response?.data?.message || "فشل تغيير كلمة المرور");
+      showAlert("خطأ", getArabicErrorMessage(err, "فشل تغيير كلمة المرور"));
     } finally {
       setChangingPass(false);
     }
@@ -94,7 +95,7 @@ export default function SecuritySettingsScreen({ navigation }) {
           fetchSessions();
         });
       } catch (err) {
-        showAlert("خطأ", err?.response?.data?.message || "تعذر إنهاء الجلسات");
+        showAlert("خطأ", getArabicErrorMessage(err, "تعذر إنهاء الجلسات"));
       } finally {
         setLoggingOutAll(false);
       }

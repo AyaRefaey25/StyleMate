@@ -1,4 +1,4 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useEffect } from "react";
 import {
   View,
   Text,
@@ -19,6 +19,9 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import { AuthContext } from "../../../context/AuthContext";
 import { createServiceRequest } from "../../../api/requests";
 import LuxuryDatePickerModal from "../../../components/shared/LuxuryDatePickerModal";
+import LuxuryTimePickerModal, { isPastTime, to24Hour } from "../../../components/shared/LuxuryTimePickerModal";
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import useVerificationGate from "../../../hooks/useVerificationGate";
 import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
 
 const C = {
@@ -34,14 +37,6 @@ const C = {
   border: "#EADFD3",
   gold: "#DFCEB4",
 };
-
-const toEnglishDigits = (value) =>
-  String(value).replace(/[٠-٩۰-۹]/g, (d) => {
-    const code = d.charCodeAt(0);
-    return String(code >= 0x06f0 ? code - 0x06f0 : code - 0x0660);
-  });
-
-const normalizeTimeDigits = (value) => toEnglishDigits(value).replace(/[^0-9]/g, "").slice(0, 2);
 
 const DURATION_LABEL = "مدة الجلسة";
 const hoursLabel = (hours) => `${hours} ${hours === 1 ? "ساعة" : "ساعات"}`;
@@ -70,6 +65,12 @@ function FormCard({ icon, title, tone = "white", children }) {
 
 export default function BookingRequestScreen({ navigation, route }) {
   const { user } = useContext(AuthContext);
+  const { requireVerified, handleVerificationError } = useVerificationGate();
+
+  // الحجز المباشر محتاج حساب موثّق: ننبّه اليوزر أول ما يفتح الشاشة بدل ما يملا الفورم على الفاضي
+  useEffect(() => {
+    requireVerified();
+  }, []);
 
   const stylist = route.params?.stylist || {};
 
@@ -95,9 +96,9 @@ export default function BookingRequestScreen({ navigation, route }) {
   const [chosenDate, setChosenDate] = useState(new Date());
   const [showDatePicker, setShowDatePicker] = useState(false);
 
-  const [hour, setHour] = useState("6");
-  const [minute, setMinute] = useState("00");
-  const [period, setPeriod] = useState("PM");
+  // الوقت بيتختار من LuxuryTimePickerModal بس، فدايماً صحيح (ساعة 1-12 ودقائق 00/15/30/45)
+  const [time, setTime] = useState({ hour: 6, minute: 0, period: "PM" });
+  const [showTimePicker, setShowTimePicker] = useState(false);
 
   const [durationHours, setDurationHours] = useState(2);
 
@@ -169,14 +170,14 @@ export default function BookingRequestScreen({ navigation, route }) {
       return;
     }
 
-    const hourValue = Number(hour);
-    const minuteValue = Number(minute);
-    if (!hour || !minute || hourValue < 1 || hourValue > 12 || minuteValue < 0 || minuteValue > 59) {
-      showAlert("تنبيه", "يرجى إدخال ساعة من 1 إلى 12 ودقائق من 00 إلى 59", null, true);
+    // ممكن الوقت يبقى صح وقت اختياره ويفوت بعدين (أو اليوزر غيّر اليوم للنهارده)
+    if (isPastTime(chosenDate, time.hour, time.minute, time.period)) {
+      showAlert("الموعد مرّ بالفعل", "يرجى اختيار يوم أو وقت لاحق.", null, true);
       return;
     }
 
-    const hour24 = (hourValue % 12) + (period === "PM" ? 12 : 0);
+    const hour24 = to24Hour(time.hour, time.period);
+    const minuteValue = time.minute;
     const selectedTime = `${String(hour24).padStart(2, "0")}:${String(minuteValue).padStart(2, "0")}`;
 
     const scheduledDate = new Date(
@@ -241,18 +242,15 @@ export default function BookingRequestScreen({ navigation, route }) {
         false
       );
     } catch (err) {
-      const status = err?.response?.status;
-      const serverMsg = err?.response?.data?.message;
-      const fallbackMsg =
-        err?.message === "Network Error"
-          ? "تعذر الاتصال بالسيرفر، يرجى التأكد من الإنترنت وإعادة المحاولة"
-          : "تعذر إرسال الطلب، يرجى إعادة المحاولة";
+      // التفاصيل التقنية للوج بس، واليوزر يشوف رسالة عربي مفهومة
+      if (__DEV__) console.log("Create Request Error:", err?.response?.status, err?.response?.data || err?.message);
 
-      console.log("Create Request Error:", status, err?.response?.data || err?.message);
+      // السيرفر رفض عشان الحساب مش موثّق: تنبيه التوثيق (فيه زرار لشاشة التوثيق) بدل رسالة الخطأ
+      if (handleVerificationError(err)) return;
 
       showAlert(
         "فشل إرسال الطلب",
-        `${serverMsg || fallbackMsg}${status ? `  (${status})` : ""}`,
+        getArabicErrorMessage(err, "تعذر إرسال الطلب، يرجى إعادة المحاولة."),
         null,
         true
       );
@@ -337,51 +335,41 @@ export default function BookingRequestScreen({ navigation, route }) {
           {/* 2. الوقت */}
           <FormCard icon="time-outline" title="موعد البدء المحدد" tone="dark">
             <View style={styles.timeRow}>
-              <View style={styles.timeField}>
+              <TouchableOpacity
+                style={styles.timeField}
+                onPress={() => setShowTimePicker(true)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="اختيار الساعة"
+              >
                 <Text style={styles.timeLabel}>الساعة</Text>
-                <TextInput
-                  value={hour}
-                  onChangeText={(v) => setHour(normalizeTimeDigits(v))}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  placeholder="6"
-                  placeholderTextColor="rgba(255,255,255,0.4)"
-                  style={styles.timeInput}
-                  textAlign="center"
-                />
-              </View>
+                <Text style={styles.timeValue}>{time.hour}</Text>
+              </TouchableOpacity>
 
               <Text style={styles.timeSeparator}>:</Text>
 
-              <View style={styles.timeField}>
+              <TouchableOpacity
+                style={styles.timeField}
+                onPress={() => setShowTimePicker(true)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="اختيار الدقائق"
+              >
                 <Text style={styles.timeLabel}>الدقائق</Text>
-                <TextInput
-                  value={minute}
-                  onChangeText={(v) => setMinute(normalizeTimeDigits(v))}
-                  onBlur={() => {
-                    if (!minute) setMinute("00");
-                    else if (minute.length === 1) setMinute(`0${minute}`);
-                  }}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  placeholder="00"
-                  placeholderTextColor="rgba(255,255,255,0.4)"
-                  style={styles.timeInput}
-                  textAlign="center"
-                />
-              </View>
+                <Text style={styles.timeValue}>{String(time.minute).padStart(2, "0")}</Text>
+              </TouchableOpacity>
 
               <View style={styles.periodGroup}>
                 {[
                   { value: "AM", label: "صباحاً" },
                   { value: "PM", label: "مساءً" },
                 ].map((o) => {
-                  const active = period === o.value;
+                  const active = time.period === o.value;
                   return (
                     <TouchableOpacity
                       key={o.value}
                       style={[styles.periodBtn, active && styles.periodBtnActive]}
-                      onPress={() => setPeriod(o.value)}
+                      onPress={() => setTime((t) => ({ ...t, period: o.value }))}
                       activeOpacity={0.85}
                     >
                       <Text style={[styles.periodText, active && styles.periodTextActive]}>{o.label}</Text>
@@ -390,6 +378,14 @@ export default function BookingRequestScreen({ navigation, route }) {
                 })}
               </View>
             </View>
+            <Text style={styles.timeHint}>اضغط على الساعة أو الدقائق لتغيير الموعد</Text>
+            <LuxuryTimePickerModal
+              visible={showTimePicker}
+              onClose={() => setShowTimePicker(false)}
+              value={time}
+              date={chosenDate}
+              onConfirm={setTime}
+            />
           </FormCard>
 
           {/* 3. المدة */}
@@ -718,14 +714,13 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   timeLabel: { color: "rgba(255,255,255,0.65)", fontSize: 10.5, fontWeight: "700" },
-  timeInput: {
-    width: "100%",
-    paddingVertical: 2,
+  timeValue: {
+    marginTop: 2,
     color: "#FFFFFF",
     fontSize: 24,
     fontWeight: "800",
-    writingDirection: "ltr",
   },
+  timeHint: { marginTop: 10, color: "rgba(255,255,255,0.6)", fontSize: 11, textAlign: "center" },
   timeSeparator: { color: "#F3E7D8", fontSize: 24, fontWeight: "800" },
   periodGroup: {
     flex: 1.15,

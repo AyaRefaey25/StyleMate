@@ -21,6 +21,7 @@ import {
 import { useAppAlert } from "../../../context/AlertContext";
 import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtils";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 const LUXURY_PALETTE = {
   primary: "#7C313D",
   primaryLight: "#FAF3F5",
@@ -109,8 +110,8 @@ const getStatusMessage = (status) => {
   }
 };
 
-const getErrorMessage = (error, fallback) =>
-  error?.response?.data?.message || error?.response?.data?.error || fallback;
+// رسالة عربي للخطأ (بدل رسالة السيرفر الإنجليزي)
+const getErrorMessage = (error, fallback) => getArabicErrorMessage(error, fallback);
 
 const isUnavailableError = (error) => {
   const statusCode = error?.response?.status;

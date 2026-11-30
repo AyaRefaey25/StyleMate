@@ -18,6 +18,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 
 import client from "../../../api/users";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 export default function CheckoutScreen({ navigation, route }) {
   const { booking, bookingId: paramBookingId } = route.params || {};
   const bookingId = paramBookingId || booking?._id || booking?.id;
@@ -89,7 +90,7 @@ export default function CheckoutScreen({ navigation, route }) {
     } catch (err) {
       Alert.alert(
         "كود غير صالح",
-        err?.response?.data?.message || "كود الخصم غير متاح أو انتهت صلاحيته."
+        getArabicErrorMessage(err, "كود الخصم غير متاح أو انتهت صلاحيته.")
       );
     } finally {
       setValidatingCoupon(false);
@@ -190,7 +191,7 @@ export default function CheckoutScreen({ navigation, route }) {
       console.log("Payment Error:", err?.response?.data || err.message);
       Alert.alert(
         "تعذر إتمام العملية",
-        err?.response?.data?.message || "حدث خطأ أثناء معالجة الطلب، برجاء المحاولة لاحقاً."
+        getArabicErrorMessage(err, "حدث خطأ أثناء معالجة الطلب، برجاء المحاولة لاحقاً.")
       );
     } finally {
       setPaymentLoading(false);

@@ -1,4 +1,4 @@
-import React, { useState, useContext } from "react";
+import React, { useState, useContext, useEffect } from "react";
 import {
   View,
   Text,
@@ -16,7 +16,9 @@ import { sendOfferForRequest } from "../../../api/offers";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AuthContext } from "../../../context/AuthContext";
 import { useAppAlert } from "../../../context/AlertContext";
+import useVerificationGate from "../../../hooks/useVerificationGate";
 
+import { getArabicErrorMessage } from "../../../utils/errorMessages";
 // ارتفاع شريط التنقل العائم تقريباً (يُستخدم لو React Navigation ما بلّغ بارتفاعه)
 const TAB_BAR_FALLBACK = 84;
 
@@ -63,6 +65,12 @@ export default function SendOfferScreen({ navigation, route }) {
 
   const { user } = useContext(AuthContext);
   const { showAlert } = useAppAlert();
+  const { requireVerified, handleVerificationError } = useVerificationGate();
+
+  // تقديم العروض محتاج حساب مرافق موثّق
+  useEffect(() => {
+    requireVerified();
+  }, []);
 
   // رفع شريط الإرسال فوق شريط التنقل
   const insets = useSafeAreaInsets();
@@ -150,6 +158,7 @@ export default function SendOfferScreen({ navigation, route }) {
       );
     } catch (error) {
       console.log("Send Offer Error:", error?.response?.data || error.message);
+      if (handleVerificationError(error)) return;
 
       const status = error?.response?.status;
       const serverMsg =
@@ -169,7 +178,7 @@ export default function SendOfferScreen({ navigation, route }) {
       } else {
         showAlert(
           "تنبيه",
-          serverMsg || "تعذر إرسال العرض، يرجى المحاولة لاحقاً.",
+          getArabicErrorMessage(error, "تعذر إرسال العرض، يرجى المحاولة لاحقاً."),
           { type: "error" }
         );
       }
