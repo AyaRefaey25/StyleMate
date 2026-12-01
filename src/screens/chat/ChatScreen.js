@@ -30,6 +30,7 @@ import {
 import { signInWithCustomToken } from "firebase/auth";
 import { db, auth } from "../../config/firebase";
 import { DATE_LOCALE } from "../../utils/locale";
+import BackButton from "../../components/shared/BackButton";
 
 const THEME = {
   primary: "#7C313D",
@@ -400,13 +401,7 @@ export default function ChatScreen({ route, navigation }) {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
       >
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.headerBackBtn}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-forward" size={20} color={THEME.textDark} />
-        </TouchableOpacity>
+        <BackButton />
 
         <View style={styles.headerCenter}>
           {recipientInfo.avatar ? (
@@ -576,16 +571,6 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.card,
     borderBottomWidth: 1,
     borderBottomColor: THEME.border,
-  },
-  headerBackBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: THEME.goldLight,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: THEME.border,
   },
   headerCenter: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
   headerAvatar: { width: 36, height: 36, borderRadius: 18 },

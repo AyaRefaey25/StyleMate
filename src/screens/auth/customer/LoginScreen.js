@@ -20,6 +20,7 @@ import { isUnverifiedEmailError, startEmailVerification } from "../../../utils/e
 import { useGoogleAuth } from "../../../hooks/useGoogleAuth";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import BackButton from "../../../components/shared/BackButton";
 const COLORS = {
   background: "#FBF9F7",
   primary: "#7C313D",
@@ -144,13 +145,7 @@ export default function LoginScreen({ navigation, route }) {
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="arrow-forward" size={22} color={COLORS.text} />
-          </TouchableOpacity>
+          <BackButton style={styles.backButton} />
 
           <Text style={styles.title}>
             {isCompanion ? "مرحباً بك مجدداً، يا مرافقنا!" : "مرحباً بك مجدداً!"}
@@ -282,19 +277,7 @@ export default function LoginScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: COLORS.background },
   container: { flexGrow: 1, paddingHorizontal: 24, paddingBottom: 40 },
-  backButton: {
-    marginTop: 16,
-    marginBottom: 20,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: COLORS.white,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    justifyContent: "center",
-    alignItems: "center",
-    alignSelf: "flex-end",
-  },
+  backButton: { marginTop: 16, marginBottom: 20, alignSelf: "flex-end" },
   title: {
     fontSize: 26,
     fontWeight: "800",

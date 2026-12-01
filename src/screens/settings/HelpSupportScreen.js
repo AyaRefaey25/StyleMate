@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
+import BackButton from "../../components/shared/BackButton";
 
 export default function HelpSupportScreen({ navigation }) {
   const { user } = useContext(AuthContext);
@@ -96,11 +97,9 @@ export default function HelpSupportScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-forward" size={22} color="#2A1820" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>المساعدة والدعم</Text>
-        <View style={{ width: 22 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -146,7 +145,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "#EFE8ED",
   },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
-  backBtn: { padding: 4 },
   content: { padding: 16 },
   sectionHeader: { fontSize: 15, fontWeight: "800", color: "#2A1820", marginBottom: 12, textAlign: "right" },
   faqCard: {

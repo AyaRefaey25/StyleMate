@@ -17,6 +17,7 @@ import { acceptOffer, getOffersForRequest } from "../../../api/offers";
 import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtils";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import BackButton from "../../../components/shared/BackButton";
 const getSafeId = (value) => {
   if (!value) return null;
   if (typeof value === "object") {
@@ -180,11 +181,9 @@ export default function OfferDetailsScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>تفاصيل العرض المقدم</Text>
-        <View style={{ width: 22 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -289,7 +288,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "#ECE5DE",
   },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
-  backBtn: { padding: 4 },
   scrollContent: { padding: 16, paddingBottom: 110 }, // مساحة سفلية إضافية لعدم تغطية المحتوى
   card: { backgroundColor: "#fff", borderRadius: 18, padding: 16, marginBottom: 12, borderWidth: 1.2, borderColor: "#ECE5DE" },
   stylistHeader: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },

@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../liv/axios";
 import { getArabicErrorMessage } from "../../utils/errorMessages";
+import BackButton from "../../components/shared/BackButton";
 import { useAppAlert } from "../../context/AlertContext"; // ربط نظام التنبيهات الموحد
 
 export default function PayoutSettingsScreen({ navigation }) {
@@ -137,13 +138,7 @@ export default function PayoutSettingsScreen({ navigation }) {
     <SafeAreaView style={styles.container}>
       {/* الرأس العلوي */}
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation?.goBack()}
-          style={styles.backBtn}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-        </TouchableOpacity>
+        <BackButton onPress={() => navigation?.goBack()} />
         <Text style={styles.headerTitle}>بيانات استلام الأرباح</Text>
         <View style={{ width: 38 }} />
       </View>
@@ -384,16 +379,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#ECE5DE",
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FBF9F7",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: {
     fontSize: 18,

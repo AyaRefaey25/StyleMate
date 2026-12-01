@@ -21,6 +21,7 @@ import { AuthContext } from "../context/AuthContext";
 import { useAppAlert } from "../context/AlertContext";
 import { getPlannerEventsLocal } from "../utils/outfitStorage";
 import axiosInstance from "../liv/axios";
+import BackButton from "../components/shared/BackButton";
 
 const { width } = Dimensions.get("window");
 const CELL_SIZE = (width - 32) / 7;
@@ -227,11 +228,9 @@ export default function PlannerScreen({ navigation, route }) {
         }
       >
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>المخطط</Text>
-          <View style={{ width: 22 }} />
+          <View style={{ width: 38 }} />
         </View>
 
         <View style={styles.monthHeader}>
@@ -438,16 +437,6 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 16,
     paddingHorizontal: 4,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#FFFFFF",
-    alignItems: "center",
-    justifyContent: "center",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
   },
   headerTitle: { fontSize: 20, fontWeight: "800", color: "#1F1A1B" },
   monthHeader: {

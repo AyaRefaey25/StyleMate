@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../liv/axios";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
+import BackButton from "../../components/shared/BackButton";
 export default function SecuritySettingsScreen({ navigation }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -120,9 +121,7 @@ export default function SecuritySettingsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>أمان الحساب والجلسات</Text>
         <View style={{ width: 38 }} />
       </View>
@@ -253,16 +252,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#ECE5DE",
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FAF7F4",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
   content: { padding: 18, paddingBottom: 40 },

@@ -11,6 +11,7 @@ import {
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useScreenSafeAreaEdges from "../../hooks/useScreenSafeAreaEdges";
+import BackButton from "../../components/shared/BackButton";
 
 export default function AboutMurafiqScreen({ navigation }) {
   const safeAreaEdges = useScreenSafeAreaEdges();
@@ -28,11 +29,9 @@ export default function AboutMurafiqScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={safeAreaEdges}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-forward" size={22} color="#2A1820" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>عن مرافق</Text>
-        <View style={{ width: 22 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       <View style={styles.content}>
@@ -70,7 +69,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "#EFE8ED",
   },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
-  backBtn: { padding: 4 },
   content: { padding: 24, alignItems: "center" },
   logoBadge: {
     width: 72,

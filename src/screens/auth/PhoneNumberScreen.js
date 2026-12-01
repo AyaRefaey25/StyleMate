@@ -20,6 +20,7 @@ import Dropdown from "../../components/Dropdown";
 import axiosInstance from "../../liv/axios";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
+import BackButton from "../../components/shared/BackButton";
 export default function PhoneNumberScreen({ navigation }) {
   const { updateUserProfile, updateProfileLocal } = useAuth();
   const { showAlert } = useAppAlert();
@@ -160,13 +161,7 @@ export default function PhoneNumberScreen({ navigation }) {
           keyboardShouldPersistTaps="handled"
         >
           {/* زر الرجوع */}
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-          </TouchableOpacity>
+          <BackButton style={styles.backButton} />
 
           <Text style={styles.title}>رقم الهاتف والعنوان</Text>
           <Text style={styles.subtitle}>
@@ -293,18 +288,7 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === "android" ? 36 : 14,
     paddingBottom: 40,
   },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 18,
-    alignSelf: "flex-end",
-  },
+  backButton: { marginBottom: 18, alignSelf: "flex-end" },
   title: {
     fontSize: 24,
     fontWeight: "800",

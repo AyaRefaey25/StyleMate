@@ -22,6 +22,7 @@ import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 const C = {
   primary: "#6B1D2F",
   primaryDark: "#4E1222",
@@ -376,13 +377,7 @@ export default function PostRequestScreen({ navigation, route }) {
         >
           {/* الهيدر */}
           <View style={styles.headerRow}>
-            <TouchableOpacity
-              style={styles.backBtn}
-              onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="chevron-forward" size={22} color={C.text} />
-            </TouchableOpacity>
+            <BackButton onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)} />
           </View>
 
           <Text style={styles.pageTitle}>
@@ -654,19 +649,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingTop: Platform.OS === "android" ? 30 : 8, paddingBottom: 44 },
 
   headerRow: { flexDirection: "row-reverse", marginBottom: 14 },
-  backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#FFFFFF",
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 3,
-    shadowColor: "#30242B",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-  },
   pageTitle: { fontSize: 25, fontWeight: "900", color: C.text, textAlign: "right" },
   pageSubtitle: {
     fontSize: 13,

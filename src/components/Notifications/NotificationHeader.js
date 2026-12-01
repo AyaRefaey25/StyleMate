@@ -2,15 +2,14 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import BackButton from "../shared/BackButton";
 
 export default function NotificationHeader({ navigation }) {
   return (
     <View style={styles.header}>
-      <TouchableOpacity onPress={() => navigation.goBack()}>
-        <Ionicons name="arrow-forward" size={24} color="#222" />
-      </TouchableOpacity>
+      <BackButton />
       <Text style={styles.title}>الإشعارات</Text>
-      <View style={{ width: 24 }} />
+      <View style={{ width: 38 }} />
     </View>
   );
 }

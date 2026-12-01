@@ -27,6 +27,7 @@ import {
   getReviewList,
 } from "../../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 
 // باليتة الفخامة الهادئة لعلامة مُرافق
 const LUXURY_PALETTE = {
@@ -160,9 +161,7 @@ export default function HelperProfileScreen({ route, navigation }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Header Hero Area */}
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
-            <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          <BackButton variant="onDark" style={styles.backBtn} />
 
           <View style={styles.avatarWrapper}>
             <Image
@@ -409,17 +408,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.22,
     shadowRadius: 8,
   },
-  backBtn: {
-    position: "absolute",
-    top: Platform.OS === "android" ? 36 : 14,
-    right: 20,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "rgba(255, 255, 255, 0.16)",
-    justifyContent: "center",
-    alignItems: "center",
-  },
+  backBtn: { position: "absolute", top: Platform.OS === "android" ? 36 : 14, right: 20 },
   avatarWrapper: {
     position: "relative",
     marginBottom: 12,

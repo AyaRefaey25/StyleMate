@@ -17,6 +17,7 @@ import axiosInstance from "../../../liv/axios";
 import ClientReputationBadge from "../../../components/ClientReputationBadge";
 import { getRatingSummary } from "../../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 
 const THEME = {
   primary: "#7C313D",
@@ -324,9 +325,7 @@ export default function BookingRequestsScreen({ navigation }) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-            <Ionicons name="arrow-forward" size={22} color={THEME.textDark} />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.headerTitle}>جدول المواعيد والطلبات</Text>
           <View style={{ width: 38 }} />
         </View>
@@ -424,16 +423,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 16,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: THEME.goldLight,
-    borderWidth: 1,
-    borderColor: THEME.border,
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: { fontSize: 18, fontWeight: "800", color: THEME.textDark },
   tabBar: {

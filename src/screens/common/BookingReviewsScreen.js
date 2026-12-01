@@ -27,6 +27,7 @@ import {
 } from "../../utils/reviewUtils";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
+import BackButton from "../../components/shared/BackButton";
 const COLORS = {
   primary: "#7C313D",
   primaryLight: "#FAF3F5",
@@ -291,9 +292,7 @@ export default function BookingReviewsScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-forward" size={21} color={COLORS.primary} />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>
           {isClientReviewList ? "تقييمات العميل" : "تقييمات الجلسة"}
         </Text>
@@ -410,14 +409,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.card,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 19,
-    backgroundColor: COLORS.primaryLight,
   },
   headerTitle: { color: COLORS.text, fontSize: 16, fontWeight: "800" },
   headerSpacer: { width: 38 },

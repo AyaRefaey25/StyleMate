@@ -28,6 +28,7 @@ import {
   getReviewList,
 } from "../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../utils/locale";
+import BackButton from "../../components/shared/BackButton";
 
 export default function AchievementsScreen({ navigation, route }) {
   const { user } = useContext(AuthContext);
@@ -139,11 +140,9 @@ export default function AchievementsScreen({ navigation, route }) {
     <SafeAreaView style={styles.container}>
       {/* الشريط العلوي */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-forward" size={22} color="#18181B" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>سجل السمعة والتقييمات</Text>
-        <View style={{ width: 22 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       <ScrollView
@@ -328,7 +327,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#F3EEF5",
   },
-  backBtn: { padding: 4 },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#18181B" },
   content: { padding: 16 },
 

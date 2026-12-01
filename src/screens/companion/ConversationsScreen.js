@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from '@expo/vector-icons';
 import ChatCard from '../../components/ChatCard';
 import conversationChatData from '../../data/conversationChatData.json';
+import BackButton from "../../components/shared/BackButton";
 
 export default function ConversationsScreen({ navigation }) {
   const [searchText, setSearchText] = useState('');
@@ -28,15 +29,9 @@ export default function ConversationsScreen({ navigation }) {
       {/* الرأس البورجندي وشريط البحث المدمج */}
       <View style={styles.header}>
         <View style={styles.topRow}>
-          <TouchableOpacity
-            style={styles.backBtn}
-            onPress={() => navigation?.goBack()}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
-          </TouchableOpacity>
+          <BackButton variant="onDark" onPress={() => navigation?.goBack()} />
           <Text style={styles.title}>المحادثات</Text>
-          <View style={{ width: 36 }} />
+          <View style={{ width: 38 }} />
         </View>
 
         {/* حقل البحث مع دعم RTL */}
@@ -114,16 +109,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: 16,
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.22)',
   },
   title: {
     fontSize: 20,

@@ -25,6 +25,7 @@ import axiosInstance from "../../../liv/axios";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 const C = {
   primary: "#6B1D2F",
   primaryDark: "#4E1222",
@@ -417,13 +418,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
     // edges بدون "bottom": مسافة الأسفل بنتحكم فيها إحنا (الفوتر) عشان متتحسبش مرتين
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="chevron-forward" size={22} color={C.text} />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>
           {isDirect ? "تفاصيل الموعد المباشر" : "تفاصيل الطلب المفتوح"}
         </Text>
@@ -700,19 +695,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: Platform.OS === "android" ? 36 : 12,
     paddingBottom: 14,
-  },
-  backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#FFFFFF",
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 3,
-    shadowColor: "#30242B",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
   },
   headerTitle: { fontSize: 17, fontWeight: "900", color: C.text },
   headerSpacer: { width: 44 },

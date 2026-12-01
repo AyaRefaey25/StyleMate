@@ -22,6 +22,7 @@ import { AuthContext } from "../../context/AuthContext";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import { DATE_LOCALE } from "../../utils/locale";
+import BackButton from "../../components/shared/BackButton";
 export default function EarningsScreen({ navigation }) {
   const { user } = useContext(AuthContext);
 
@@ -272,9 +273,7 @@ export default function EarningsScreen({ navigation }) {
     <SafeAreaView style={styles.container}>
       {/* الرأس العلوي */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation?.goBack()} style={styles.backBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-        </TouchableOpacity>
+        <BackButton onPress={() => navigation?.goBack()} />
         <Text style={styles.headerTitle}>أرباحي والمحفظة</Text>
         <View style={{ width: 38 }} />
       </View>
@@ -489,16 +488,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#ECE5DE",
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FBF9F7",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: { fontSize: 18, fontWeight: "800", color: "#1F1A1B" },
   listContent: { padding: 18, paddingBottom: 40 },

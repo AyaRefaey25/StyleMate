@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../../liv/axios";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 
 export default function PaymentHistoryScreen({ navigation }) {
   const [payments, setPayments] = useState([]);
@@ -106,11 +107,9 @@ export default function PaymentHistoryScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="chevron-forward" size={24} color="#111" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>سجل المدفوعات والفواتير</Text>
-        <View style={{ width: 24 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       {loading ? (
@@ -152,7 +151,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#EAEAEA",
   },
-  backBtn: { padding: 4 },
   headerTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
   emptyTitle: { fontSize: 15, fontWeight: "700", color: "#333", marginTop: 12 },
   emptySub: { fontSize: 13, color: "#888", marginTop: 4 },

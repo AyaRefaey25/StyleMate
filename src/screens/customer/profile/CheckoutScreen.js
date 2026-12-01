@@ -19,6 +19,7 @@ import Ionicons from "@expo/vector-icons/Ionicons";
 import client from "../../../api/users";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import BackButton from "../../../components/shared/BackButton";
 export default function CheckoutScreen({ navigation, route }) {
   const { booking, bookingId: paramBookingId } = route.params || {};
   const bookingId = paramBookingId || booking?._id || booking?.id;
@@ -202,11 +203,9 @@ export default function CheckoutScreen({ navigation, route }) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-forward" size={22} color="#2A1820" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>تأكيد الحجز والدفع</Text>
-        <View style={{ width: 22 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
@@ -404,7 +403,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "#EFE8ED",
   },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
-  backBtn: { padding: 4 },
   scrollContent: { padding: 16, paddingBottom: 100 },
   card: {
     backgroundColor: "#fff",

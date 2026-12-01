@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 import HelperCard from "../../../components/HelperCard";
 import { searchStylists } from "../../../api/stylists";
 import { useUserLocation } from "../../../hooks/useUserLocation";
+import BackButton from "../../../components/shared/BackButton";
 
 const LUXURY_PALETTE = {
   primary: "#7C313D",
@@ -162,16 +163,9 @@ export default function ExploreScreen({ navigation }) {
       {/* الهيدر المدمج والمرتب */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <TouchableOpacity
-            onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
-            style={styles.backBtn}
-            activeOpacity={0.7}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Ionicons name="chevron-forward" size={24} color="#FFFFFF" />
-          </TouchableOpacity>
+          <BackButton variant="onDark" onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)} />
           <Text style={styles.headerTitleText}>اختر مرافقك</Text>
-          <View style={{ width: 36 }} />
+          <View style={{ width: 38 }} />
         </View>
 
         <View style={styles.searchContainer}>
@@ -300,12 +294,6 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 16,
     fontWeight: "800",
-  },
-  backBtn: {
-    width: 36,
-    height: 36,
-    justifyContent: "center",
-    alignItems: "center",
   },
 
   searchContainer: {

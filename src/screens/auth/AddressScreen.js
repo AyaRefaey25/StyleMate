@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/useAuth";
 import { getGovernorates, getCitiesByGovernorate } from "../../api/locations";
+import BackButton from "../../components/shared/BackButton";
 
 export default function PhoneNumberScreen({ navigation }) {
   const { user, updateProfileLocal } = useAuth();
@@ -94,12 +95,7 @@ export default function PhoneNumberScreen({ navigation }) {
         style={{ flex: 1 }}
       >
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
-            <Ionicons name="arrow-forward" size={22} color="#222" />
-          </TouchableOpacity>
+          <BackButton style={styles.backButton} />
 
           <Text style={styles.title}>رقم الموبايل</Text>
           <Text style={styles.subtitle}>

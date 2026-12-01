@@ -12,6 +12,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePlanner } from "../context/PlannerContext";
 import { DATE_LOCALE } from "../utils/locale";
+import BackButton from "../components/shared/BackButton";
 
 export default function AddPersonalEventScreen({ navigation, route }) {
   const { addEvent } = usePlanner();
@@ -85,14 +86,9 @@ export default function AddPersonalEventScreen({ navigation, route }) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-        >
-          <Ionicons name="arrow-forward" size={24} color="#222" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>إضافة موعد شخصي</Text>
-        <View style={{ width: 24 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       <ScrollView
@@ -342,7 +338,6 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     borderBottomColor: "#F0EEF4",
   },
-  backButton: { padding: 5 },
   headerTitle: { fontSize: 18, fontWeight: "800", color: "#222" },
   content: { padding: 20, paddingBottom: 40 },
   label: {

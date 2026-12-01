@@ -17,6 +17,7 @@ import axiosInstance from "../../../liv/axios";
 import { getMyReviews } from "../../../api/reviews";
 import { getReviewList } from "../../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 
 const stylistMenuItems = [
   { icon: "person-outline", label: "تعديل الملف المهني", screen: "EditProfile" },
@@ -157,13 +158,7 @@ export default function ProfileScreen({ navigation }) {
       <SafeAreaView style={styles.safeArea}>
         {/* هيدر الشاشة العلوي */}
         <View style={styles.topHeader}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backButton}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="arrow-forward" size={20} color="#7C313D" />
-          </TouchableOpacity>
+          <BackButton />
           <Text style={styles.topHeaderTitle}>الملف الشخصي</Text>
           <View style={{ width: 38 }} />
         </View>
@@ -354,21 +349,6 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.85)",
     borderBottomWidth: 1,
     borderBottomColor: "#ECE5DE",
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.2,
-    borderColor: "#EAD7DC",
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 2,
-    shadowColor: "#7C313D",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
   },
   topHeaderTitle: {
     fontSize: 18,

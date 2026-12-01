@@ -24,6 +24,7 @@ import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import useVerificationGate from "../../../hooks/useVerificationGate";
 import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 
 const C = {
   primary: "#6B1D2F",
@@ -282,14 +283,7 @@ export default function BookingRequestScreen({ navigation, route }) {
         >
           {/* الهيدر */}
           <View style={styles.headerRow}>
-            <TouchableOpacity
-  style={styles.backBtn}
-  onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
-  activeOpacity={0.7}
-  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
->
-  <Ionicons name="chevron-forward" size={18} color={C.text} />
-</TouchableOpacity>
+            <BackButton onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)} />
           </View>
 
           <Text style={styles.pageTitle}>طلب حجز موعد خاص</Text>
@@ -557,19 +551,6 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 18, paddingTop: Platform.OS === "android" ? 30 : 8, paddingBottom: 30 },
 
   headerRow: { flexDirection: "row-reverse", marginBottom: 14 },
-  backBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: "#FFFFFF",
-    justifyContent: "center",
-    alignItems: "center",
-    elevation: 3,
-    shadowColor: "#30242B",
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-  },
   pageTitle: { fontSize: 25, fontWeight: "900", color: C.text, textAlign: "right" },
   pageSubtitle: {
     fontSize: 13,

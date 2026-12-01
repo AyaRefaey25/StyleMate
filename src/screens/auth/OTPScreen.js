@@ -16,6 +16,7 @@ import { useAppAlert } from "../../context/AlertContext";
 import { verifyEmail, resendOtp } from "../../api/auth";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
+import BackButton from "../../components/shared/BackButton";
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
 
@@ -133,13 +134,7 @@ export default function OTPScreen({ navigation, route }) {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
         style={{ flex: 1 }}
       >
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-        </TouchableOpacity>
+        <BackButton style={styles.backButton} />
 
         <View style={styles.centerContainer}>
           <View style={styles.logoContainer}>
@@ -257,19 +252,7 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "#FBF9F7",
   },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
-    justifyContent: "center",
-    alignItems: "center",
-    marginHorizontal: 22,
-    marginTop: Platform.OS === "android" ? 36 : 14,
-    alignSelf: "flex-end",
-  },
+  backButton: { marginHorizontal: 22, marginTop: Platform.OS === "android" ? 36 : 14, alignSelf: "flex-end" },
   centerContainer: {
     flex: 1,
     justifyContent: "center",

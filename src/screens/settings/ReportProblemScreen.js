@@ -25,6 +25,7 @@ import axiosInstance from "../../liv/axios";
 import { imageUpload } from "../../api/users";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
+import BackButton from "../../components/shared/BackButton";
 export default function ReportProblemScreen({ navigation, route }) {
   const { bookingId, booking } = route.params || {};
   const hasBooking = Boolean(bookingId);
@@ -220,13 +221,11 @@ export default function ReportProblemScreen({ navigation, route }) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-forward" size={22} color="#2A1820" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>
           {hasBooking ? "إجراءات الحجز والنزاعات" : "الإبلاغ عن مشكلة"}
         </Text>
-        <View style={{ width: 22 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       {/* شريط التبويبات في حال كان هناك حجز */}
@@ -418,7 +417,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "#EFE8ED",
   },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
-  backBtn: { padding: 4 },
   tabsRow: {
     flexDirection: "row-reverse",
     backgroundColor: "#fff",

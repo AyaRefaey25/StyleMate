@@ -17,6 +17,7 @@ import useFocusRefresh from "../../hooks/useFocusRefresh";
 import { AuthContext } from "../../context/AuthContext";
 import { fetchBookingsList } from "../../api/bookings";
 import { DATE_LOCALE } from "../../utils/locale";
+import BackButton from "../../components/shared/BackButton";
 
 export default function ConversationsListScreen({ navigation }) {
   const safeAreaEdges = useScreenSafeAreaEdges();
@@ -125,9 +126,7 @@ export default function ConversationsListScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container} edges={safeAreaEdges}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.headerBackBtn}>
-          <Ionicons name="chevron-forward" size={20} color="#2A1820" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>محادثاتك</Text>
       </View>
 
@@ -212,16 +211,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#FAF5F8",
   },
   headerTitle: { fontSize: 24, fontWeight: "900", color: "#2A1820" },
-  headerBackBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#FFFFFF",
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: "#FCE7F3",
-  },
   listContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 30 },
   listContentEmpty: {
     flexGrow: 1,

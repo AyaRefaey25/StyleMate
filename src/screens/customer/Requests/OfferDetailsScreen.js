@@ -23,6 +23,7 @@ import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtil
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 const LUXURY_PALETTE = {
   primary: "#7C313D",
   primaryLight: "#FAF3F5",
@@ -505,13 +506,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <TouchableOpacity
-            onPress={() => navigation.goBack()}
-            style={styles.backBtn}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
-          </TouchableOpacity>
+          <BackButton variant="onDark" />
           <Text style={styles.headerTitle}>تفاصيل العرض المقدم</Text>
           <View style={{ width: 38 }} />
         </View>
@@ -692,14 +687,6 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "space-between",
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "rgba(255, 255, 255, 0.15)",
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: { fontSize: 18, fontWeight: "800", color: "#FFFFFF" },
   headerSubtitle: {

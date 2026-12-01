@@ -26,6 +26,7 @@ import {
 import { imageUpload, updateProfileImage } from "../../api/users";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
+import BackButton from "../../components/shared/BackButton";
 // خدمات مقترحة سريعة للاختيار
 const PRESET_SERVICES = [
   "تنسيق ملابس مناسبات",
@@ -326,9 +327,7 @@ export default function EditProfileScreen({ navigation }) {
         >
           {/* Header */}
           <View style={styles.header}>
-            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.7}>
-              <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-            </TouchableOpacity>
+            <BackButton />
             <Text style={styles.headerTitle}>
               {isNewProfile ? "إنشاء الملف التجاري" : "تعديل الملف التجاري"}
             </Text>
@@ -599,16 +598,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 20,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: { fontSize: 18.5, fontWeight: "800", color: "#1F1A1B" },
 

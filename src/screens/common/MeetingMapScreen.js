@@ -11,6 +11,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import MapView, { Marker } from "react-native-maps";
+import BackButton from "../../components/shared/BackButton";
 
 // تحويل أي قيمة (string / number / null) لرقم صالح أو null
 const toNum = (v) => {
@@ -122,11 +123,9 @@ export default function MeetingMapScreen({ route, navigation }) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-forward" size={22} color="#2A1820" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>نقطة الالتقاء والمسافة</Text>
-        <View style={{ width: 22 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       {/* Map */}
@@ -225,7 +224,6 @@ const styles = StyleSheet.create({
     zIndex: 10,
   },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
-  backBtn: { padding: 4 },
   mapContainer: { flex: 1 },
   map: { width: "100%", height: "100%" },
   fallbackBox: {

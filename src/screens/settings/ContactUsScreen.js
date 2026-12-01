@@ -10,6 +10,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
+import BackButton from "../../components/shared/BackButton";
 
 export default function ContactUsScreen({ navigation }) {
   const handleOpenEmail = () => {
@@ -23,11 +24,9 @@ export default function ContactUsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-forward" size={22} color="#2A1820" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>تواصل معنا</Text>
-        <View style={{ width: 22 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       <View style={styles.content}>
@@ -74,7 +73,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "#EFE8ED",
   },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
-  backBtn: { padding: 4 },
   content: { padding: 24, alignItems: "center" },
   iconCircle: {
     width: 80,

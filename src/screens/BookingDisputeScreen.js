@@ -19,6 +19,7 @@ import { useAuth } from "../context/AuthContext";
 import { useAppAlert } from "../context/AlertContext";
 
 import { getArabicErrorMessage } from "../utils/errorMessages";
+import BackButton from "../components/shared/BackButton";
 const isHttpUrl = (value) => {
   if (typeof value !== "string" || !value.trim()) return false;
   try {
@@ -240,9 +241,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.8}>
-          <Ionicons name="arrow-forward" size={20} color="#1F1A1B" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>إجراءات الحجز والنزاعات</Text>
         <View style={{ width: 38 }} />
       </View>
@@ -439,16 +438,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderBottomWidth: 1,
     borderBottomColor: "#ECE5DE",
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FAF7F4",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: { fontSize: 16.5, fontWeight: "800", color: "#1F1A1B" },
   tabsRow: {

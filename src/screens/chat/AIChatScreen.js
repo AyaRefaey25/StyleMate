@@ -38,6 +38,7 @@ import { uploadImageToCloudinary, saveWardrobeItemFromChat } from '../../api/war
 import { withGuestGuard } from '../../components/GuestPrompt';
 import OutfitBoard from '../../components/chat/OutfitBoard';
 import { DATE_LOCALE } from "../../utils/locale";
+import BackButton from "../../components/shared/BackButton";
 
 const ACCENT = '#7C313D';
 const ACCENT_SOFT = '#F4EEF0';
@@ -176,9 +177,7 @@ function ChatHeader({
 }) {
   return (
     <View style={styles.header}>
-      <TouchableOpacity style={styles.glassBtn} onPress={() => navigation.goBack()}>
-        <Ionicons name="arrow-forward" size={18} color={INK} />
-      </TouchableOpacity>
+      <BackButton />
       <View style={styles.headerCenter}>
         <Text style={styles.headerTitle}>منسق الأزياء الذكي</Text>
       </View>

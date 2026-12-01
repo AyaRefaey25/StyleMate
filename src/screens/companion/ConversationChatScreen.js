@@ -17,6 +17,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 
 import { colors, commonStyles } from '../../styles/theme';
+import BackButton from "../../components/shared/BackButton";
 const initialMessages = [
   { id: '1', text: 'مرحبا!هل يمكنك مساعدتي اليوم؟', sender: 'helper' },
   { id: '2', text: '  بالتأكيد ', sender: 'user' },
@@ -59,15 +60,7 @@ export default function ConversationChatScreen({ navigation,
              <View style={styles.header}>
               
  {/* زرار الرجوع */}
-        <TouchableOpacity  
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
-          <Ionicons name="arrow-back" size={24} color={COLORS.text} />
-
-      
-
-        </TouchableOpacity>    
+        <BackButton />    
         
     <View style={styles.itemsheader}>
              <Image

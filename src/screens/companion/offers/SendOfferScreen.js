@@ -20,6 +20,7 @@ import useVerificationGate from "../../../hooks/useVerificationGate";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 // ارتفاع شريط التنقل العائم تقريباً (يُستخدم لو React Navigation ما بلّغ بارتفاعه)
 const TAB_BAR_FALLBACK = 84;
 
@@ -192,13 +193,7 @@ export default function SendOfferScreen({ navigation, route }) {
     <SafeAreaView style={styles.container} edges={["top", "left", "right"]}>
       {/* الرأس العلوي */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backBtn}
-          onPress={() => navigation.goBack()}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-forward" size={22} color="#FFFFFF" />
-        </TouchableOpacity>
+        <BackButton variant="onDark" />
         <Text style={styles.headerTitle}>تقديم عرض مرافقة</Text>
         <View style={{ width: 38 }} />
       </View>
@@ -363,16 +358,6 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 6,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "rgba(255,255,255,0.14)",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.25)",
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: {
     fontSize: 18,

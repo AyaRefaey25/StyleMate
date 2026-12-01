@@ -15,6 +15,7 @@ import { AuthContext } from "../../../context/AuthContext";
 import { logoutAllDevices } from "../../../api/auth";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import BackButton from "../../../components/shared/BackButton";
 // روابط المتاجر الرسمية
 const STORE_LINKS = {
   ios: "https://apps.apple.com/app/idXXXXXXXXX",
@@ -137,13 +138,7 @@ export default function SettingsScreen({ navigation }) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>الإعدادات العامة</Text>
         <View style={{ width: 38 }} />
       </View>
@@ -331,16 +326,6 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "800",
     color: "#1F1A1B",
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FBF9F7",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
-    justifyContent: "center",
-    alignItems: "center",
   },
   scrollContent: {
     paddingHorizontal: 18,

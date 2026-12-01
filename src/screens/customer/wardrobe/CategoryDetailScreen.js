@@ -19,6 +19,7 @@ import { getMyWardrobe, uploadImageToCloudinary, createWardrobeItem } from "../.
 import { useAppAlert } from "../../../context/AlertContext";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import BackButton from "../../../components/shared/BackButton";
 const SEASONS = [
   { id: "all", label: "الكل" },
   { id: "summer", label: "صيفي" },
@@ -143,14 +144,12 @@ export default function CategoryDetailScreen({ route, navigation }) {
     <SafeAreaView style={styles.container}>
       {/* هيدر فاخر بالبورجندي */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.7}>
-          <Ionicons name="arrow-forward" size={20} color="#FFFFFF" />
-        </TouchableOpacity>
+        <BackButton variant="onDark" />
         <View style={styles.headerCenter}>
           <Text style={styles.headerTitle}>{categoryTitle}</Text>
           <Text style={styles.itemCountText}>{items.length} قطعة</Text>
         </View>
-        <View style={{ width: 36 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       {/* شريط فلترة المواسم */}
@@ -248,14 +247,6 @@ const styles = StyleSheet.create({
   headerCenter: { alignItems: "center" },
   headerTitle: { fontSize: 17, fontWeight: "800", color: "#FFFFFF" },
   itemCountText: { fontSize: 11, color: "#E8DCC4", marginTop: 2 },
-  backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.15)",
-  },
   seasonBar: { marginVertical: 12 },
   seasonContent: { gap: 8, paddingHorizontal: 16, flexDirection: "row-reverse" },
   seasonChip: {

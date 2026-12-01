@@ -15,6 +15,7 @@ import { useAuth } from "../../context/AuthContext";
 import { useAppAlert } from "../../context/AlertContext";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
+import BackButton from "../../components/shared/BackButton";
 const THEME = {
   primary: "#6B1D2F",
   primaryDark: "#4E1222",
@@ -328,9 +329,7 @@ export default function NoShowResponseScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.8}>
-          <Ionicons name="arrow-forward" size={22} color={THEME.text} />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>الرد على بلاغ عدم الحضور</Text>
         <View style={{ width: 38 }} />
       </View>
@@ -487,16 +486,6 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.card,
     borderBottomWidth: 1,
     borderBottomColor: THEME.border,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: THEME.primaryLight,
-    borderWidth: 1,
-    borderColor: THEME.primaryBorder,
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: { fontSize: 16.5, fontWeight: "900", color: THEME.text },
   content: { padding: 20 },

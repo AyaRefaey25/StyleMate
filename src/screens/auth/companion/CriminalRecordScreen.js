@@ -19,6 +19,7 @@ import { imageUpload } from "../../../api/users";
 import { goToVerificationPending } from "../../../utils/verificationStatus";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import BackButton from "../../../components/shared/BackButton";
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 export default function CriminalRecordScreen({ navigation, route }) {
@@ -126,13 +127,7 @@ export default function CriminalRecordScreen({ navigation, route }) {
       <SafeAreaView style={styles.safeArea}>
         {/* زر الرجوع الكبسولي الأنيق المتناسق مع الهوية */}
         <View style={styles.headerRow}>
-          <TouchableOpacity
-            style={styles.backPill}
-            onPress={() => navigation.goBack()}
-            activeOpacity={0.7}
-          >
-            <Ionicons name="chevron-forward" size={22} color="#7C313D" />
-          </TouchableOpacity>
+          <BackButton />
         </View>
 
         {/* الكارت في المنتصف بتأثير التعليق الانسيابي */}
@@ -268,21 +263,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 12,
     alignItems: "flex-end",
-  },
-  backPill: {
-    width: 42,
-    height: 42,
-    borderRadius: 21,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1.2,
-    borderColor: "#EAD7DC",
-    justifyContent: "center",
-    alignItems: "center",
-    shadowColor: "#7C313D",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.08,
-    shadowRadius: 5,
-    elevation: 2,
   },
   centerStage: {
     alignItems: "center",

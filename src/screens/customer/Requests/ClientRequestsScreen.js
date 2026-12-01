@@ -22,6 +22,7 @@ import { useAppAlert } from "../../../context/AlertContext";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 const THEME = {
   primary: "#7C313D",
   primaryLight: "#FAF3F5",
@@ -671,13 +672,7 @@ export default function ClientRequestsScreen({ navigation }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backBtn}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-forward" size={22} color={THEME.textDark} />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>طلبات الحجز الخاصة بي</Text>
         <View style={{ width: 38 }} />
       </View>
@@ -729,16 +724,6 @@ const styles = StyleSheet.create({
     backgroundColor: THEME.card,
     borderBottomWidth: 1,
     borderBottomColor: THEME.border,
-  },
-  backBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: THEME.goldLight,
-    borderWidth: 1,
-    borderColor: THEME.border,
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: { fontSize: 18, fontWeight: "800", color: THEME.textDark },
   listContent: { padding: 16 },

@@ -31,6 +31,7 @@ import { useUserLocation } from "../hooks/useUserLocation";
 
 import { getArabicErrorMessage } from "../utils/errorMessages";
 import { DATE_LOCALE } from "../utils/locale";
+import BackButton from "../components/shared/BackButton";
 // إعدادات الإصدار (Feature Flag)
 const APP_STAGE = "V1";
 
@@ -1254,9 +1255,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn} activeOpacity={0.8}>
-          <Ionicons name="chevron-forward" size={22} color={C.text} />
-        </TouchableOpacity>
+        <BackButton />
 
         <Text style={styles.headerTitle}>تفاصيل الموعد</Text>
 

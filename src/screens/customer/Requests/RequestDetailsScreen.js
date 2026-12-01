@@ -16,6 +16,7 @@ import { useAppAlert } from "../../../context/AlertContext";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
+import BackButton from "../../../components/shared/BackButton";
 export default function RequestDetailsScreen({ navigation, route }) {
   const { showAlert } = useAppAlert();
 
@@ -225,13 +226,11 @@ export default function RequestDetailsScreen({ navigation, route }) {
     <SafeAreaView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>
           {isDirectRequest ? "طلب حجز مباشر موجه لك" : "تفاصيل طلب المرافقة"}
         </Text>
-        <View style={{ width: 22 }} />
+        <View style={{ width: 38 }} />
       </View>
 
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
@@ -363,7 +362,6 @@ const styles = StyleSheet.create({
     borderBottomColor: "#ECE5DE",
   },
   headerTitle: { fontSize: 18, fontWeight: "800", color: "#1F1A1B" },
-  backBtn: { padding: 4 },
   content: { padding: 16, paddingBottom: 100 },
   directBadge: {
     flexDirection: "row-reverse",

@@ -16,6 +16,7 @@ import { register } from "../../../api/auth";
 import { isEmailTakenError, startEmailVerification } from "../../../utils/emailVerification";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import BackButton from "../../../components/shared/BackButton";
 export default function RegisterHelperScreen({ navigation }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -167,13 +168,7 @@ export default function RegisterHelperScreen({ navigation }) {
     <SafeAreaView style={styles.container}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
         {/* زر الرجوع */}
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-        </TouchableOpacity>
+        <BackButton style={styles.backButton} />
 
         {/* العناوين */}
         <Text style={styles.title}>انضم كمنسق مظهر (مُرافق)</Text>
@@ -339,18 +334,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     paddingBottom: 40,
   },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
-    justifyContent: "center",
-    alignItems: "center",
-    marginBottom: 20,
-    alignSelf: "flex-end",
-  },
+  backButton: { marginBottom: 20, alignSelf: "flex-end" },
   title: {
     fontSize: 26,
     fontWeight: "800",

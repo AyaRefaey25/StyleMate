@@ -20,6 +20,7 @@ import { imageUpload, updateProfileImage } from "../../../api/users";
 import Dropdown from "../../../components/Dropdown";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import BackButton from "../../../components/shared/BackButton";
 export default function EditProfileScreen({ navigation }) {
   const { user, updateUserProfile, updateProfileLocal, refreshUserProfile } =
     useContext(AuthContext);
@@ -163,13 +164,7 @@ export default function EditProfileScreen({ navigation }) {
     <SafeAreaView style={styles.container}>
       {/* Header علوي مستقل مع زر رجوع متناسق */}
       <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => navigation.goBack()}
-          style={styles.backButton}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="arrow-forward" size={22} color="#1F1A1B" />
-        </TouchableOpacity>
+        <BackButton />
         <Text style={styles.headerTitle}>تعديل الملف الشخصي</Text>
         <View style={{ width: 38 }} />
       </View>
@@ -343,16 +338,6 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderBottomWidth: 1,
     borderBottomColor: "#ECE5DE",
-  },
-  backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "#FBF9F7",
-    borderWidth: 1,
-    borderColor: "#ECE5DE",
-    justifyContent: "center",
-    alignItems: "center",
   },
   headerTitle: {
     fontSize: 18,

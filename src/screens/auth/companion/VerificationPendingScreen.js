@@ -13,6 +13,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
 import { AuthContext } from "../../../context/AuthContext";
 import { getVerificationStatus } from "../../../utils/verificationStatus";
+import BackButton from "../../../components/shared/BackButton";
 
 const C = {
   bg: "#FBF9F7",
@@ -165,14 +166,7 @@ export default function VerificationPendingScreen({ navigation }) {
 
       <View style={styles.topBar}>
         {navigation.canGoBack() ? (
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-            accessibilityRole="button"
-            accessibilityLabel="رجوع"
-          >
-            <Ionicons name="arrow-forward" size={20} color={C.ink} />
-          </TouchableOpacity>
+          <BackButton />
         ) : (
           <View style={styles.backButton} />
         )}
