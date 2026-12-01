@@ -30,6 +30,8 @@ import { getRatingSummary } from "../../utils/reviewUtils";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import { DATE_LOCALE } from "../../utils/locale";
+import useMyOffers from "../../hooks/useMyOffers";
+import { getMyOfferStatus } from "../../utils/offerStatus";
 const FEED_REFRESH_GAP_MS = 30000;
 const FEED_POLL_INTERVAL_MS = 60000;
 
@@ -103,6 +105,8 @@ export default function CompanionHomeScreen({ navigation }) {
   } = useNotification();
 
   const [requests, setRequests] = useState([]);
+  // عروضي: عشان الكارت يعرض حالة العرض بدل زرار "تقديم عرض" لو قدّمت قبل كده
+  const { offersByRequest } = useMyOffers();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -469,6 +473,7 @@ export default function CompanionHomeScreen({ navigation }) {
           ) : (
             filteredRequests.map((item) => {
               const reqId = item.id || item._id;
+              const myOfferStatus = getMyOfferStatus(offersByRequest[String(reqId)]);
               const isDirectRequest = Boolean(
                 item.visibility === "direct" ||
                   item.targetStylistId ||
@@ -608,7 +613,14 @@ export default function CompanionHomeScreen({ navigation }) {
                       <Text style={styles.openDetailsBtnText}>تفاصيل الطلب</Text>
                     </TouchableOpacity>
 
-                    {!isDirectRequest ? (
+                    {myOfferStatus && !myOfferStatus.canSendNew ? (
+                      <View style={[styles.offerStatusChip, { backgroundColor: myOfferStatus.bg }]}>
+                        <Ionicons name={myOfferStatus.icon} size={15} color={myOfferStatus.color} />
+                        <Text style={[styles.offerStatusChipText, { color: myOfferStatus.color }]} numberOfLines={1}>
+                          {myOfferStatus.label}
+                        </Text>
+                      </View>
+                    ) : !isDirectRequest ? (
                       <TouchableOpacity
                         style={styles.sendOfferBtn}
                         activeOpacity={0.85}
@@ -620,7 +632,9 @@ export default function CompanionHomeScreen({ navigation }) {
                         }
                       >
                         <Feather name="send" size={14} color="#FFFFFF" />
-                        <Text style={styles.sendOfferBtnText}>تقديم عرض</Text>
+                        <Text style={styles.sendOfferBtnText}>
+                          {myOfferStatus?.canSendNew ? "تقديم عرض جديد" : "تقديم عرض"}
+                        </Text>
                       </TouchableOpacity>
                     ) : null}
                   </View>
@@ -1025,6 +1039,18 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     gap: 10,
   },
+  // حالة العرض بدل زرار "تقديم عرض" (نفس المقاس، بس مش بيتضغط)
+  offerStatusChip: {
+    flex: 1.3,
+    height: 42,
+    borderRadius: 14,
+    flexDirection: "row-reverse",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
+    paddingHorizontal: 8,
+  },
+  offerStatusChipText: { fontSize: 12, fontWeight: "800" },
   sendOfferBtn: {
     flex: 1.3,
     backgroundColor: "#7C313D",

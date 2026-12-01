@@ -26,6 +26,8 @@ import axiosInstance from "../../../liv/axios";
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import useMyOffers from "../../../hooks/useMyOffers";
+import { getMyOfferStatus } from "../../../utils/offerStatus";
 const C = {
   primary: "#6B1D2F",
   primaryDark: "#4E1222",
@@ -157,6 +159,11 @@ export default function RequestDetailsScreen({ navigation, route }) {
   const [competingOffersExpanded, setCompetingOffersExpanded] = useState(true);
 
   const reqId = getSafeId(requestData?._id || requestData?.id || paramRequestId || routeRequestId);
+
+  // لو المرافق قدّم عرض على الطلب ده قبل كده: نعرض حالته بدل زرار "تقديم عرض"
+  const { offersByRequest } = useMyOffers();
+  const myOfferStatus = getMyOfferStatus(offersByRequest[reqId]);
+  const showOfferStatus = Boolean(myOfferStatus && !myOfferStatus.canSendNew);
 
   const isDirect = Boolean(
     directParam === true ||
@@ -632,7 +639,14 @@ export default function RequestDetailsScreen({ navigation, route }) {
 
           {/* الفوتر جزء من الـ layout تحت الـ ScrollView، ومرفوع فوق الشريط العائم بـ marginBottom */}
           <View style={[styles.footer, { marginBottom: footerBottomMargin }]}>
-            {isDirect ? (
+            {showOfferStatus ? (
+              <View style={[styles.offerStatusBox, { backgroundColor: myOfferStatus.bg }]}>
+                <Ionicons name={myOfferStatus.icon} size={19} color={myOfferStatus.color} />
+                <Text style={[styles.offerStatusText, { color: myOfferStatus.color }]}>
+                  {myOfferStatus.label}
+                </Text>
+              </View>
+            ) : isDirect ? (
               <>
                 <TouchableOpacity
                   style={[styles.declineBtn, loading && styles.btnDisabled]}
@@ -667,7 +681,9 @@ export default function RequestDetailsScreen({ navigation, route }) {
                 disabled={!reqId}
               >
                 <Feather name="send" size={15} color="#FFFFFF" />
-                <Text style={styles.primaryBtnText}>تقديم عرض</Text>
+                <Text style={styles.primaryBtnText}>
+                  {myOfferStatus?.canSendNew ? "تقديم عرض جديد" : "تقديم عرض"}
+                </Text>
               </TouchableOpacity>
             )}
           </View>
@@ -912,6 +928,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
+  // مربع حالة العرض (بنفس مقاس الزرار اللي بيظهر مكانه، بس مش بيتضغط)
+  offerStatusBox: {
+    flex: 1,
+    flexDirection: "row-reverse",
+    borderRadius: 16,
+    height: 50,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+  },
+  offerStatusText: { fontSize: 14, fontWeight: "800" },
   declineBtn: {
     paddingHorizontal: 22,
     height: 50,

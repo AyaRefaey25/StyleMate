@@ -11,6 +11,7 @@ import { View, Text, StyleSheet, Modal, TouchableOpacity, Pressable } from "reac
  *  - value: { hour: 1..12, minute: 0|15|30|45, period: "AM"|"PM" }
  *  - onConfirm(value)
  *  - date: اليوم المختار للحجز (عشان نعرف نقفل الأوقات اللي فاتت)
+ *  - title: عنوان المودال (اختياري، الافتراضي "اختر موعد البدء")
  */
 
 const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
@@ -32,7 +33,7 @@ export const isPastTime = (date, hour, minute, period) => {
   return candidate.getTime() <= Date.now();
 };
 
-export default function LuxuryTimePickerModal({ visible, onClose, value, onConfirm, date }) {
+export default function LuxuryTimePickerModal({ visible, onClose, value, onConfirm, date, title = "اختر موعد البدء" }) {
   const [draft, setDraft] = useState(value);
 
   // كل ما المودال يفتح، يبدأ من الوقت المختار حالياً
@@ -47,7 +48,7 @@ export default function LuxuryTimePickerModal({ visible, onClose, value, onConfi
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.card} onPress={(e) => e.stopPropagation()}>
-          <Text style={styles.title}>اختر موعد البدء</Text>
+          <Text style={styles.title}>{title}</Text>
           <Text style={styles.preview}>
             {draft.hour}:{pad(draft.minute)} {draft.period === "AM" ? "صباحاً" : "مساءً"}
           </Text>

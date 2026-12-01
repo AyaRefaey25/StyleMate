@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -13,19 +13,53 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { usePlanner } from "../context/PlannerContext";
 import { DATE_LOCALE } from "../utils/locale";
 import BackButton from "../components/shared/BackButton";
+import { useAppAlert } from "../context/AlertContext";
+import LuxuryTimePickerModal, { isPastTime, to24Hour } from "../components/shared/LuxuryTimePickerModal";
+
+// اللون الأساسي للتطبيق (نفس لون باقي الشاشات)
+const PRIMARY = "#7C313D";
+const PRIMARY_SOFT = "#F6ECE9";
+
+// البلانر بيحفظ الوقت كنص بنظام 24 ساعة ("14:00")، وشاشة اختيار الوقت بتشتغل بنظام 12 ساعة.
+// الدالتين دول بيحوّلوا بين الاتنين.
+const fromTimeString = (text) => {
+  const [h, m] = String(text || "00:00").split(":").map(Number);
+  return { hour: h % 12 || 12, minute: m || 0, period: h >= 12 ? "PM" : "AM" };
+};
+const toTimeString = ({ hour, minute, period }) =>
+  `${String(to24Hour(hour, period)).padStart(2, "0")}:${String(minute).padStart(2, "0")}`;
+
+// "14:00" → 840 دقيقة من أول اليوم (عشان نقارن البداية بالنهاية)
+const toMinutes = (text) => {
+  const [h, m] = String(text).split(":").map(Number);
+  return h * 60 + m;
+};
+
+// "14:00" → "2:00 مساءً"
+const formatTime = (text) => {
+  const { hour, minute, period } = fromTimeString(text);
+  return `${hour}:${String(minute).padStart(2, "0")} ${period === "AM" ? "صباحاً" : "مساءً"}`;
+};
 
 export default function AddPersonalEventScreen({ navigation, route }) {
   const { addEvent } = usePlanner();
+  const { showAlert } = useAppAlert();
 
   const today = new Date();
+  const todayDay = today.getDate();
   const daysInMonth = new Date(
     today.getFullYear(),
     today.getMonth() + 1,
     0
   ).getDate();
 
-  const initialDay = route?.params?.selectedDay ?? today.getDate();
+  // لو البلانر كان واقف على يوم فات، نبدأ من النهارده (مينفعش نضيف موعد في الماضي)
+  const initialDay = Math.max(route?.params?.selectedDay ?? todayDay, todayDay);
   const [selectedDay, setSelectedDay] = useState(initialDay);
+  // أنهي وقت بنختاره دلوقتي: "start" أو "end" أو null (المودال مقفول)
+  const [pickerFor, setPickerFor] = useState(null);
+  const selectedDate = new Date(today.getFullYear(), today.getMonth(), selectedDay);
+  const isToday = selectedDay === todayDay;
 
   const [event, setEvent] = useState({
     title: "",
@@ -35,6 +69,13 @@ export default function AddPersonalEventScreen({ navigation, route }) {
     notes: "",
     isStrict: false, // false = مرن، true = حجب كامل
   });
+
+  // الوقت اللي شاشة الاختيار تفتح عليه. useMemo عشان يفضل نفس الـ object طول ما الشاشة مفتوحة
+  // (لو اتعمل object جديد كل مرة، شاشة الاختيار هترجع لأول اختيار وتمسح اللي اليوزر اختاره)
+  const pickerValue = useMemo(
+    () => fromTimeString(pickerFor === "end" ? event.endTime : event.startTime),
+    [pickerFor, event.startTime, event.endTime]
+  );
 
   const updateField = (field, value) => {
     setEvent((prev) => ({ ...prev, [field]: value }));
@@ -59,8 +100,23 @@ export default function AddPersonalEventScreen({ navigation, route }) {
 
   const isValid = event.title.trim().length > 0;
 
+  // هل وقت البداية ده فات؟ (بس لو اليوم المختار هو النهارده)
+  const isPastStart = (startTime) => {
+    const { hour, minute, period } = fromTimeString(startTime);
+    return isPastTime(selectedDate, hour, minute, period);
+  };
+
   const handleSave = () => {
     if (!isValid) return;
+
+    if (toMinutes(event.endTime) <= toMinutes(event.startTime)) {
+      showAlert("تنبيه", "وقت الانتهاء لازم يكون بعد وقت البداية.", { type: "warning" });
+      return;
+    }
+    if (isPastStart(event.startTime)) {
+      showAlert("تنبيه", "وقت البداية فات بالفعل. اختر وقتاً لاحقاً.", { type: "warning" });
+      return;
+    }
 
     addEvent({
       ...event,
@@ -98,7 +154,7 @@ export default function AddPersonalEventScreen({ navigation, route }) {
         {/* التاريخ المختار */}
         <Text style={styles.label}>التاريخ</Text>
         <View style={styles.dateBox}>
-          <Ionicons name="calendar-outline" size={18} color="#A82D60" />
+          <Ionicons name="calendar-outline" size={18} color={PRIMARY} />
           <Text style={styles.dateText}>{selectedDateLabel}</Text>
         </View>
 
@@ -109,25 +165,32 @@ export default function AddPersonalEventScreen({ navigation, route }) {
           style={styles.daysScroll}
           contentContainerStyle={styles.daysScrollContent}
         >
-          {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => (
-            <TouchableOpacity
-              key={day}
-              style={[
-                styles.dayCircle,
-                selectedDay === day && styles.dayCircleSelected,
-              ]}
-              onPress={() => setSelectedDay(day)}
-            >
-              <Text
+          {Array.from({ length: daysInMonth }, (_, i) => i + 1).map((day) => {
+            // الأيام اللي فاتت باهتة ومينفعش تتختار
+            const isPastDay = day < todayDay;
+            return (
+              <TouchableOpacity
+                key={day}
                 style={[
-                  styles.dayText,
-                  selectedDay === day && styles.dayTextSelected,
+                  styles.dayCircle,
+                  selectedDay === day && styles.dayCircleSelected,
+                  isPastDay && styles.dayCirclePast,
                 ]}
+                onPress={() => setSelectedDay(day)}
+                disabled={isPastDay}
               >
-                {day}
-              </Text>
-            </TouchableOpacity>
-          ))}
+                <Text
+                  style={[
+                    styles.dayText,
+                    selectedDay === day && styles.dayTextSelected,
+                    isPastDay && styles.dayTextPast,
+                  ]}
+                >
+                  {day}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
 
         <View style={styles.card}>
@@ -144,7 +207,7 @@ export default function AddPersonalEventScreen({ navigation, route }) {
               <Ionicons
                 name={!event.isStrict ? "checkmark-circle" : "ellipse-outline"}
                 size={18}
-                color={!event.isStrict ? "#A82D60" : "#999"}
+                color={!event.isStrict ? PRIMARY : "#999"}
               />
               <View style={styles.flexOptionTexts}>
                 <Text
@@ -195,7 +258,7 @@ export default function AddPersonalEventScreen({ navigation, route }) {
             <MaterialCommunityIcons
               name="calendar-text-outline"
               size={20}
-              color="#A82D60"
+              color={PRIMARY}
             />
             <TextInput
               style={styles.roundedTextInput}
@@ -210,7 +273,7 @@ export default function AddPersonalEventScreen({ navigation, route }) {
           {/* المكان */}
           <Text style={styles.label}>المكان</Text>
           <View style={styles.roundedInputRow}>
-            <Ionicons name="location-outline" size={20} color="#A82D60" />
+            <Ionicons name="location-outline" size={20} color={PRIMARY} />
             <TextInput
               style={styles.roundedTextInput}
               placeholder="أدخل المكان (اختياري)"
@@ -234,19 +297,24 @@ export default function AddPersonalEventScreen({ navigation, route }) {
             {quickTimeSlots.map((slot, index) => {
               const isSelected =
                 event.startTime === slot.start && event.endTime === slot.end;
+              // لو النهارده، الفترات اللي بدايتها فاتت مقفولة
+              const slotIsPast = isPastStart(slot.start);
               return (
                 <TouchableOpacity
                   key={index}
                   style={[
                     styles.quickSlotChip,
                     isSelected && styles.quickSlotChipSelected,
+                    slotIsPast && styles.quickSlotChipPast,
                   ]}
                   onPress={() => handleSelectQuickSlot(slot)}
+                  disabled={slotIsPast}
                 >
                   <Text
                     style={[
                       styles.quickSlotText,
                       isSelected && styles.quickSlotTextSelected,
+                      slotIsPast && styles.dayTextPast,
                     ]}
                   >
                     {slot.label}
@@ -259,40 +327,54 @@ export default function AddPersonalEventScreen({ navigation, route }) {
           {/* 1. وقت البدء (من الساعة) - حقل مدور مستقل */}
           <View style={styles.verticalTimeBox}>
             <View style={styles.timeLabelHeader}>
-              <Ionicons name="time-outline" size={16} color="#A82D60" />
+              <Ionicons name="time-outline" size={16} color={PRIMARY} />
               <Text style={styles.timeSubLabel}>من الساعة (البداية):</Text>
             </View>
-            <View style={styles.pillInputContainer}>
-              <TextInput
-                style={styles.pillTimeInput}
-                placeholder="مثال: 14:00"
-                placeholderTextColor="#bbb"
-                value={event.startTime}
-                onChangeText={(text) => updateField("startTime", text)}
-                maxLength={5}
-                keyboardType="numbers-and-punctuation"
-              />
-            </View>
+            {/* الوقت بيتختار من شاشة الاختيار بس (مفيش كتابة)، فمستحيل يبقى غلط */}
+            <TouchableOpacity
+              style={styles.pillInputContainer}
+              onPress={() => setPickerFor("start")}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="اختيار وقت البداية"
+            >
+              <Text style={styles.pillTimeInput}>{formatTime(event.startTime)}</Text>
+            </TouchableOpacity>
           </View>
 
           {/* 2. وقت الانتهاء (إلى الساعة) - حقل مدور تحته مباشرة */}
           <View style={styles.verticalTimeBox}>
             <View style={styles.timeLabelHeader}>
-              <Ionicons name="time" size={16} color="#A82D60" />
+              <Ionicons name="time" size={16} color={PRIMARY} />
               <Text style={styles.timeSubLabel}>إلى الساعة (الانتهاء):</Text>
             </View>
-            <View style={styles.pillInputContainer}>
-              <TextInput
-                style={styles.pillTimeInput}
-                placeholder="مثال: 16:00"
-                placeholderTextColor="#bbb"
-                value={event.endTime}
-                onChangeText={(text) => updateField("endTime", text)}
-                maxLength={5}
-                keyboardType="numbers-and-punctuation"
-              />
-            </View>
+            <TouchableOpacity
+              style={[
+                styles.pillInputContainer,
+                toMinutes(event.endTime) <= toMinutes(event.startTime) && styles.pillInputError,
+              ]}
+              onPress={() => setPickerFor("end")}
+              activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel="اختيار وقت الانتهاء"
+            >
+              <Text style={styles.pillTimeInput}>{formatTime(event.endTime)}</Text>
+            </TouchableOpacity>
+            {toMinutes(event.endTime) <= toMinutes(event.startTime) ? (
+              <Text style={styles.timeErrorText}>وقت الانتهاء لازم يكون بعد وقت البداية</Text>
+            ) : null}
           </View>
+
+          <LuxuryTimePickerModal
+            visible={pickerFor !== null}
+            onClose={() => setPickerFor(null)}
+            title={pickerFor === "end" ? "اختر وقت الانتهاء" : "اختر وقت البداية"}
+            value={pickerValue}
+            date={selectedDate}
+            onConfirm={(value) =>
+              updateField(pickerFor === "end" ? "endTime" : "startTime", toTimeString(value))
+            }
+          />
 
           {/* ملاحظات */}
           <Text style={styles.label}>ملاحظات</Text>
@@ -378,11 +460,15 @@ const styles = StyleSheet.create({
     borderColor: "#eee",
   },
   dayCircleSelected: {
-    backgroundColor: "#A82D60",
-    borderColor: "#A82D60",
+    backgroundColor: PRIMARY,
+    borderColor: PRIMARY,
   },
   dayText: { fontSize: 14, color: "#555", fontWeight: "600" },
   dayTextSelected: { color: "#fff", fontWeight: "800" },
+  // الأيام والفترات اللي فاتت: باهتة ومش بتتضغط
+  dayCirclePast: { opacity: 0.35 },
+  dayTextPast: { color: "#AAA" },
+  quickSlotChipPast: { opacity: 0.4 },
 
   card: {
     backgroundColor: "#fff",
@@ -412,8 +498,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   flexOptionActive: {
-    backgroundColor: "#FDF0F5",
-    borderColor: "#F5BCD5",
+    backgroundColor: PRIMARY_SOFT,
+    borderColor: "#E3C9CE",
   },
   flexOptionActiveStrict: {
     backgroundColor: "#FEF2F2",
@@ -421,7 +507,7 @@ const styles = StyleSheet.create({
   },
   flexOptionTexts: { flex: 1, alignItems: "flex-end" },
   flexOptionTitle: { fontSize: 13, fontWeight: "700", color: "#444" },
-  flexOptionTitleActive: { color: "#A82D60" },
+  flexOptionTitleActive: { color: PRIMARY },
   flexOptionTitleStrict: { color: "#DC2626" },
   flexOptionSub: {
     fontSize: 11,
@@ -462,11 +548,11 @@ const styles = StyleSheet.create({
     borderColor: "#ECE8EF",
   },
   quickSlotChipSelected: {
-    backgroundColor: "#FDF0F5",
-    borderColor: "#A82D60",
+    backgroundColor: PRIMARY_SOFT,
+    borderColor: PRIMARY,
   },
   quickSlotText: { fontSize: 12, color: "#666", fontWeight: "600" },
-  quickSlotTextSelected: { color: "#A82D60", fontWeight: "800" },
+  quickSlotTextSelected: { color: PRIMARY, fontWeight: "800" },
 
   /* ⏰ تنسيقات التوقيت الرأسي والمدور ⏰ */
   verticalTimeBox: {
@@ -492,10 +578,12 @@ const styles = StyleSheet.create({
     height: 48,
     justifyContent: "center",
   },
+  pillInputError: { borderColor: "#DC2626" },
+  timeErrorText: { fontSize: 11.5, color: "#DC2626", marginTop: 6, textAlign: "right", fontWeight: "600" },
   pillTimeInput: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#A82D60",
+    color: PRIMARY,
     textAlign: "center", // توسط الرقم بدقة لمنع خروجه خارج الإطار
     writingDirection: "ltr",
   },
@@ -512,7 +600,7 @@ const styles = StyleSheet.create({
     borderTopColor: "#F0EEF4",
   },
   saveButton: {
-    backgroundColor: "#A82D60",
+    backgroundColor: PRIMARY,
     borderRadius: 25, // زر مدور متناسق مع الحقول
     paddingVertical: 15,
     alignItems: "center",
@@ -521,6 +609,6 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 3,
   },
-  saveButtonDisabled: { backgroundColor: "#ECC9D7" },
+  saveButtonDisabled: { backgroundColor: "#D9B8BE" },
   saveButtonText: { color: "#fff", fontSize: 15, fontWeight: "800" },
 });
