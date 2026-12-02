@@ -5,23 +5,31 @@ import {
   StyleSheet,
   FlatList,
   Text,
-  ImageBackground,
+  Image,
   TouchableOpacity,
   ActivityIndicator,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect } from "@react-navigation/native";
+import { Ionicons } from "@expo/vector-icons";
 
-import Header from "../../components/Header";
-import HorizontalHelperCard from "../../components/HorizontalHelperCard";
 import { AuthContext } from "../../context/AuthContext";
+import { useNotification } from "../../context/NotificationContext";
 import { useUserLocation } from "../../hooks/useUserLocation";
 import { getNearbyStylists, searchStylists } from "../../api/stylists";
 import { getRatingSummary } from "../../utils/reviewUtils";
-import { AppColors } from "../../styles/colors";
+import { TrialColors as C } from "../../styles/colors";
+import { Spacing, Radius, Type } from "../../styles/design";
+import HelperPhotoCard from "../../components/ui/HelperPhotoCard";
 
 // أقل مدة بين تحميلين لقايمة المرافقين لما اليوزر يرجع للرئيسية
 const STYLISTS_REFETCH_MS = 30000;
+
+// صور البانرات (نفس الصور اللي كانت في الرئيسية القديمة)
+const AI_BANNER_PHOTO =
+  "https://plus.unsplash.com/premium_photo-1664202526559-e21e9c0fb46a?w=600&auto=format&fit=crop&q=60";
+const REQUEST_BANNER_PHOTO =
+  "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=600&auto=format&fit=crop&q=60";
 
 const extractStylistList = (response) => {
   let payload = response?.data ?? response;
@@ -43,9 +51,25 @@ const sortByRating = (list) =>
     return (rb.averageRating || 0) - (ra.averageRating || 0) || (rb.totalReviews || 0) - (ra.totalReviews || 0);
   });
 
+// زرار دايري أبيض بحرف رفيع (الإشعارات والبلانر)
+function RoundIconButton({ icon, onPress, showDot, label }) {
+  return (
+    <TouchableOpacity
+      style={styles.roundButton}
+      onPress={onPress}
+      activeOpacity={0.7}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+    >
+      <Ionicons name={icon} size={20} color={C.text} />
+      {showDot ? <View style={styles.dot} /> : null}
+    </TouchableOpacity>
+  );
+}
+
 export default function HomeScreen({ navigation }) {
   const { user, isGuest } = useContext(AuthContext);
-  const [favorites, setFavorites] = useState(new Set());
+  const { notifications = [] } = useNotification();
   const [stylists, setStylists] = useState([]);
   const [loadingStylists, setLoadingStylists] = useState(true);
   // هل القايمة جاية من "القريبين مني" ولا القايمة العامة؟ (عشان نختار عنوان صح)
@@ -61,17 +85,17 @@ export default function HomeScreen({ navigation }) {
   // آخر تحميل: إمتى، وبأنهي موقع/مدينة (لو اتغيروا نحمّل على طول)
   const lastStylistsFetchRef = useRef({ at: 0, key: "" });
 
+  const displayName =
+    user?.name || user?.fullName || user?.email?.split("@")[0] || (isGuest ? "ضيفنا" : "مستخدم");
+  const firstName = String(displayName).trim().split(" ")[0];
+  const unreadCount = notifications.filter(
+    (n) => n.isRead === false || n.read === false || n.status === "unread"
+  ).length;
+
   const handlePostRequest = () => navigation.navigate("PostRequest");
-  const handleMenuPress = () => navigation.toggleDrawer?.();
   const handleNotificationPress = () => navigation.navigate("Notifications");
   const handleChatWithAI = () => navigation.navigate("AIChatScreen");
-
-  const handleFavoritePress = (helperId, isFav) => {
-    const newFav = new Set(favorites);
-    if (isFav) newFav.add(helperId);
-    else newFav.delete(helperId);
-    setFavorites(newFav);
-  };
+  const handleOpenExplore = () => navigation.navigate("ExploreMain");
 
   const handleHelperPress = (helper) => {
     navigation.navigate("HelperProfile", { helper, id: helper.id || helper._id });
@@ -102,21 +126,10 @@ export default function HomeScreen({ navigation }) {
             // القايمة العامة: نرتبها بالتقييم (القريبين بيفضلوا مترتبين بالمسافة)
             dataList = sortByRating(extractStylistList(generalRes));
           }
-          if (active) setIsNearbyList(nearby);
-
-          const sanitizedStylists = dataList.map((item) => {
-            let cleanLoc = "مصر";
-            if (typeof item.location === "string") {
-              cleanLoc = item.location;
-            } else if (typeof item.city === "string") {
-              cleanLoc = item.city;
-            } else if (typeof item.governorate === "string") {
-              cleanLoc = item.governorate;
-            }
-            return { ...item, location: cleanLoc };
-          });
-
-          if (active) setStylists(sanitizedStylists);
+          if (active) {
+            setIsNearbyList(nearby);
+            setStylists(dataList);
+          }
         } catch (error) {
           console.log("خطأ في جلب المرافقين القريبين:", error?.response?.data || error.message);
         } finally {
@@ -131,206 +144,242 @@ export default function HomeScreen({ navigation }) {
     }, [loadingLocation, lat, lng, cityQuery])
   );
 
+  const sectionTitle = isNearbyList
+    ? "مرافقين قريبين منك"
+    : stylists.some((s) => getRatingSummary(s).totalReviews > 0)
+      ? "الأعلى تقييماً"
+      : "مرافقين معتمدين";
+
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      {/* HEADER SECTION - بدون شريط بحث ومضبوط بأعلى الشاشة */}
-      <View style={styles.Header}>
-        <Header
-          onMenuPress={handleMenuPress}
-          onNotificationPress={handleNotificationPress}
-        />
-      </View>
+    <SafeAreaView style={styles.safeArea} edges={["top"]}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
+        {/* ===== فوق: صورتك وترحيب، وعلى الشمال الإشعارات والبلانر ===== */}
+        <View style={styles.topRow}>
+          <TouchableOpacity
+            style={styles.avatar}
+            onPress={() => navigation.navigate("ProfileStack")}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="حسابي"
+          >
+            {user?.profileImage ? (
+              <Image source={{ uri: user.profileImage }} style={styles.avatarImage} />
+            ) : (
+              <Ionicons name="person" size={22} color={C.lavender} />
+            )}
+          </TouchableOpacity>
 
-      <ScrollView 
-        showsVerticalScrollIndicator={false} 
-        contentContainerStyle={{ paddingBottom: 16 }}
-      >
-        {/* HERO BANNER - AI STYLIST */}
-        <ImageBackground
-          source={{
-            uri: "https://plus.unsplash.com/premium_photo-1664202526559-e21e9c0fb46a?w=600&auto=format&fit=crop&q=60",
-          }}
-          style={styles.hero}
-          imageStyle={{ borderRadius: 22 }}
-        >
-          <View style={styles.overlay} />
-          <View style={styles.heroContent}>
-            <Text style={styles.subtitle}>
-              احصل على نصائح فورية لتنسيق إطلالتك ومناسباتك القادمة
-            </Text>
-            <TouchableOpacity style={styles.buttonAI} activeOpacity={0.85} onPress={handleChatWithAI}>
-              <Text style={styles.buttonAIText}>المساعد الذكي</Text>
-            </TouchableOpacity>
-          </View>
-        </ImageBackground>
-
-        {/* POPULAR & NEARBY STYLISTS */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeaderRow}>
-            <TouchableOpacity onPress={() => navigation.navigate("ExploreMain")} activeOpacity={0.7}>
-              <Text style={styles.seeAllText}>عرض الكل</Text>
-            </TouchableOpacity>
-            <Text style={styles.sectionTitle}>
-              {isNearbyList
-                ? "مرافقون متاحون بالقرب منك"
-                : stylists.some((s) => getRatingSummary(s).totalReviews > 0)
-                  ? "الأعلى تقييماً"
-                  : "مرافقون معتمدون"}
+          <View style={styles.greeting}>
+            <Text style={styles.greetingSmall}>أهلاً </Text>
+            <Text style={styles.greetingName} numberOfLines={1}>
+              {firstName}
             </Text>
           </View>
 
-          {loadingStylists ? (
-            <ActivityIndicator color={AppColors.primary} style={{ marginVertical: 20 }} />
-          ) : stylists.length === 0 ? (
-            <Text style={styles.emptyNotice}>لا يوجد مرافقون متاحون في منطقتك حالياً</Text>
-          ) : (
-            <FlatList
-              horizontal
-              inverted
-              data={stylists}
-              keyExtractor={(item) => String(item.id || item._id)}
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ paddingHorizontal: 4, paddingVertical: 4 }}
-              renderItem={({ item }) => (
-                <HorizontalHelperCard
-                  helper={item}
-                  onPress={() => handleHelperPress(item)}
-                  onFavoritePress={handleFavoritePress}
-                  isFavorite={favorites.has(item.id || item._id)}
-                />
-              )}
+          <View style={styles.topActions}>
+            <RoundIconButton
+              icon="notifications-outline"
+              onPress={handleNotificationPress}
+              showDot={unreadCount > 0}
+              label="الإشعارات"
             />
-          )}
+            <RoundIconButton
+              icon="calendar-outline"
+              onPress={() => navigation.navigate("PlannerStack")}
+              label="البلانر"
+            />
+          </View>
         </View>
 
-        {/* CTA POST REQUEST */}
-        <ImageBackground
-          source={{
-            uri: "https://images.unsplash.com/photo-1558769132-cb1aea458c5e?w=600&auto=format&fit=crop&q=60",
-          }}
-          style={styles.hero}
-          imageStyle={{ borderRadius: 22 }}
+        {/* ===== خانة بحث (زي التصميم): بتفتح الاستكشاف ===== */}
+        <TouchableOpacity
+          style={styles.searchPill}
+          onPress={handleOpenExplore}
+          activeOpacity={0.8}
+          accessibilityRole="search"
         >
-          <View style={styles.overlay} />
-          <View style={styles.heroContent}>
-            <Text style={styles.subtitle}>
-              انشر طلبك الآن واستقبل عروض أسعار من أمهر المنسقين مجاناً!
-            </Text>
-            <TouchableOpacity style={styles.buttoncta} activeOpacity={0.85} onPress={handlePostRequest}>
-              <Text style={styles.buttonCtaText}>انشر طلب مرافقة</Text>
+          <Ionicons name="search-outline" size={18} color={C.textMuted} />
+          <Text style={styles.searchPlaceholder}>دوّر على مرافق بالاسم أو الخدمة...</Text>
+        </TouchableOpacity>
+
+        {/* ===== بانر المساعد الذكي: بنفسجي فاتح، وصورة على الشمال، وزرار ليموني ===== */}
+        <View style={styles.banner}>
+          <View style={styles.bannerText}>
+            <Text style={styles.bannerTitle}>المساعد الذكي</Text>
+            <Text style={styles.bannerSubtitle}>نصايح فورية لتنسيق إطلالتك ومناسباتك الجاية</Text>
+            <TouchableOpacity style={styles.limePill} onPress={handleChatWithAI} activeOpacity={0.85}>
+              <Ionicons name="sparkles" size={14} color={C.onLime} />
+              <Text style={styles.limePillText}>اسأل المساعد</Text>
             </TouchableOpacity>
           </View>
-        </ImageBackground>
+          <Image source={{ uri: AI_BANNER_PHOTO }} style={styles.bannerPhoto} />
+        </View>
+
+        {/* ===== المرافقين: صف كروت بالصور ===== */}
+        <View style={styles.sectionRow}>
+          <Text style={styles.sectionTitle}>{sectionTitle}</Text>
+          <TouchableOpacity onPress={handleOpenExplore} activeOpacity={0.7} style={styles.seeAll}>
+            <Text style={styles.seeAllText}>عرض الكل</Text>
+            <Ionicons name="chevron-back" size={14} color={C.lavenderText} />
+          </TouchableOpacity>
+        </View>
+
+        {loadingStylists ? (
+          <ActivityIndicator color={C.lavender} style={styles.loader} />
+        ) : stylists.length === 0 ? (
+          <View style={styles.empty}>
+            <Ionicons name="people-outline" size={24} color={C.lavender} />
+            <Text style={styles.emptyText}>مفيش مرافقين متاحين في منطقتك دلوقتي</Text>
+          </View>
+        ) : (
+          <FlatList
+            horizontal
+            inverted
+            data={stylists}
+            keyExtractor={(item) => String(item.id || item._id)}
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.helpersRow}
+            ItemSeparatorComponent={() => <View style={{ width: Spacing.md }} />}
+            renderItem={({ item }) => (
+              <HelperPhotoCard helper={item} onPress={() => handleHelperPress(item)} style={styles.helperCard} />
+            )}
+          />
+        )}
+
+        {/* ===== بانر نشر طلب: أسود بزرار ليموني ===== */}
+        <View style={styles.requestBanner}>
+          <Image source={{ uri: REQUEST_BANNER_PHOTO }} style={styles.requestPhoto} />
+          <View style={styles.requestText}>
+            <Text style={styles.requestTitle}>محتاجة مرافق؟</Text>
+            <Text style={styles.requestSubtitle}>انشري طلبك واستقبلي عروض من المرافقين مجاناً</Text>
+            <TouchableOpacity style={styles.limePill} onPress={handlePostRequest} activeOpacity={0.85}>
+              <Ionicons name="add" size={16} color={C.onLime} />
+              <Text style={styles.limePillText}>انشر طلب</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: {
-    flex: 1,
-    backgroundColor: AppColors.background,
-  },
-  Header: {
-    backgroundColor: "rgba(255, 255, 255, 0.95)",
-    borderBottomWidth: 1,
-    borderColor: AppColors.primaryBorder,
-    width: "100%",
-    paddingTop: 6,
-    paddingBottom: 8,
-    paddingHorizontal: 16,
-    borderBottomLeftRadius: 22,
-    borderBottomRightRadius: 22,
-    elevation: 3,
-    shadowColor: AppColors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-  },
-  hero: {
-    height: 165,
-    marginHorizontal: 16,
-    marginTop: 14,
+  safeArea: { flex: 1, backgroundColor: C.card },
+  content: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, paddingBottom: Spacing.xl },
+
+  // فوق
+  topRow: { flexDirection: "row-reverse", alignItems: "center", gap: Spacing.md },
+  avatar: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: C.lavenderSoft,
     justifyContent: "center",
+    alignItems: "center",
     overflow: "hidden",
+  },
+  avatarImage: { width: "100%", height: "100%" },
+  greeting: { flex: 1 },
+  greetingSmall: { ...Type.caption, color: C.textMuted, textAlign: "right" },
+  greetingName: { ...Type.title, fontSize: 19, color: C.text, textAlign: "right" },
+  topActions: { flexDirection: "row-reverse", gap: Spacing.sm },
+  roundButton: {
+    width: 44,
+    height: 44,
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: AppColors.border,
+    borderColor: C.border,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    backgroundColor: "rgba(31, 26, 27, 0.45)",
+  dot: {
+    position: "absolute",
+    top: 10,
+    right: 11,
+    width: 9,
+    height: 9,
+    borderRadius: 5,
+    backgroundColor: C.lavender,
+    borderWidth: 1.5,
+    borderColor: C.card,
   },
-  heroContent: {
-    padding: 16,
-    alignItems: "flex-end",
-  },
-  subtitle: {
-    color: AppColors.white,
-    marginTop: 2,
-    marginBottom: 10,
-    textAlign: "right",
-    fontSize: 12.5,
-    fontWeight: "700",
-    lineHeight: 18,
-    textShadowColor: "rgba(0, 0, 0, 0.3)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 3,
-  },
-  buttonAI: {
-    backgroundColor: AppColors.gold,
-    paddingVertical: 7,
-    paddingHorizontal: 14,
-    borderRadius: 14,
-  },
-  buttonAIText: {
-    color: AppColors.text,
-    fontWeight: "800",
-    fontSize: 11.5,
-  },
-  buttoncta: {
-    backgroundColor: AppColors.primary,
-    paddingVertical: 7,
-    paddingHorizontal: 16,
-    borderRadius: 14,
+
+  // البحث
+  searchPill: {
+    marginTop: Spacing.lg,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: Spacing.sm,
+    height: 46,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.pill,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
+    borderColor: C.border,
   },
-  buttonCtaText: {
-    color: AppColors.white,
-    fontWeight: "800",
-    fontSize: 11.5,
+  searchPlaceholder: { ...Type.body, color: C.textMuted, flex: 1, textAlign: "right" },
+
+  // بانر المساعد الذكي
+  banner: {
+    marginTop: Spacing.lg,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    backgroundColor: C.lavenderSoft,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    gap: Spacing.md,
   },
-  section: {
-    marginTop: 14,
-    paddingHorizontal: 16,
+  bannerText: { flex: 1, alignItems: "flex-end" },
+  bannerTitle: { ...Type.title, fontSize: 18, color: C.text, textAlign: "right" },
+  bannerSubtitle: { ...Type.caption, color: C.textMuted, textAlign: "right", marginBottom: Spacing.md },
+  bannerPhoto: { width: 104, height: 124, borderRadius: Radius.md, backgroundColor: C.border },
+
+  // الزرار الليموني (في البانرين)
+  limePill: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: Spacing.xs,
+    backgroundColor: C.lime,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.pill,
   },
-  sectionHeaderRow: {
+  limePillText: { ...Type.label, color: C.onLime },
+
+  // المرافقين
+  sectionRow: {
+    marginTop: Spacing.xl,
+    marginBottom: Spacing.md,
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 8,
   },
-  sectionTitle: {
-    fontSize: 14.5,
-    fontWeight: "800",
-    color: AppColors.text,
-    textAlign: "right",
+  sectionTitle: { ...Type.title, color: C.text },
+  seeAll: { flexDirection: "row-reverse", alignItems: "center", gap: 2 },
+  seeAllText: { ...Type.label, color: C.lavenderText },
+  helpersRow: { paddingVertical: Spacing.xs },
+  helperCard: { width: 150, height: 200 },
+  loader: { marginVertical: Spacing.xl },
+  empty: {
+    alignItems: "center",
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xl,
+    borderRadius: Radius.lg,
+    backgroundColor: C.background,
   },
-  seeAllText: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: AppColors.primary,
+  emptyText: { ...Type.caption, color: C.textMuted, textAlign: "center" },
+
+  // بانر نشر طلب
+  requestBanner: {
+    marginTop: Spacing.xl,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    backgroundColor: C.ink,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    gap: Spacing.md,
   },
-  emptyNotice: {
-    textAlign: "center",
-    color: AppColors.textMuted,
-    fontSize: 12,
-    marginVertical: 12,
-    backgroundColor: AppColors.white,
-    padding: 12,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-  },
+  requestPhoto: { width: 92, height: 112, borderRadius: Radius.md, backgroundColor: C.text },
+  requestText: { flex: 1, alignItems: "flex-end" },
+  requestTitle: { ...Type.title, fontSize: 18, color: C.card, textAlign: "right" },
+  requestSubtitle: { ...Type.caption, color: C.textOnInkMuted, textAlign: "right", marginBottom: Spacing.md },
 });

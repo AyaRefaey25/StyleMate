@@ -17,15 +17,14 @@ import { Ionicons } from "@expo/vector-icons";
 import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import { searchStylists } from "../../../api/stylists";
 import { useUserLocation } from "../../../hooks/useUserLocation";
-import { formatAverageRating } from "../../../utils/reviewUtils";
 import { TrialColors as C } from "../../../styles/colors";
 import { Spacing, Radius, Type } from "../../../styles/design";
 import { CornerBackButton, CORNER_BLOB_WIDTH } from "../../../components/shared/BackButton";
+import HelperPhotoCard, { getHelperPhoto } from "../../../components/ui/HelperPhotoCard";
 
 // طول الجزء اللي فوق (خانة البحث بالمسافات): زرار الركن بياخد نفس الطول بالظبط
 const TOP_BAR_HEIGHT = 70;
 
-const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=600";
 
 // التصنيفات: كل واحد ليه أيقونة، والمختار بيبقى كبسولة ليموني (زي "Nail Salon" في التصميم)
 const filters = [
@@ -54,41 +53,6 @@ const PAGE_SIZE = 20;
 // 2000 كم بتغطي مصر كلها، فمحدش هيختفي عشان بعيد
 const SEARCH_RADIUS_KM = 2000;
 
-// صورة المرافق، والتقييم بكل أسماء الحقول اللي السيرفر ممكن يبعتها
-const getPhoto = (item) => item?.profileImage || item?.avatar || DEFAULT_AVATAR;
-const getRating = (item) =>
-  item?.averageRating ?? item?.avgRating ?? item?.rating ?? item?.ratingsAverage ?? 0;
-
-// ===== كارت المرافق: صورة طويلة مدوّرة، وعليها التقييم فوق والاسم في مربع أبيض تحت =====
-function ExploreCard({ helper, onPress }) {
-  const isShopper = helper.specialty === "personal_shopper";
-  const detail =
-    helper.distanceKm != null
-      ? helper.distanceKm < 1
-        ? "قريب منك جداً" // بدل "0 كم منك"
-        : `${Math.round(helper.distanceKm * 10) / 10} كم منك`
-      : helper.city || helper.governorate || (isShopper ? "مرافق تسوق" : "ستايلست");
-
-  return (
-    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.88}>
-      <Image source={{ uri: getPhoto(helper) }} style={styles.cardPhoto} />
-
-      <View style={styles.ratingBadge}>
-        <Ionicons name="star" size={11} color={C.star} />
-        <Text style={styles.ratingText}>{formatAverageRating(getRating(helper))}</Text>
-      </View>
-
-      <View style={styles.cardLabel}>
-        <Text style={styles.cardName} numberOfLines={1}>
-          {helper.name || "مرافق معتمد"}
-        </Text>
-        <Text style={styles.cardDetail} numberOfLines={1}>
-          {detail}
-        </Text>
-      </View>
-    </TouchableOpacity>
-  );
-}
 
 export default function ExploreScreen({ navigation }) {
   const [searchText, setSearchText] = useState("");
@@ -214,7 +178,7 @@ export default function ExploreScreen({ navigation }) {
           {stylists.slice(0, 3).map((item, index) => (
             <Image
               key={getId(item) || index}
-              source={{ uri: getPhoto(item) }}
+              source={{ uri: getHelperPhoto(item) }}
               style={[styles.bannerAvatar, { marginTop: index === 0 ? 0 : -18 }]}
             />
           ))}
@@ -328,8 +292,9 @@ export default function ExploreScreen({ navigation }) {
         numColumns={2}
         columnWrapperStyle={styles.gridRow}
         renderItem={({ item }) => (
-          <ExploreCard
+          <HelperPhotoCard
             helper={item}
+            style={styles.card}
             onPress={() => navigation.navigate("HelperProfile", { helper: item, id: item.id || item._id })}
           />
         )}
@@ -457,40 +422,7 @@ const styles = StyleSheet.create({
 
   // الكروت
   gridRow: { flexDirection: "row-reverse", gap: Spacing.md, marginBottom: Spacing.md },
-  card: {
-    flex: 1,
-    maxWidth: "50%",
-    height: 230,
-    borderRadius: Radius.lg,
-    overflow: "hidden",
-    backgroundColor: C.lavenderSoft,
-  },
-  cardPhoto: { width: "100%", height: "100%" },
-  ratingBadge: {
-    position: "absolute",
-    top: Spacing.sm,
-    right: Spacing.sm,
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 3,
-    backgroundColor: C.card,
-    paddingHorizontal: Spacing.sm,
-    paddingVertical: 3,
-    borderRadius: Radius.pill,
-  },
-  ratingText: { ...Type.caption, fontFamily: Type.label.fontFamily, color: C.text },
-  cardLabel: {
-    position: "absolute",
-    left: Spacing.sm,
-    right: Spacing.sm,
-    bottom: Spacing.sm,
-    backgroundColor: "rgba(255, 255, 255, 0.92)",
-    borderRadius: Radius.sm,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.xs + 2,
-  },
-  cardName: { ...Type.label, fontFamily: Type.title.fontFamily, color: C.text, textAlign: "right" },
-  cardDetail: { ...Type.caption, fontSize: 11, lineHeight: 16, color: C.textMuted, textAlign: "right" },
+  card: { flex: 1, maxWidth: "50%" }, // نص العرض بالظبط، حتى لو الكارت لوحده في الصف
 
   // تحت آخر كارت
   footer: { paddingVertical: Spacing.lg, alignItems: "center" },
