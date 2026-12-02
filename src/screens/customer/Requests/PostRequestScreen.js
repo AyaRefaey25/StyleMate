@@ -23,18 +23,19 @@ import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 const C = {
-  primary: "#6B1D2F",
+  primary: AppColors.primaryDeep,
   primaryDark: "#4E1222",
-  bg: "#F5EEE6",
-  beige: "#F1E5D5",
-  beigeDeep: "#EBDAC3",
-  mauve: "#EFE6EE",
-  card: "#FFFFFF",
-  field: "#FBF8F4",
-  text: "#2D2427",
-  muted: "#7A6E75",
-  border: "#EADFD3",
+  bg: AppColors.cream,
+  beige: AppColors.beige,
+  beigeDeep: AppColors.gold,
+  mauve: AppColors.borderMauve,
+  card: AppColors.white,
+  field: AppColors.surfaceSoft,
+  text: AppColors.text,
+  muted: AppColors.textMuted,
+  border: AppColors.beige,
 };
 
 const toEnglishDigits = (value) =>
@@ -56,9 +57,9 @@ const DURATION_OPTIONS = [
 function FormCard({ icon, title, tone = "white", children, style }) {
   const tones = {
     white: { bg: C.card, bubble: C.beige, icon: C.primary, title: C.text },
-    beige: { bg: C.beige, bubble: "#FFFFFF", icon: C.primary, title: C.text },
-    mauve: { bg: C.mauve, bubble: "#FFFFFF", icon: C.primary, title: C.text },
-    dark: { bg: C.primaryDark, bubble: "rgba(255,255,255,0.14)", icon: "#F3E7D8", title: "#FFFFFF" },
+    beige: { bg: C.beige, bubble: AppColors.white, icon: C.primary, title: C.text },
+    mauve: { bg: C.mauve, bubble: AppColors.white, icon: C.primary, title: C.text },
+    dark: { bg: C.primaryDark, bubble: "rgba(255,255,255,0.14)", icon: AppColors.beige, title: AppColors.white },
   }[tone];
 
   return (
@@ -444,7 +445,7 @@ export default function PostRequestScreen({ navigation, route }) {
                     </TouchableOpacity>
                     <Text style={styles.placeDot}>•</Text>
                     <TouchableOpacity onPress={() => setPlace(null)} activeOpacity={0.7}>
-                      <Text style={[styles.placeActionText, { color: "#B91C1C" }]}>إزالة</Text>
+                      <Text style={[styles.placeActionText, { color: AppColors.dangerDark }]}>إزالة</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -452,7 +453,7 @@ export default function PostRequestScreen({ navigation, route }) {
             ) : (
               <>
                 <TouchableOpacity style={styles.mapBtn} onPress={() => setShowMap(true)} activeOpacity={0.88}>
-                  <Ionicons name="map-outline" size={20} color="#FFFFFF" />
+                  <Ionicons name="map-outline" size={20} color={AppColors.white} />
                   <Text style={styles.mapBtnText}>اختار مكان اللقاء من الخريطة</Text>
                 </TouchableOpacity>
                 <Text style={styles.orText}>أو اكتب العنوان</Text>
@@ -619,7 +620,7 @@ export default function PostRequestScreen({ navigation, route }) {
             activeOpacity={0.88}
           >
             {loading ? (
-              <ActivityIndicator color="#FFFFFF" />
+              <ActivityIndicator color={AppColors.white} />
             ) : (
               <Text style={styles.buttonText}>
                 {isEditing
@@ -667,7 +668,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
     elevation: 3,
-    shadowColor: "#30242B",
+    shadowColor: AppColors.textPlum,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.07,
     shadowRadius: 14,
@@ -699,7 +700,7 @@ const styles = StyleSheet.create({
     textAlign: "right",
     color: C.text,
   },
-  inputOnTint: { backgroundColor: "#FFFFFF" },
+  inputOnTint: { backgroundColor: AppColors.white },
   textArea: { minHeight: 92 },
 
   mapBtn: {
@@ -711,7 +712,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: C.primary,
   },
-  mapBtnText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  mapBtnText: { color: AppColors.white, fontSize: 14, fontWeight: "800" },
   orText: {
     textAlign: "center",
     fontSize: 11.5,
@@ -722,7 +723,7 @@ const styles = StyleSheet.create({
   placeCard: {
     flexDirection: "row-reverse",
     gap: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     padding: 14,
   },
@@ -744,7 +745,7 @@ const styles = StyleSheet.create({
   dateSelector: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -766,12 +767,12 @@ const styles = StyleSheet.create({
   timeInput: {
     width: "100%",
     paddingVertical: 2,
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 24,
     fontWeight: "800",
     writingDirection: "ltr",
   },
-  timeSeparator: { color: "#F3E7D8", fontSize: 24, fontWeight: "800" },
+  timeSeparator: { color: AppColors.beige, fontSize: 24, fontWeight: "800" },
   periodGroup: {
     flex: 1.15,
     height: 72,
@@ -781,14 +782,14 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   periodBtn: { flex: 1, borderRadius: 14, justifyContent: "center", alignItems: "center" },
-  periodBtnActive: { backgroundColor: "#F3E7D8" },
+  periodBtnActive: { backgroundColor: AppColors.beige },
   periodText: { color: "rgba(255,255,255,0.85)", fontSize: 12.5, fontWeight: "800" },
   periodTextActive: { color: C.primaryDark },
 
   budgetWrap: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     paddingHorizontal: 16,
   },
@@ -827,7 +828,7 @@ const styles = StyleSheet.create({
   },
   chipBtnActive: { backgroundColor: C.primary, borderColor: C.primary },
   chipText: { fontSize: 12.5, fontWeight: "700", color: C.muted },
-  chipTextActive: { color: "#FFFFFF" },
+  chipTextActive: { color: AppColors.white },
 
   button: {
     height: 58,
@@ -843,5 +844,5 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
   },
   buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: "#FFFFFF", fontSize: 15.5, fontWeight: "800" },
+  buttonText: { color: AppColors.white, fontSize: 15.5, fontWeight: "800" },
 });

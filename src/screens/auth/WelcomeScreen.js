@@ -10,6 +10,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
+import { AppColors } from "../../styles/colors";
 
 export default function WelcomeScreen({ navigation }) {
   const { enterAsGuest } = useContext(AuthContext);
@@ -97,7 +98,7 @@ export default function WelcomeScreen({ navigation }) {
               }}
               activeOpacity={0.85}
             >
-              <Ionicons name="person-outline" size={18} color="#FFFFFF" style={{ marginLeft: 8 }} />
+              <Ionicons name="person-outline" size={18} color={AppColors.white} style={{ marginLeft: 8 }} />
               <Text style={styles.modalButtonPrimaryText}>  عميل</Text>
             </TouchableOpacity>
 
@@ -109,7 +110,7 @@ export default function WelcomeScreen({ navigation }) {
               }}
               activeOpacity={0.85}
             >
-              <Ionicons name="briefcase-outline" size={18} color="#7C313D" style={{ marginLeft: 8 }} />
+              <Ionicons name="briefcase-outline" size={18} color={AppColors.primary} style={{ marginLeft: 8 }} />
               <Text style={styles.modalButtonSecondaryText}>  مرافق  </Text>
             </TouchableOpacity>
 
@@ -131,7 +132,7 @@ export default function WelcomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   content: {
     flex: 1,
@@ -143,12 +144,12 @@ const styles = StyleSheet.create({
     width: 210,
     height: 270,
     borderRadius: 110,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 28,
     borderWidth: 1.5,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 3,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 4 },
@@ -163,26 +164,26 @@ const styles = StyleSheet.create({
     fontSize: 38,
     fontFamily: Platform.OS === "ios" ? "Georgia" : "serif",
     fontWeight: "700",
-    color: "#7C313D",
+    color: AppColors.primary,
     letterSpacing: 1.5,
   },
   accentLine: {
     width: 24,
     height: 2,
-    backgroundColor: "#DFCEB4",
+    backgroundColor: AppColors.gold,
     borderRadius: 2,
     marginTop: 6,
   },
   title: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "center",
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 13,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     textAlign: "center",
     lineHeight: 20,
     marginBottom: 28,
@@ -197,47 +198,47 @@ const styles = StyleSheet.create({
   outlineButton: {
     flex: 1,
     height: 50,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
   },
   outlineButtonText: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontSize: 14,
     fontWeight: "700",
   },
   primaryButton: {
     flex: 1,
     height: 50,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
   },
   primaryButtonText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 14,
     fontWeight: "800",
   },
   secondaryButton: {
     width: "100%",
     height: 50,
-    backgroundColor: "#F2ECE4",
+    backgroundColor: AppColors.border,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 20,
   },
   secondaryButtonText: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontSize: 14,
     fontWeight: "700",
   },
@@ -247,10 +248,10 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: 12.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
   },
   linkBold: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "800",
   },
   // Modal Styles
@@ -263,23 +264,23 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: "100%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 24,
     padding: 24,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 6,
     textAlign: "center",
   },
   modalSubtitle: {
     fontSize: 12.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     textAlign: "center",
     marginBottom: 22,
   },
@@ -287,14 +288,14 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     width: "100%",
     height: 48,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 14,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 10,
   },
   modalButtonPrimaryText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -302,16 +303,16 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     width: "100%",
     height: 48,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     borderRadius: 14,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 16,
   },
   modalButtonSecondaryText: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   modalCloseText: {
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontSize: 13,
     fontWeight: "700",
   },

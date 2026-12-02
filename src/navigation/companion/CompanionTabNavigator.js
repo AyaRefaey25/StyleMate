@@ -16,14 +16,15 @@ import PlannerStackNavigator from "./PlannerStackNavigator";
 import ProfileStackNavigator from "./ProfileStackNavigator";
 import MessagesStackNavigator from "../MessagesStackNavigator";
 import { useNotification } from "../../context/NotificationContext";
+import { AppColors } from "../../styles/colors";
 
 const Tab = createBottomTabNavigator();
 
 // الألوان حسب طلبك (أبيض نقي وهدايا البورجندي الفاخر)
-const PRIMARY_BURGUNDY = "#7C313D";
-const TAB_BG_WHITE = "#FFFFFF";      // خلفية بيضاء نقية تماماً
-const ICON_INACTIVE = "#8A8183";      // رمادي دافئ للأيقونات غير النشطة
-const ACTIVE_BUBBLE = "#7C313D";      // خلفية الدائرة البارزة للزر النشط
+const PRIMARY_BURGUNDY = AppColors.primary;
+const TAB_BG_WHITE = AppColors.white;      // خلفية بيضاء نقية تماماً
+const ICON_INACTIVE = AppColors.textSubtle;      // رمادي دافئ للأيقونات غير النشطة
+const ACTIVE_BUBBLE = AppColors.primary;      // خلفية الدائرة البارزة للزر النشط
 
 // شريط تبويب عائم أبيض وراقي (Floating Pill Tab Bar)
 function CustomCompanionTabBar({ state, descriptors, navigation }) {
@@ -90,7 +91,7 @@ function CustomCompanionTabBar({ state, descriptors, navigation }) {
                 <Ionicons
                   name={iconName}
                   size={20}
-                  color={isFocused ? "#FFFFFF" : ICON_INACTIVE}
+                  color={isFocused ? AppColors.white : ICON_INACTIVE}
                 />
               </View>
             </TouchableOpacity>
@@ -140,9 +141,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-around",
     paddingHorizontal: 8,
     borderWidth: 1,
-    borderColor: "#ECE5DE",       // إطار ناعم من الهوية البصرية
+    borderColor: AppColors.border,       // إطار ناعم من الهوية البصرية
     elevation: 8,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.1,
     shadowRadius: 10,
@@ -163,7 +164,7 @@ const styles = StyleSheet.create({
   iconContainerActive: {
     backgroundColor: ACTIVE_BUBBLE, // دائرة بارزة باللون البورجندي الفاخر للزر النشط
     elevation: 4,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.3,
     shadowRadius: 4,

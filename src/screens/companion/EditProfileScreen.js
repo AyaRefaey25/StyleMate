@@ -27,6 +27,7 @@ import { imageUpload, updateProfileImage } from "../../api/users";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 // خدمات مقترحة سريعة للاختيار
 const PRESET_SERVICES = [
   "تنسيق ملابس مناسبات",
@@ -308,7 +309,7 @@ export default function EditProfileScreen({ navigation }) {
   if (loadingInitial) {
     return (
       <SafeAreaView style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color="#7C313D" />
+        <ActivityIndicator size="large" color={AppColors.primary} />
         <Text style={styles.loadingText}>جاري جلب تفاصيل الملف المهني...</Text>
       </SafeAreaView>
     );
@@ -348,7 +349,7 @@ export default function EditProfileScreen({ navigation }) {
               />
               {uploadingAvatar && (
                 <View style={styles.avatarOverlay}>
-                  <ActivityIndicator size="small" color="#FFFFFF" />
+                  <ActivityIndicator size="small" color={AppColors.white} />
                 </View>
               )}
             </View>
@@ -358,7 +359,7 @@ export default function EditProfileScreen({ navigation }) {
               disabled={uploadingAvatar}
               activeOpacity={0.8}
             >
-              <Ionicons name="camera-outline" size={17} color="#7C313D" />
+              <Ionicons name="camera-outline" size={17} color={AppColors.primary} />
               <Text style={styles.changeAvatarText}>
                 {uploadingAvatar ? "جاري الرفع..." : "تغيير الصورة الشخصية"}
               </Text>
@@ -379,7 +380,7 @@ export default function EditProfileScreen({ navigation }) {
               <Ionicons
                 name="color-palette-outline"
                 size={26}
-                color={specialty === "stylist" ? "#7C313D" : "#8A8183"}
+                color={specialty === "stylist" ? AppColors.primary : AppColors.textSubtle}
               />
               <Text
                 style={[
@@ -403,7 +404,7 @@ export default function EditProfileScreen({ navigation }) {
               <Ionicons
                 name="bag-handle-outline"
                 size={26}
-                color={specialty === "personal_shopper" ? "#7C313D" : "#8A8183"}
+                color={specialty === "personal_shopper" ? AppColors.primary : AppColors.textSubtle}
               />
               <Text
                 style={[
@@ -428,7 +429,7 @@ export default function EditProfileScreen({ navigation }) {
                   value={hourlyPrice}
                   onChangeText={setHourlyPrice}
                   placeholder="150"
-                  placeholderTextColor="#A89F97"
+                  placeholderTextColor={AppColors.placeholder}
                 />
               </View>
               <Text style={styles.hintText}>الحد الأدنى 100 ج.م</Text>
@@ -443,7 +444,7 @@ export default function EditProfileScreen({ navigation }) {
                   value={experienceYears}
                   onChangeText={setExperienceYears}
                   placeholder="2"
-                  placeholderTextColor="#A89F97"
+                  placeholderTextColor={AppColors.placeholder}
                 />
               </View>
               <Text style={styles.hintText}>عدد السنوات</Text>
@@ -459,7 +460,7 @@ export default function EditProfileScreen({ navigation }) {
             value={bio}
             onChangeText={setBio}
             placeholder="اكتب نبذة تشرح أسلوبك في تنسيق الملابس والخبرات التي تمتلكها..."
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             textAlign="right"
           />
 
@@ -470,7 +471,7 @@ export default function EditProfileScreen({ navigation }) {
             value={workingAreaText}
             onChangeText={setWorkingAreaText}
             placeholder="مثال: المعادي، التجمع الخامس، الشيخ زايد (افصل بفاصلة)"
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             textAlign="right"
           />
 
@@ -504,7 +505,7 @@ export default function EditProfileScreen({ navigation }) {
               value={customService}
               onChangeText={setCustomService}
               placeholder="أضف خدمة أخرى غير معروضة..."
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               textAlign="right"
             />
           </View>
@@ -543,10 +544,10 @@ export default function EditProfileScreen({ navigation }) {
               activeOpacity={0.8}
             >
               {uploadingPortfolio ? (
-                <ActivityIndicator color="#7C313D" />
+                <ActivityIndicator color={AppColors.primary} />
               ) : (
                 <>
-                  <Feather name="plus-circle" size={26} color="#7C313D" />
+                  <Feather name="plus-circle" size={26} color={AppColors.primary} />
                   <Text style={styles.addPortfolioText}>إضافة صورة</Text>
                 </>
               )}
@@ -560,7 +561,7 @@ export default function EditProfileScreen({ navigation }) {
                   onPress={() => handleRemoveImage(index)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="close" size={14} color="#FFFFFF" />
+                  <Ionicons name="close" size={14} color={AppColors.white} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -574,7 +575,7 @@ export default function EditProfileScreen({ navigation }) {
             activeOpacity={0.85}
           >
             {saving ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={AppColors.white} size="small" />
             ) : (
               <Text style={styles.submitButtonText}>
                 {isNewProfile ? "نشر وتفعيل الملف التجاري" : "حفظ التغييرات"}
@@ -588,10 +589,10 @@ export default function EditProfileScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FBF9F7" },
+  container: { flex: 1, backgroundColor: AppColors.background },
   scrollContent: { padding: 20, paddingBottom: 50 },
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
-  loadingText: { marginTop: 12, color: "#6B6264", fontSize: 14, fontWeight: "600" },
+  loadingText: { marginTop: 12, color: AppColors.textMuted, fontSize: 14, fontWeight: "600" },
 
   header: {
     flexDirection: "row-reverse",
@@ -599,7 +600,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 20,
   },
-  headerTitle: { fontSize: 18.5, fontWeight: "800", color: "#1F1A1B" },
+  headerTitle: { fontSize: 18.5, fontWeight: "800", color: AppColors.text },
 
   avatarSection: {
     alignItems: "center",
@@ -611,9 +612,9 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     borderWidth: 2.5,
-    borderColor: "#7C313D",
+    borderColor: AppColors.primary,
     overflow: "hidden",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
   },
   avatarImg: {
     width: "100%",
@@ -633,16 +634,16 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 20,
     marginTop: 10,
   },
   changeAvatarText: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontSize: 12.5,
     fontWeight: "700",
   },
@@ -650,14 +651,14 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginTop: 18,
     marginBottom: 10,
     textAlign: "right",
   },
   subHintText: {
     fontSize: 12,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     textAlign: "right",
     marginBottom: 12,
     marginTop: -4,
@@ -667,9 +668,9 @@ const styles = StyleSheet.create({
   specialtyRow: { flexDirection: "row", gap: 12 },
   specialtyCard: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 18,
     padding: 16,
     alignItems: "center",
@@ -677,26 +678,26 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   specialtyCardActive: {
-    borderColor: "#7C313D",
-    backgroundColor: "#FAF7F4",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.surfaceSoft,
   },
-  specialtyText: { fontSize: 13.5, fontWeight: "700", color: "#6B6264" },
-  specialtyTextActive: { color: "#7C313D", fontWeight: "800" },
-  specialtySubText: { fontSize: 11, color: "#8A8183" },
+  specialtyText: { fontSize: 13.5, fontWeight: "700", color: AppColors.textMuted },
+  specialtyTextActive: { color: AppColors.primary, fontWeight: "800" },
+  specialtySubText: { fontSize: 11, color: AppColors.textSubtle },
 
   rowInputs: { flexDirection: "row", gap: 12, marginTop: 10 },
   halfInputBox: { flex: 1 },
   inputLabel: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 6,
     textAlign: "center",
   },
   inputWrapper: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 14,
     height: 48,
     justifyContent: "center",
@@ -704,37 +705,37 @@ const styles = StyleSheet.create({
   textInputCentered: {
     fontSize: 15.5,
     fontWeight: "700",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "center",
   },
-  hintText: { fontSize: 11, color: "#8A8183", textAlign: "center", marginTop: 4 },
+  hintText: { fontSize: 11, color: AppColors.textSubtle, textAlign: "center", marginTop: 4 },
 
   inputBox: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 14,
     padding: 14,
     fontSize: 14,
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   multilineBox: { minHeight: 85, textAlignVertical: "top" },
 
   tagsRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
   tagPill: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 20,
     paddingVertical: 8,
     paddingHorizontal: 14,
   },
   tagPillActive: {
-    backgroundColor: "#FAF7F4",
-    borderColor: "#7C313D",
+    backgroundColor: AppColors.surfaceSoft,
+    borderColor: AppColors.primary,
   },
-  tagText: { fontSize: 12.5, color: "#6B6264", fontWeight: "600" },
-  tagTextActive: { color: "#7C313D", fontWeight: "800" },
+  tagText: { fontSize: 12.5, color: AppColors.textMuted, fontWeight: "600" },
+  tagTextActive: { color: AppColors.primary, fontWeight: "800" },
 
   addCustomRow: {
     flexDirection: "row-reverse",
@@ -744,24 +745,24 @@ const styles = StyleSheet.create({
   },
   addInput: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 12,
     height: 44,
     paddingHorizontal: 14,
     fontSize: 13,
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   addBtn: {
-    backgroundColor: "#E8DCC4",
+    backgroundColor: AppColors.gold,
     borderRadius: 12,
     paddingHorizontal: 16,
     height: 44,
     justifyContent: "center",
     alignItems: "center",
   },
-  addBtnText: { color: "#1F1A1B", fontWeight: "800", fontSize: 13 },
+  addBtnText: { color: AppColors.text, fontWeight: "800", fontSize: 13 },
 
   portfolioScroll: { flexDirection: "row", marginTop: 6, marginBottom: 16 },
   addPortfolioBox: {
@@ -770,13 +771,13 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#7C313D",
-    backgroundColor: "#FAF7F4",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.surfaceSoft,
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 12,
   },
-  addPortfolioText: { fontSize: 11, color: "#7C313D", fontWeight: "700", marginTop: 4 },
+  addPortfolioText: { fontSize: 11, color: AppColors.primary, fontWeight: "700", marginTop: 4 },
   portfolioThumbWrap: {
     width: 95,
     height: 125,
@@ -785,7 +786,7 @@ const styles = StyleSheet.create({
     marginLeft: 12,
     position: "relative",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   portfolioThumbImg: { width: "100%", height: "100%" },
   deleteBadge: {
@@ -801,18 +802,18 @@ const styles = StyleSheet.create({
   },
 
   submitButton: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     height: 52,
     justifyContent: "center",
     alignItems: "center",
     marginTop: 26,
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
   },
   submitButtonDisabled: { opacity: 0.65 },
-  submitButtonText: { color: "#FFFFFF", fontSize: 15.5, fontWeight: "800" },
+  submitButtonText: { color: AppColors.white, fontSize: 15.5, fontWeight: "800" },
 });

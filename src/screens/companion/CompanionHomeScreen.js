@@ -32,6 +32,7 @@ import { getArabicErrorMessage } from "../../utils/errorMessages";
 import { DATE_LOCALE } from "../../utils/locale";
 import useMyOffers from "../../hooks/useMyOffers";
 import { getMyOfferStatus } from "../../utils/offerStatus";
+import { AppColors } from "../../styles/colors";
 const FEED_REFRESH_GAP_MS = 30000;
 const FEED_POLL_INTERVAL_MS = 60000;
 
@@ -341,13 +342,13 @@ export default function CompanionHomeScreen({ navigation }) {
   return (
     <View style={styles.screenContainer}>
       <View style={styles.gradientColumnsContainer} pointerEvents="none">
-        <View style={[styles.gradientBar, { backgroundColor: "#EBD8DC" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F3E7EA" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F9F3F4" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#FDFBF9" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F9F3F4" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F3E7EA" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#EBD8DC" }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryBorderDeep }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.borderMauve }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryLight }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.background }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryLight }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.borderMauve }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryBorderDeep }]} />
       </View>
 
       <View style={styles.topAura} pointerEvents="none" />
@@ -371,7 +372,7 @@ export default function CompanionHomeScreen({ navigation }) {
             {user?.profileImage ? (
               <Image source={{ uri: user.profileImage }} style={styles.avatarImg} />
             ) : (
-              <Ionicons name="person-outline" size={19} color="#7C313D" />
+              <Ionicons name="person-outline" size={19} color={AppColors.primary} />
             )}
           </TouchableOpacity>
 
@@ -386,7 +387,7 @@ export default function CompanionHomeScreen({ navigation }) {
             onPress={() => navigation.navigate("Notifications")}
             activeOpacity={0.7}
           >
-            <Ionicons name="notifications-outline" size={21} color="#7C313D" />
+            <Ionicons name="notifications-outline" size={21} color={AppColors.primary} />
             {unreadCount > 0 && <View style={styles.unreadRedDot} />}
           </TouchableOpacity>
         </View>
@@ -394,17 +395,17 @@ export default function CompanionHomeScreen({ navigation }) {
         {/* شريط البحث */}
         <View style={styles.searchSection}>
           <View style={styles.searchBar}>
-            <Ionicons name="search-outline" size={18} color="#7C313D" />
+            <Ionicons name="search-outline" size={18} color={AppColors.primary} />
             <TextInput
               placeholder="ابحث في طلبات المرافقة المتاحة..."
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               style={styles.searchInput}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />
             {searchQuery.length > 0 && (
               <TouchableOpacity onPress={() => setSearchQuery("")} activeOpacity={0.7}>
-                <Ionicons name="close-circle" size={18} color="#8A8183" />
+                <Ionicons name="close-circle" size={18} color={AppColors.textSubtle} />
               </TouchableOpacity>
             )}
           </View>
@@ -418,12 +419,12 @@ export default function CompanionHomeScreen({ navigation }) {
             onPress={handleEnableLocation}
             disabled={enablingLocation}
           >
-            <Ionicons name="location-outline" size={18} color="#7C313D" />
+            <Ionicons name="location-outline" size={18} color={AppColors.primary} />
             <Text style={styles.locationBannerText}>
               فعّلي إذن الموقع ليظهر ملفك للعملاء القريبين منك
             </Text>
             {enablingLocation ? (
-              <ActivityIndicator size="small" color="#7C313D" />
+              <ActivityIndicator size="small" color={AppColors.primary} />
             ) : (
               <Text style={styles.locationBannerAction}>تفعيل الآن</Text>
             )}
@@ -441,7 +442,7 @@ export default function CompanionHomeScreen({ navigation }) {
                 fetchFeed({ force: true });
                 fetchSessions();
               }}
-              tintColor="#7C313D"
+              tintColor={AppColors.primary}
             />
           }
         >
@@ -455,18 +456,18 @@ export default function CompanionHomeScreen({ navigation }) {
 
           {loading ? (
             <View style={styles.loadingBox}>
-              <ActivityIndicator size="small" color="#7C313D" />
+              <ActivityIndicator size="small" color={AppColors.primary} />
               <Text style={styles.loadingText}>جاري جلب أحدث الطلبات...</Text>
             </View>
           ) : requests.length === 0 ? (
             <View style={styles.emptyCard}>
-              <Feather name="inbox" size={36} color="#8A8183" />
+              <Feather name="inbox" size={36} color={AppColors.textSubtle} />
               <Text style={styles.emptyTitle}>لا توجد طلبات جديدة حالياً</Text>
               <Text style={styles.emptySub}>سيتم إشعارك فور نشر أي عميل لطلب مرافقة جديد.</Text>
             </View>
           ) : filteredRequests.length === 0 ? (
             <View style={styles.emptyCard}>
-              <Feather name="search" size={36} color="#8A8183" />
+              <Feather name="search" size={36} color={AppColors.textSubtle} />
               <Text style={styles.emptyTitle}>لا توجد طلبات مطابقة</Text>
               <Text style={styles.emptySub}>جرّبي كلمات بحث مختلفة.</Text>
             </View>
@@ -545,7 +546,7 @@ export default function CompanionHomeScreen({ navigation }) {
                               style={styles.clientAvatarImg}
                             />
                           ) : (
-                            <Ionicons name="person" size={13} color="#7C313D" />
+                            <Ionicons name="person" size={13} color={AppColors.primary} />
                           )}
                         </View>
                         <Text style={styles.clientName}>{clientName}</Text>
@@ -583,7 +584,7 @@ export default function CompanionHomeScreen({ navigation }) {
                   <View style={styles.requestMetaList}>
                     {locationText ? (
                       <View style={styles.metaItemRow}>
-                        <Ionicons name="location-sharp" size={14} color="#7C313D" />
+                        <Ionicons name="location-sharp" size={14} color={AppColors.primary} />
                         <Text style={styles.metaItemText} numberOfLines={1}>
                           {locationText}
                         </Text>
@@ -592,7 +593,7 @@ export default function CompanionHomeScreen({ navigation }) {
 
                     {dateText ? (
                       <View style={styles.metaItemRow}>
-                        <Feather name="clock" size={13} color="#7C313D" />
+                        <Feather name="clock" size={13} color={AppColors.primary} />
                         <Text style={styles.metaItemText}>موعد المرافقة: {dateText}</Text>
                       </View>
                     ) : null}
@@ -631,7 +632,7 @@ export default function CompanionHomeScreen({ navigation }) {
                           })
                         }
                       >
-                        <Feather name="send" size={14} color="#FFFFFF" />
+                        <Feather name="send" size={14} color={AppColors.white} />
                         <Text style={styles.sendOfferBtnText}>
                           {myOfferStatus?.canSendNew ? "تقديم عرض جديد" : "تقديم عرض"}
                         </Text>
@@ -663,12 +664,12 @@ export default function CompanionHomeScreen({ navigation }) {
 
           {sessionsLoading ? (
             <View style={styles.loadingBox}>
-              <ActivityIndicator size="small" color="#7C313D" />
+              <ActivityIndicator size="small" color={AppColors.primary} />
               <Text style={styles.loadingText}>جاري جلب الجلسات...</Text>
             </View>
           ) : sessions.length === 0 ? (
             <View style={styles.emptyCard}>
-              <Feather name="calendar" size={30} color="#8A8183" />
+              <Feather name="calendar" size={30} color={AppColors.textSubtle} />
               <Text style={styles.emptyTitle}>لا توجد جلسات نشطة حالياً</Text>
               <Text style={styles.emptySub}>ستظهر هنا الجلسات بعد قبول عروضك من العملاء.</Text>
             </View>
@@ -697,7 +698,7 @@ export default function CompanionHomeScreen({ navigation }) {
                         {avatar ? (
                           <Image source={{ uri: avatar }} style={styles.clientAvatarImg} />
                         ) : (
-                          <Ionicons name="person" size={13} color="#7C313D" />
+                          <Ionicons name="person" size={13} color={AppColors.primary} />
                         )}
                       </View>
                       <Text style={styles.clientName}>{name}</Text>
@@ -716,7 +717,7 @@ export default function CompanionHomeScreen({ navigation }) {
                   <View style={styles.requestMetaList}>
                     {dateText ? (
                       <View style={styles.metaItemRow}>
-                        <Feather name="clock" size={13} color="#7C313D" />
+                        <Feather name="clock" size={13} color={AppColors.primary} />
                         <Text style={styles.metaItemText}>
                           {dateText}
                           {timeText ? ` - ${timeText}` : ""}
@@ -725,7 +726,7 @@ export default function CompanionHomeScreen({ navigation }) {
                     ) : null}
                     {place ? (
                       <View style={styles.metaItemRow}>
-                        <Ionicons name="location-sharp" size={14} color="#7C313D" />
+                        <Ionicons name="location-sharp" size={14} color={AppColors.primary} />
                         <Text style={styles.metaItemText} numberOfLines={1}>
                           {place}
                         </Text>
@@ -745,7 +746,7 @@ export default function CompanionHomeScreen({ navigation }) {
                         })
                       }
                     >
-                      <Ionicons name="chatbubbles-outline" size={16} color="#FFFFFF" />
+                      <Ionicons name="chatbubbles-outline" size={16} color={AppColors.white} />
                       <Text style={styles.sendOfferBtnText}>فتح المحادثة</Text>
                     </TouchableOpacity>
                   ) : (
@@ -764,7 +765,7 @@ export default function CompanionHomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     position: "relative",
     overflow: "hidden",
   },
@@ -791,7 +792,7 @@ const styles = StyleSheet.create({
     width: 320,
     height: 320,
     borderRadius: 160,
-    backgroundColor: "#F5E4E8",
+    backgroundColor: AppColors.borderMauve,
     opacity: 0.5,
   },
   bottomAura: {
@@ -801,7 +802,7 @@ const styles = StyleSheet.create({
     width: 280,
     height: 280,
     borderRadius: 140,
-    backgroundColor: "#EBD8DC",
+    backgroundColor: AppColors.primaryBorderDeep,
     opacity: 0.6,
   },
   topBar: {
@@ -819,7 +820,7 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#7C313D",
+    color: AppColors.primary,
     fontFamily: Platform.OS === "ios" ? "Georgia" : "serif",
     letterSpacing: 1,
   },
@@ -827,7 +828,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: "#DFCEB4",
+    backgroundColor: AppColors.gold,
     marginRight: 4,
     marginBottom: 4,
   },
@@ -839,9 +840,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     elevation: 2,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.06,
     shadowRadius: 4,
@@ -856,7 +857,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: "#D32F2F",
     borderWidth: 1.5,
-    borderColor: "#FFFFFF",
+    borderColor: AppColors.white,
   },
   avatarImg: {
     width: "100%",
@@ -875,10 +876,10 @@ const styles = StyleSheet.create({
     height: 48,
     paddingHorizontal: 14,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     gap: 8,
     elevation: 2,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.04,
     shadowRadius: 5,
@@ -887,7 +888,7 @@ const styles = StyleSheet.create({
     flex: 1,
     textAlign: "right",
     fontSize: 13.5,
-    color: "#1F1A1B",
+    color: AppColors.text,
     outlineWidth: 0,
   },
   locationBanner: {
@@ -897,7 +898,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(255, 255, 255, 0.9)",
     borderRadius: 14,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     marginHorizontal: 20,
     marginBottom: 10,
     paddingVertical: 10,
@@ -906,14 +907,14 @@ const styles = StyleSheet.create({
   locationBannerText: {
     flex: 1,
     fontSize: 12,
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
     fontWeight: "600",
   },
   locationBannerAction: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#7C313D",
+    color: AppColors.primary,
   },
   sectionHeader: {
     flexDirection: "row-reverse",
@@ -926,23 +927,23 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   seeAllText: {
     fontSize: 12.5,
     fontWeight: "800",
-    color: "#7C313D",
+    color: AppColors.primary,
   },
   fiverrCard: {
     backgroundColor: "rgba(255, 255, 255, 0.94)",
     borderRadius: 20,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     marginHorizontal: 20,
     marginBottom: 14,
     padding: 16,
     elevation: 2,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.05,
     shadowRadius: 6,
@@ -956,11 +957,11 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
     borderRadius: 14,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     overflow: "hidden",
     marginLeft: 12,
     borderWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
   },
   itemThumb: {
     width: "100%",
@@ -980,9 +981,9 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     borderWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
@@ -995,12 +996,12 @@ const styles = StyleSheet.create({
   clientName: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#6B6264",
+    color: AppColors.textMuted,
   },
   requestTitle: {
     fontSize: 14.5,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
     lineHeight: 21,
   },
@@ -1010,11 +1011,11 @@ const styles = StyleSheet.create({
   },
   metaPriceLine: {
     fontSize: 12,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     textAlign: "right",
   },
   highlightPrice: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "800",
     fontSize: 13.5,
   },
@@ -1030,7 +1031,7 @@ const styles = StyleSheet.create({
   },
   metaItemText: {
     fontSize: 11.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontWeight: "600",
     textAlign: "right",
     flexShrink: 1,
@@ -1053,7 +1054,7 @@ const styles = StyleSheet.create({
   offerStatusChipText: { fontSize: 12, fontWeight: "800" },
   sendOfferBtn: {
     flex: 1.3,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     height: 42,
     borderRadius: 14,
     flexDirection: "row-reverse",
@@ -1061,13 +1062,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
     elevation: 2,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
   },
   sendOfferBtnText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 13,
     fontWeight: "800",
   },
@@ -1075,14 +1076,14 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "rgba(255, 255, 255, 0.8)",
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     height: 42,
     borderRadius: 14,
     justifyContent: "center",
     alignItems: "center",
   },
   openDetailsBtnText: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontSize: 13,
     fontWeight: "700",
   },
@@ -1093,9 +1094,9 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   sessionBadge: {
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     borderWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     borderRadius: 10,
     paddingHorizontal: 10,
     paddingVertical: 3,
@@ -1103,11 +1104,11 @@ const styles = StyleSheet.create({
   sessionBadgeText: {
     fontSize: 11,
     fontWeight: "800",
-    color: "#7C313D",
+    color: AppColors.primary,
   },
   sessionHint: {
     fontSize: 11.5,
-    color: "#8A8183",
+    color: AppColors.textSubtle,
     fontWeight: "600",
     textAlign: "right",
   },
@@ -1118,7 +1119,7 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     fontSize: 12.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontWeight: "600",
   },
   emptyCard: {
@@ -1129,17 +1130,17 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: "rgba(255, 255, 255, 0.92)",
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     gap: 6,
   },
   emptyTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   emptySub: {
     fontSize: 12,
-    color: "#8A8183",
+    color: AppColors.textSubtle,
     textAlign: "center",
     lineHeight: 18,
   },

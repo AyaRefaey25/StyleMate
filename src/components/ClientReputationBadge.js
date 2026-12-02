@@ -1,12 +1,13 @@
 import React from "react";
 import { Text, TouchableOpacity, View, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { AppColors } from "../styles/colors";
 
 const COLORS = {
-  gold: "#9E7844",
-  goldLight: "#FAF6F0",
-  goldBorder: "#EFE8DE",
-  muted: "#6B6264",
+  gold: AppColors.goldDark,
+  goldLight: AppColors.cream,
+  goldBorder: AppColors.border,
+  muted: AppColors.textMuted,
 };
 
 export default function ClientReputationBadge({ clientId, rating, onPress }) {

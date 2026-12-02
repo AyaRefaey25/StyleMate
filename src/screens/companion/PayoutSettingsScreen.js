@@ -15,6 +15,7 @@ import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../liv/axios";
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 import { useAppAlert } from "../../context/AlertContext"; // ربط نظام التنبيهات الموحد
 
 export default function PayoutSettingsScreen({ navigation }) {
@@ -129,7 +130,7 @@ export default function PayoutSettingsScreen({ navigation }) {
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, styles.centerContainer]}>
-        <ActivityIndicator size="large" color="#7C313D" />
+        <ActivityIndicator size="large" color={AppColors.primary} />
       </SafeAreaView>
     );
   }
@@ -151,7 +152,7 @@ export default function PayoutSettingsScreen({ navigation }) {
           {/* بانر توضيحي موثوق */}
           <View style={styles.infoBanner}>
             <View style={styles.infoIconWrap}>
-              <Ionicons name="shield-checkmark" size={18} color="#7C313D" />
+              <Ionicons name="shield-checkmark" size={18} color={AppColors.primary} />
             </View>
             <Text style={styles.infoText}>
               تُحوّل أرباح الجلسات المكتملة إلى حسابك المعتمد تلقائياً فور انتهاء الجلسة وتأكيد العميل.
@@ -170,7 +171,7 @@ export default function PayoutSettingsScreen({ navigation }) {
               <Ionicons
                 name="flash-outline"
                 size={17}
-                color={method === "instapay" ? "#7C313D" : "#8A8183"}
+                color={method === "instapay" ? AppColors.primary : AppColors.textSubtle}
               />
               <Text style={[styles.tabText, method === "instapay" && styles.tabTextActive]}>
                 إنستاباي
@@ -185,7 +186,7 @@ export default function PayoutSettingsScreen({ navigation }) {
               <Ionicons
                 name="phone-portrait-outline"
                 size={17}
-                color={method === "wallet" ? "#7C313D" : "#8A8183"}
+                color={method === "wallet" ? AppColors.primary : AppColors.textSubtle}
               />
               <Text style={[styles.tabText, method === "wallet" && styles.tabTextActive]}>
                 محفظة كاش
@@ -200,7 +201,7 @@ export default function PayoutSettingsScreen({ navigation }) {
               <Ionicons
                 name="business-outline"
                 size={17}
-                color={method === "bank" ? "#7C313D" : "#8A8183"}
+                color={method === "bank" ? AppColors.primary : AppColors.textSubtle}
               />
               <Text style={[styles.tabText, method === "bank" && styles.tabTextActive]}>
                 تحويل بنكي
@@ -215,7 +216,7 @@ export default function PayoutSettingsScreen({ navigation }) {
               <TextInput
                 style={getInputStyle("instapayAddress")}
                 placeholder="مثال: username@instapay أو 010xxxxxxxx"
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={instapayAddress}
                 onChangeText={setInstapayAddress}
                 onFocus={() => setFocusedField("instapayAddress")}
@@ -228,7 +229,7 @@ export default function PayoutSettingsScreen({ navigation }) {
               <TextInput
                 style={getInputStyle("beneficiaryName")}
                 placeholder="الاسم الرباعي كما يظهر في البنك"
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={beneficiaryName}
                 onChangeText={setBeneficiaryName}
                 onFocus={() => setFocusedField("beneficiaryName")}
@@ -245,7 +246,7 @@ export default function PayoutSettingsScreen({ navigation }) {
               <TextInput
                 style={getInputStyle("walletPhone")}
                 placeholder="010xxxxxxxx"
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={walletPhone}
                 onChangeText={setWalletPhone}
                 onFocus={() => setFocusedField("walletPhone")}
@@ -282,7 +283,7 @@ export default function PayoutSettingsScreen({ navigation }) {
               <TextInput
                 style={getInputStyle("walletBeneficiary")}
                 placeholder="الاسم المسجل به الخط"
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={beneficiaryName}
                 onChangeText={setBeneficiaryName}
                 onFocus={() => setFocusedField("walletBeneficiary")}
@@ -299,7 +300,7 @@ export default function PayoutSettingsScreen({ navigation }) {
               <TextInput
                 style={getInputStyle("bankName")}
                 placeholder="مثال: البنك الأهلي المصري، CIB..."
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={bankName}
                 onChangeText={setBankName}
                 onFocus={() => setFocusedField("bankName")}
@@ -311,7 +312,7 @@ export default function PayoutSettingsScreen({ navigation }) {
               <TextInput
                 style={getInputStyle("bankBeneficiary")}
                 placeholder="الاسم الرباعي المسجل لدى البنك"
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={beneficiaryName}
                 onChangeText={setBeneficiaryName}
                 onFocus={() => setFocusedField("bankBeneficiary")}
@@ -326,7 +327,7 @@ export default function PayoutSettingsScreen({ navigation }) {
                   { textTransform: "uppercase" },
                 ]}
                 placeholder="EGxxxxxxxxxxxxxxxxxxxxxxxxxxx"
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={iban}
                 onChangeText={setIban}
                 onFocus={() => setFocusedField("iban")}
@@ -350,7 +351,7 @@ export default function PayoutSettingsScreen({ navigation }) {
           activeOpacity={0.85}
         >
           {saving ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
+            <ActivityIndicator color={AppColors.white} size="small" />
           ) : (
             <Text style={styles.saveBtnText}>حفظ وتأكيد البيانات</Text>
           )}
@@ -363,7 +364,7 @@ export default function PayoutSettingsScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   centerContainer: {
     justifyContent: "center",
@@ -376,14 +377,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === "android" ? 36 : 14,
     paddingBottom: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   scroll: {
     padding: 18,
@@ -393,9 +394,9 @@ const styles = StyleSheet.create({
   infoBanner: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     padding: 14,
     borderRadius: 16,
     gap: 12,
@@ -405,16 +406,16 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   infoText: {
     flex: 1,
     fontSize: 12,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     lineHeight: 19,
     textAlign: "right",
     fontWeight: "600",
@@ -423,7 +424,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
     marginBottom: 12,
   },
@@ -443,30 +444,30 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 14,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
-    backgroundColor: "#FFFFFF",
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.white,
   },
   tabBtnActive: {
-    borderColor: "#7C313D",
-    backgroundColor: "#FAF7F4",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.surfaceSoft,
   },
   tabText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#6B6264",
+    color: AppColors.textMuted,
   },
   tabTextActive: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "800",
   },
 
   /* بطاقة الحقول */
   formContainer: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 20,
     padding: 18,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -476,25 +477,25 @@ const styles = StyleSheet.create({
   inputLabel: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
     marginBottom: 7,
     marginTop: 10,
   },
   input: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 14,
     paddingHorizontal: 14,
     height: 48,
     fontSize: 13.5,
-    color: "#1F1A1B",
+    color: AppColors.text,
     outlineWidth: 0,
   },
   inputFocused: {
-    borderColor: "#7C313D",
-    backgroundColor: "#FAF7F4",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.surfaceSoft,
   },
 
   /* خيارات الشبكات */
@@ -509,47 +510,47 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 12,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   providerChipActive: {
-    backgroundColor: "#FAF7F4",
-    borderColor: "#7C313D",
+    backgroundColor: AppColors.surfaceSoft,
+    borderColor: AppColors.primary,
   },
   providerChipText: {
     fontSize: 11.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontWeight: "600",
   },
   providerChipTextActive: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "800",
   },
 
   /* الشريط السفلي */
   footer: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: Platform.OS === "ios" ? 28 : 16,
     borderTopWidth: 1,
-    borderTopColor: "#ECE5DE",
+    borderTopColor: AppColors.border,
   },
   saveBtn: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     height: 52,
     alignItems: "center",
     justifyContent: "center",
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
   },
   saveBtnText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 15,
     fontWeight: "800",
   },

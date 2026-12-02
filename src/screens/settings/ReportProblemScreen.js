@@ -26,6 +26,7 @@ import { imageUpload } from "../../api/users";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 export default function ReportProblemScreen({ navigation, route }) {
   const { bookingId, booking } = route.params || {};
   const hasBooking = Boolean(bookingId);
@@ -250,7 +251,7 @@ export default function ReportProblemScreen({ navigation, route }) {
           <View style={styles.card}>
             {existingDispute ? (
               <View style={styles.existingBox}>
-                <Ionicons name="shield-half-outline" size={32} color="#7C313D" />
+                <Ionicons name="shield-half-outline" size={32} color={AppColors.primary} />
                 <Text style={styles.existingTitle}>يوجد نزاع مفتوح بالفعل لهذا الحجز</Text>
                 <Text style={styles.existingText}>الحالة: {existingDispute.status || "قيد التحقيق والمراجعة"}</Text>
                 <Text style={styles.existingText}>التفاصيل: {existingDispute.reason}</Text>
@@ -265,7 +266,7 @@ export default function ReportProblemScreen({ navigation, route }) {
                 <TextInput
                   style={styles.textArea}
                   placeholder="اكتب ما حدث بالتفصيل..."
-                  placeholderTextColor="#A1A1AA"
+                  placeholderTextColor={AppColors.placeholder}
                   multiline
                   numberOfLines={5}
                   textAlign="right"
@@ -279,7 +280,7 @@ export default function ReportProblemScreen({ navigation, route }) {
                     <Image source={{ uri: evidenceImage }} style={styles.evidencePreview} />
                   ) : (
                     <View style={styles.imagePickerPlaceholder}>
-                      <Ionicons name="camera-outline" size={24} color="#7C313D" />
+                      <Ionicons name="camera-outline" size={24} color={AppColors.primary} />
                       <Text style={styles.imagePickerText}>انقر لرفع صورة إثبات من هاتفك</Text>
                     </View>
                   )}
@@ -307,14 +308,14 @@ export default function ReportProblemScreen({ navigation, route }) {
         {activeTab === "noshow" && (
           <View style={styles.card}>
             <View style={styles.warningBox}>
-              <Ionicons name="time-outline" size={20} color="#6B1D2F" />
+              <Ionicons name="time-outline" size={20} color={AppColors.primaryDeep} />
               <Text style={styles.warningText}>
                 يُشترط أن تكون متواجداً في المكان المحدد وسجلت الوصول مع انتهاء مهلة الانتظار قبل تقديم البلاغ.
               </Text>
             </View>
 
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: "#6B1D2F" }, loading && { opacity: 0.7 }]}
+              style={[styles.submitBtn, { backgroundColor: AppColors.primaryDeep }, loading && { opacity: 0.7 }]}
               disabled={loading}
               onPress={handleReportNoShow}
             >
@@ -341,7 +342,7 @@ export default function ReportProblemScreen({ navigation, route }) {
             <TextInput
               style={styles.textArea}
               placeholder="يرجى ذكر سبب الإلغاء..."
-              placeholderTextColor="#A1A1AA"
+              placeholderTextColor={AppColors.placeholder}
               multiline
               numberOfLines={4}
               textAlign="right"
@@ -350,7 +351,7 @@ export default function ReportProblemScreen({ navigation, route }) {
             />
 
             <TouchableOpacity
-              style={[styles.submitBtn, { backgroundColor: "#B91C1C" }, loading && { opacity: 0.7 }]}
+              style={[styles.submitBtn, { backgroundColor: AppColors.dangerDark }, loading && { opacity: 0.7 }]}
               disabled={loading}
               onPress={handleConfirmCancel}
             >
@@ -368,7 +369,7 @@ export default function ReportProblemScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -378,9 +379,9 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#EFE8ED",
+    borderBottomColor: AppColors.borderMauve,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.textPlum },
   tabsRow: {
     flexDirection: "row-reverse",
     backgroundColor: "#fff",
@@ -388,50 +389,50 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
   tab: {
     flex: 1,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   activeTab: {
-    backgroundColor: "#7C313D",
-    borderColor: "#7C313D",
+    backgroundColor: AppColors.primary,
+    borderColor: AppColors.primary,
   },
-  tabText: { fontSize: 12.5, fontWeight: "700", color: "#6B6264" },
-  activeTabText: { color: "#FFFFFF" },
+  tabText: { fontSize: 12.5, fontWeight: "700", color: AppColors.textMuted },
+  activeTabText: { color: AppColors.white },
   content: { padding: 20, paddingBottom: 40 },
   card: {
     backgroundColor: "#fff",
     borderRadius: 20,
     padding: 16,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
-  label: { fontSize: 13.5, fontWeight: "700", color: "#2A1820", marginBottom: 10, textAlign: "right" },
+  label: { fontSize: 13.5, fontWeight: "700", color: AppColors.textPlum, marginBottom: 10, textAlign: "right" },
   textArea: {
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1,
-    borderColor: "#EFE8ED",
+    borderColor: AppColors.borderMauve,
     borderRadius: 16,
     padding: 14,
     fontSize: 13,
     minHeight: 110,
     textAlignVertical: "top",
-    color: "#18181B",
+    color: AppColors.text,
     marginBottom: 16,
   },
   imagePickerBox: {
     height: 120,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#DFCEB4",
+    borderColor: AppColors.gold,
     borderRadius: 16,
     overflow: "hidden",
     justifyContent: "center",
@@ -439,10 +440,10 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   imagePickerPlaceholder: { alignItems: "center", gap: 6 },
-  imagePickerText: { fontSize: 12, color: "#6B6264", fontWeight: "600" },
+  imagePickerText: { fontSize: 12, color: AppColors.textMuted, fontWeight: "600" },
   evidencePreview: { width: "100%", height: "100%" },
   submitBtn: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     height: 48,
     borderRadius: 14,
     justifyContent: "center",
@@ -452,39 +453,39 @@ const styles = StyleSheet.create({
   warningBox: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     borderWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     borderRadius: 12,
     padding: 12,
     gap: 8,
     marginBottom: 14,
   },
-  warningText: { flex: 1, fontSize: 12, color: "#6B1D2F", textAlign: "right", lineHeight: 18 },
+  warningText: { flex: 1, fontSize: 12, color: AppColors.primaryDeep, textAlign: "right", lineHeight: 18 },
   quoteBtn: {
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1,
-    borderColor: "#DFCEB4",
+    borderColor: AppColors.gold,
     borderRadius: 12,
     height: 44,
     gap: 6,
     marginBottom: 14,
   },
-  quoteBtnText: { fontSize: 12.5, fontWeight: "700", color: "#7C313D" },
+  quoteBtnText: { fontSize: 12.5, fontWeight: "700", color: AppColors.primary },
   quoteBox: {
-    backgroundColor: "#FFFBEB",
+    backgroundColor: AppColors.warningLight,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: AppColors.warningBorder,
     borderRadius: 12,
     padding: 12,
     marginBottom: 16,
   },
-  quoteTitle: { fontSize: 12, fontWeight: "800", color: "#92400E", textAlign: "right", marginBottom: 4 },
-  quoteRow: { fontSize: 12, color: "#92400E", textAlign: "right", lineHeight: 18 },
+  quoteTitle: { fontSize: 12, fontWeight: "800", color: AppColors.warningDark, textAlign: "right", marginBottom: 4 },
+  quoteRow: { fontSize: 12, color: AppColors.warningDark, textAlign: "right", lineHeight: 18 },
   existingBox: { alignItems: "center", paddingVertical: 20, gap: 8 },
-  existingTitle: { fontSize: 15, fontWeight: "800", color: "#2A1820" },
-  existingText: { fontSize: 12.5, color: "#6B6264" },
+  existingTitle: { fontSize: 15, fontWeight: "800", color: AppColors.textPlum },
+  existingText: { fontSize: 12.5, color: AppColors.textMuted },
 });

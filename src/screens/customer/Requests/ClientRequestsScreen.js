@@ -23,27 +23,28 @@ import { useAppAlert } from "../../../context/AlertContext";
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 const THEME = {
-  primary: "#7C313D",
-  primaryLight: "#FAF3F5",
-  primaryBorder: "#EAD7DC",
-  gold: "#9E7844",
-  goldLight: "#FAF6F0",
-  goldBorder: "#EFE8DE",
+  primary: AppColors.primary,
+  primaryLight: AppColors.primaryLight,
+  primaryBorder: AppColors.primaryBorder,
+  gold: AppColors.goldDark,
+  goldLight: AppColors.cream,
+  goldBorder: AppColors.border,
   success: "#15803D",
-  successLight: "#F0FDF4",
-  successBorder: "#BBF7D0",
-  danger: "#DC2626",
-  dangerLight: "#FEF2F2",
-  dangerBorder: "#FECACA",
+  successLight: AppColors.successLight,
+  successBorder: AppColors.successBorder,
+  danger: AppColors.danger,
+  dangerLight: AppColors.dangerSoft,
+  dangerBorder: AppColors.dangerBorder,
   slate: "#475569",
-  slateLight: "#F1F5F9",
+  slateLight: AppColors.gray100,
   slateBorder: "#CBD5E1",
-  textDark: "#1F1A1B",
-  textMuted: "#6B6264",
-  border: "#ECE5DE",
-  bg: "#FAF8FC",
-  card: "#FFFFFF",
+  textDark: AppColors.text,
+  textMuted: AppColors.textMuted,
+  border: AppColors.border,
+  bg: AppColors.backgroundLavender,
+  card: AppColors.white,
 };
 
 const extractOffers = (response) => {
@@ -739,7 +740,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.03,
     shadowRadius: 6,
   },
-  cardRejected: { opacity: 0.88, borderColor: "#FEE2E2" },
+  cardRejected: { opacity: 0.88, borderColor: AppColors.dangerSoft },
   cardTopHeader: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
@@ -809,7 +810,7 @@ const styles = StyleSheet.create({
     marginTop: 14,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: "#F4EDE6",
+    borderTopColor: AppColors.border,
   },
   statusInfoWrap: {
     flexDirection: "row-reverse",
@@ -865,7 +866,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: "#FAF5F0",
+    borderTopColor: AppColors.cream,
   },
   secondaryBtn: {
     flexDirection: "row-reverse",
@@ -918,7 +919,7 @@ const styles = StyleSheet.create({
     shadowRadius: 4,
   },
   confirmActionButtonText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 12.5,
     fontWeight: "800",
   },

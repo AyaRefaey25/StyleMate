@@ -1,18 +1,19 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { AppColors } from "../../styles/colors";
 
 // باليتة ألوان فاخرة وهادئة
 const LUXURY_PALETTE = {
-  primary: "#7C313D",       // Burgundy
-  primarySoft: "#FBF3F5",
-  accentGold: "#9E7844",    // ذهبي برونزي
-  goldSoft: "#FAF6F0",
-  neutralDark: "#261E21",
-  neutralSub: "#786E72",
-  border: "#EFE8E5",
+  primary: AppColors.primary,       // Burgundy
+  primarySoft: AppColors.primaryLight,
+  accentGold: AppColors.goldDark,    // ذهبي برونزي
+  goldSoft: AppColors.cream,
+  neutralDark: AppColors.text,
+  neutralSub: AppColors.textMuted,
+  border: AppColors.border,
   unreadBorder: "#D48B99",
-  unreadDot: "#A82D60",
+  unreadDot: AppColors.rose,
 };
 
 // خريطة أيقونات بحسب نوع الإشعار
@@ -20,7 +21,7 @@ const iconConfig = {
   checkin: { icon: "location-outline", color: LUXURY_PALETTE.primary, bg: LUXURY_PALETTE.primarySoft },
   offer: { icon: "pricetag-outline", color: LUXURY_PALETTE.accentGold, bg: LUXURY_PALETTE.goldSoft },
   payment: { icon: "shield-checkmark-outline", color: LUXURY_PALETTE.accentGold, bg: LUXURY_PALETTE.goldSoft },
-  cancelled: { icon: "close-outline", color: "#8C4A50", bg: "#F8F1F2" },
+  cancelled: { icon: "close-outline", color: "#8C4A50", bg: AppColors.primaryLight },
   refund: { icon: "cash-outline", color: LUXURY_PALETTE.accentGold, bg: LUXURY_PALETTE.goldSoft },
   message: { icon: "chatbubble-outline", color: LUXURY_PALETTE.primary, bg: LUXURY_PALETTE.primarySoft },
   request: { icon: "compass-outline", color: LUXURY_PALETTE.primary, bg: LUXURY_PALETTE.primarySoft },
@@ -159,21 +160,21 @@ const styles = StyleSheet.create({
   card: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 16,
     paddingVertical: 14,
     paddingHorizontal: 16,
     marginBottom: 10,
     borderWidth: 1,
     borderColor: LUXURY_PALETTE.border,
-    shadowColor: "#261E21",
+    shadowColor: AppColors.text,
     shadowOpacity: 0.03,
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
     elevation: 1,
   },
   unreadCard: {
-    backgroundColor: "#FFFBFC",
+    backgroundColor: AppColors.white,
     borderColor: LUXURY_PALETTE.unreadBorder,
     borderRightWidth: 3.5,
     borderRightColor: LUXURY_PALETTE.primary,

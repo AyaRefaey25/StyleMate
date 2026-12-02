@@ -17,6 +17,7 @@ import { useAppAlert } from "../../../context/AlertContext";
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 export default function RequestDetailsScreen({ navigation, route }) {
   const { showAlert } = useAppAlert();
 
@@ -175,7 +176,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#7C313D" />
+          <ActivityIndicator size="large" color={AppColors.primary} />
           <Text style={styles.errorText}>جاري تحميل تفاصيل الطلب...</Text>
         </View>
       </SafeAreaView>
@@ -236,7 +237,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {isClosedRequest ? (
           <View style={styles.closedNotice}>
-            <Ionicons name="close-circle-outline" size={20} color="#B45309" />
+            <Ionicons name="close-circle-outline" size={20} color={AppColors.warning} />
             <Text style={styles.closedNoticeText}>
               {["declined", "rejected"].includes(requestStatus)
                 ? "تم رفض هذا الطلب"
@@ -248,7 +249,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
         ) : null}
         {isDirectRequest && (
           <View style={styles.directBadge}>
-            <Ionicons name="sparkles" size={16} color="#7C313D" />
+            <Ionicons name="sparkles" size={16} color={AppColors.primary} />
             <Text style={styles.directBadgeText}>
               طلب حجز مباشر: اختارك العميل خصيصاً لمرافقته
             </Text>
@@ -272,15 +273,15 @@ export default function RequestDetailsScreen({ navigation, route }) {
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>بيانات المقابلة</Text>
           <View style={styles.detailRow}>
-            <Ionicons name="calendar-outline" size={18} color="#7C313D" />
+            <Ionicons name="calendar-outline" size={18} color={AppColors.primary} />
             <Text style={styles.detailText}>{formattedDate}</Text>
           </View>
           <View style={styles.detailRow}>
-            <Ionicons name="time-outline" size={18} color="#7C313D" />
+            <Ionicons name="time-outline" size={18} color={AppColors.primary} />
             <Text style={styles.detailText}>{request.time || "18:00"}</Text>
           </View>
           <View style={styles.detailRow}>
-            <Ionicons name="location-outline" size={18} color="#7C313D" />
+            <Ionicons name="location-outline" size={18} color={AppColors.primary} />
             <Text style={styles.detailText}>
               {request.meetingLocation?.address ||
                 request.meetingLocation?.city ||
@@ -349,7 +350,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -359,42 +360,42 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
-  headerTitle: { fontSize: 18, fontWeight: "800", color: "#1F1A1B" },
+  headerTitle: { fontSize: 18, fontWeight: "800", color: AppColors.text },
   content: { padding: 16, paddingBottom: 100 },
   directBadge: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     borderWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     padding: 12,
     borderRadius: 14,
     marginBottom: 14,
     gap: 8,
   },
-  directBadgeText: { fontSize: 13, fontWeight: "700", color: "#7C313D" },
+  directBadgeText: { fontSize: 13, fontWeight: "700", color: AppColors.primary },
   card: {
     backgroundColor: "#fff",
     borderRadius: 18,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   clientRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
-  clientAvatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: "#FAF7F4" },
+  clientAvatar: { width: 54, height: 54, borderRadius: 27, backgroundColor: AppColors.surfaceSoft },
   clientMeta: { flex: 1, alignItems: "flex-end" },
-  clientName: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
-  clientSub: { fontSize: 12, color: "#6B6264", marginTop: 4 },
-  sectionTitle: { fontSize: 14, fontWeight: "800", color: "#1F1A1B", marginBottom: 12, textAlign: "right" },
+  clientName: { fontSize: 17, fontWeight: "800", color: AppColors.text },
+  clientSub: { fontSize: 12, color: AppColors.textMuted, marginTop: 4 },
+  sectionTitle: { fontSize: 14, fontWeight: "800", color: AppColors.text, marginBottom: 12, textAlign: "right" },
   detailRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, marginBottom: 10 },
   detailText: { fontSize: 13, fontWeight: "600", color: "#444" },
   budgetRow: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
-  budgetLabel: { fontSize: 13, fontWeight: "600", color: "#6B6264" },
-  budgetNum: { fontSize: 18, fontWeight: "900", color: "#7C313D" },
-  descBox: { backgroundColor: "#FAF7F4", borderRadius: 12, padding: 12, marginTop: 12 },
+  budgetLabel: { fontSize: 13, fontWeight: "600", color: AppColors.textMuted },
+  budgetNum: { fontSize: 18, fontWeight: "900", color: AppColors.primary },
+  descBox: { backgroundColor: AppColors.surfaceSoft, borderRadius: 12, padding: 12, marginTop: 12 },
   descText: { fontSize: 13, color: "#555", textAlign: "right", lineHeight: 20 },
   bottomBar: {
     position: "absolute",
@@ -406,24 +407,24 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 24,
     borderTopWidth: 1,
-    borderTopColor: "#ECE5DE",
+    borderTopColor: AppColors.border,
   },
   directActionsRow: { flexDirection: "row-reverse", gap: 10 },
   rejectBtn: {
     paddingVertical: 14,
     paddingHorizontal: 20,
     borderRadius: 16,
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     alignItems: "center",
     justifyContent: "center",
   },
-  rejectBtnText: { color: "#7C313D", fontWeight: "800", fontSize: 14 },
+  rejectBtnText: { color: AppColors.primary, fontWeight: "800", fontSize: 14 },
   acceptDirectBtn: {
     flex: 1,
     flexDirection: "row-reverse",
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     paddingVertical: 14,
     alignItems: "center",
@@ -433,7 +434,7 @@ const styles = StyleSheet.create({
   acceptDirectText: { color: "#fff", fontWeight: "800", fontSize: 14 },
   offerBtn: {
     flexDirection: "row-reverse",
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     paddingVertical: 14,
     alignItems: "center",
@@ -444,7 +445,7 @@ const styles = StyleSheet.create({
   btnDisabled: { opacity: 0.6 },
   centered: { flex: 1, justifyContent: "center", alignItems: "center", padding: 20 },
   errorText: { fontSize: 15, fontWeight: "700", color: "#666", marginBottom: 12 },
-  backBtnAlt: { backgroundColor: "#7C313D", paddingVertical: 10, paddingHorizontal: 20, borderRadius: 12 },
+  backBtnAlt: { backgroundColor: AppColors.primary, paddingVertical: 10, paddingHorizontal: 20, borderRadius: 12 },
   backBtnAltText: { color: "#fff", fontWeight: "700" },
   retryBtn: { marginBottom: 10 },
   closedNotice: {
@@ -453,10 +454,10 @@ const styles = StyleSheet.create({
     gap: 8,
     padding: 12,
     marginBottom: 14,
-    backgroundColor: "#FFFBEB",
+    backgroundColor: AppColors.warningLight,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: AppColors.warningBorder,
     borderRadius: 14,
   },
-  closedNoticeText: { color: "#92400E", fontSize: 14, fontWeight: "800" },
+  closedNoticeText: { color: AppColors.warningDark, fontSize: 14, fontWeight: "800" },
 });

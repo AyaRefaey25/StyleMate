@@ -17,6 +17,7 @@ import { verifyEmail, resendOtp } from "../../api/auth";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 const CODE_LENGTH = 6;
 const RESEND_SECONDS = 60;
 
@@ -176,13 +177,13 @@ export default function OTPScreen({ navigation, route }) {
               accessibilityState={{ disabled: secondsLeft > 0 || resending, busy: resending }}
             >
               {resending ? (
-                <ActivityIndicator size="small" color="#7C313D" />
+                <ActivityIndicator size="small" color={AppColors.primary} />
               ) : (
                 <>
                   <Ionicons
                     name="refresh"
                     size={15}
-                    color={secondsLeft > 0 ? "#A89F97" : "#7C313D"}
+                    color={secondsLeft > 0 ? AppColors.placeholder : AppColors.primary}
                   />
                   <Text style={[styles.resendText, secondsLeft > 0 && styles.resendTextDisabled]}>
                     {secondsLeft > 0
@@ -206,7 +207,7 @@ export default function OTPScreen({ navigation, route }) {
             activeOpacity={0.85}
           >
             {loading ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={AppColors.white} size="small" />
             ) : (
               <Text style={styles.confirmButtonText}>تأكيد</Text>
             )}
@@ -230,7 +231,7 @@ export default function OTPScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   resendHint: {
     fontSize: 12.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     textAlign: "center",
     marginTop: 22,
     marginBottom: 10,
@@ -244,13 +245,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 22,
     borderWidth: 1.2,
-    borderColor: "#7C313D",
-    backgroundColor: "#FFFFFF",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.white,
   },
-  resendButtonDisabled: { borderColor: "#ECE5DE" },
+  resendButtonDisabled: { borderColor: AppColors.border },
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   backButton: { marginHorizontal: 22, marginTop: Platform.OS === "android" ? 36 : 14, alignSelf: "flex-end" },
   centerContainer: {
@@ -266,14 +267,14 @@ const styles = StyleSheet.create({
     fontSize: 40,
     fontFamily: Platform.OS === "ios" ? "Georgia" : "serif",
     fontWeight: "800",
-    color: "#7C313D",
+    color: AppColors.primary,
     letterSpacing: 2,
     textAlign: "center",
   },
   brandUnderline: {
     width: 44,
     height: 3,
-    backgroundColor: "#DFCEB4",
+    backgroundColor: AppColors.gold,
     borderRadius: 2,
     marginTop: 6,
   },
@@ -284,19 +285,19 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "center",
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 13.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     textAlign: "center",
     lineHeight: 22,
     marginBottom: 16,
   },
   emailText: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "700",
   },
   codeRow: {
@@ -311,11 +312,11 @@ const styles = StyleSheet.create({
     height: 58,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: "#ECE5DE",
-    backgroundColor: "#FFFFFF",
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.white,
     fontSize: 22,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     elevation: 1,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -323,24 +324,24 @@ const styles = StyleSheet.create({
     shadowRadius: 2,
   },
   codeBoxFilled: {
-    borderColor: "#7C313D",
-    backgroundColor: "#FAF7F4",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.surfaceSoft,
   },
   resendText: {
     textAlign: "center",
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "700",
     fontSize: 13.5,
   },
   resendTextDisabled: {
-    color: "#A89F97",
+    color: AppColors.placeholder,
     fontWeight: "500",
   },
   bottomSection: {
     paddingBottom: 28,
   },
   confirmButton: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     height: 52,
     alignItems: "center",
@@ -348,7 +349,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 22,
     marginBottom: 12,
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
@@ -357,7 +358,7 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
   confirmButtonText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontWeight: "800",
     fontSize: 15.5,
   },
@@ -366,7 +367,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   logoutText: {
-    color: "#B91C1C",
+    color: AppColors.dangerDark,
     fontSize: 13,
     fontWeight: "700",
   },

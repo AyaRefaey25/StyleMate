@@ -16,6 +16,7 @@ import axiosInstance from "../../liv/axios";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 export default function SecuritySettingsScreen({ navigation }) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -135,7 +136,7 @@ export default function SecuritySettingsScreen({ navigation }) {
             {/* بطاقة تغيير كلمة المرور */}
             <View style={styles.card}>
               <View style={styles.cardHeader}>
-                <Ionicons name="key-outline" size={20} color="#7C313D" />
+                <Ionicons name="key-outline" size={20} color={AppColors.primary} />
                 <Text style={styles.cardTitle}>تغيير كلمة المرور</Text>
               </View>
 
@@ -144,7 +145,7 @@ export default function SecuritySettingsScreen({ navigation }) {
                 style={styles.input}
                 secureTextEntry
                 placeholder="••••••••"
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={currentPassword}
                 onChangeText={setCurrentPassword}
                 textAlign="right"
@@ -155,7 +156,7 @@ export default function SecuritySettingsScreen({ navigation }) {
                 style={styles.input}
                 secureTextEntry
                 placeholder="••••••••"
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={newPassword}
                 onChangeText={setNewPassword}
                 textAlign="right"
@@ -166,7 +167,7 @@ export default function SecuritySettingsScreen({ navigation }) {
                 style={styles.input}
                 secureTextEntry
                 placeholder="••••••••"
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={confirmPassword}
                 onChangeText={setConfirmPassword}
                 textAlign="right"
@@ -193,10 +194,10 @@ export default function SecuritySettingsScreen({ navigation }) {
                 disabled={loggingOutAll}
               >
                 {loggingOutAll ? (
-                  <ActivityIndicator color="#B91C1C" size="small" />
+                  <ActivityIndicator color={AppColors.dangerDark} size="small" />
                 ) : (
                   <>
-                    <Ionicons name="log-out-outline" size={16} color="#B91C1C" />
+                    <Ionicons name="log-out-outline" size={16} color={AppColors.dangerDark} />
                     <Text style={styles.logoutAllBtnText}>تسجيل خروج الجميع</Text>
                   </>
                 )}
@@ -211,7 +212,7 @@ export default function SecuritySettingsScreen({ navigation }) {
               <Ionicons
                 name={item.deviceType === "mobile" ? "phone-portrait-outline" : "laptop-outline"}
                 size={22}
-                color="#7C313D"
+                color={AppColors.primary}
               />
             </View>
             <View style={styles.sessionMeta}>
@@ -231,7 +232,7 @@ export default function SecuritySettingsScreen({ navigation }) {
         )}
         ListEmptyComponent={
           loadingSessions ? (
-            <ActivityIndicator color="#7C313D" style={{ marginTop: 20 }} />
+            <ActivityIndicator color={AppColors.primary} style={{ marginTop: 20 }} />
           ) : (
             <Text style={styles.emptyText}>لا توجد جلسات أخرى مسجلة حالياً.</Text>
           )
@@ -242,7 +243,7 @@ export default function SecuritySettingsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -251,16 +252,16 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.text },
   content: { padding: 18, paddingBottom: 40 },
   card: {
     backgroundColor: "#fff",
     borderRadius: 20,
     padding: 18,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     marginBottom: 24,
   },
   cardHeader: {
@@ -269,21 +270,21 @@ const styles = StyleSheet.create({
     gap: 8,
     marginBottom: 16,
   },
-  cardTitle: { fontSize: 15, fontWeight: "800", color: "#1F1A1B" },
-  label: { fontSize: 12.5, fontWeight: "700", color: "#6B6264", textAlign: "right", marginBottom: 6 },
+  cardTitle: { fontSize: 15, fontWeight: "800", color: AppColors.text },
+  label: { fontSize: 12.5, fontWeight: "700", color: AppColors.textMuted, textAlign: "right", marginBottom: 6 },
   input: {
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 14,
     height: 48,
     paddingHorizontal: 14,
     fontSize: 13,
     marginBottom: 14,
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   submitBtn: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     height: 48,
     borderRadius: 14,
     justifyContent: "center",
@@ -298,17 +299,17 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 12,
   },
-  sectionTitle: { fontSize: 14.5, fontWeight: "800", color: "#1F1A1B" },
+  sectionTitle: { fontSize: 14.5, fontWeight: "800", color: AppColors.text },
   logoutAllBtn: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#FEF2F2",
+    backgroundColor: AppColors.dangerSoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
   },
-  logoutAllBtnText: { color: "#B91C1C", fontSize: 12, fontWeight: "700" },
+  logoutAllBtnText: { color: AppColors.dangerDark, fontSize: 12, fontWeight: "700" },
   sessionCard: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -317,26 +318,26 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   sessionIconBox: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 12,
   },
   sessionMeta: { flex: 1, alignItems: "flex-end" },
-  sessionDevice: { fontSize: 13.5, fontWeight: "800", color: "#1F1A1B" },
-  sessionInfo: { fontSize: 11.5, color: "#8A8183", marginTop: 3 },
+  sessionDevice: { fontSize: 13.5, fontWeight: "800", color: AppColors.text },
+  sessionInfo: { fontSize: 11.5, color: AppColors.textSubtle, marginTop: 3 },
   currentBadge: {
-    backgroundColor: "#ECFDF5",
+    backgroundColor: AppColors.successLight,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 8,
   },
   currentBadgeText: { color: "#065F46", fontSize: 11, fontWeight: "700" },
-  emptyText: { textAlign: "center", color: "#8A8183", fontSize: 13, marginTop: 14 },
+  emptyText: { textAlign: "center", color: AppColors.textSubtle, fontSize: 13, marginTop: 14 },
 });

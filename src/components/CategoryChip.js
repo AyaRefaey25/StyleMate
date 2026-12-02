@@ -1,5 +1,6 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet } from 'react-native';
+import { AppColors } from "../styles/colors";
 
 export default function CategoryChip({ label, active, onPress }) {
   return (
@@ -28,20 +29,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#CF93CC',
   },
   inactiveChip: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderWidth: 1.5,
-    borderColor: '#EDE8E3',
+    borderColor: AppColors.border,
   },
   label: {
     fontSize: 13,
     writingDirection: 'rtl',
   },
   activeLabel: {
-    color: '#FFFFFF',
+    color: AppColors.white,
     fontWeight: '700',
   },
   inactiveLabel: {
-    color: '#888888',
+    color: AppColors.textSubtle,
     fontWeight: '500',
   },
 });

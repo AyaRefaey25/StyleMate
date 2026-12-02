@@ -12,6 +12,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import MapView, { Marker } from "react-native-maps";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 
 // تحويل أي قيمة (string / number / null) لرقم صالح أو null
 const toNum = (v) => {
@@ -146,19 +147,19 @@ export default function MeetingMapScreen({ route, navigation }) {
               coordinate={{ latitude: destLat, longitude: destLng }}
               title="مكان المقابلة"
               description={meetingAddress}
-              pinColor="#A82D60"
+              pinColor={AppColors.rose}
             />
             {userLocation ? (
               <Marker
                 coordinate={userLocation}
                 title="موقعك الحالي"
-                pinColor="#2563EB"
+                pinColor={AppColors.info}
               />
             ) : null}
           </MapView>
         ) : (
           <View style={styles.fallbackBox}>
-            <Ionicons name="map-outline" size={60} color="#A82D60" />
+            <Ionicons name="map-outline" size={60} color={AppColors.rose} />
             <Text style={styles.fallbackTitle}>خريطة مكان الالتقاء</Text>
             <Text style={styles.fallbackAddress}>{meetingAddress}</Text>
             <Text style={styles.fallbackNote}>
@@ -172,7 +173,7 @@ export default function MeetingMapScreen({ route, navigation }) {
       <View style={styles.bottomCard}>
         <View style={styles.addressRow}>
           <View style={styles.iconCircle}>
-            <Ionicons name="location" size={22} color="#A82D60" />
+            <Ionicons name="location" size={22} color={AppColors.rose} />
           </View>
           <View style={styles.addressInfo}>
             <Text style={styles.addressTitle}>نقطة المقابلة مع {partnerName}</Text>
@@ -210,7 +211,7 @@ export default function MeetingMapScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -220,22 +221,22 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#EFE8ED",
+    borderBottomColor: AppColors.borderMauve,
     zIndex: 10,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.textPlum },
   mapContainer: { flex: 1 },
   map: { width: "100%", height: "100%" },
   fallbackBox: {
     flex: 1,
-    backgroundColor: "#FDF2F8",
+    backgroundColor: AppColors.primaryLight,
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
   },
-  fallbackTitle: { fontSize: 18, fontWeight: "800", color: "#2A1820", marginTop: 12 },
-  fallbackAddress: { fontSize: 13, color: "#6B5964", marginTop: 6, textAlign: "center" },
-  fallbackNote: { fontSize: 11.5, color: "#8E7D87", marginTop: 10, textAlign: "center" },
+  fallbackTitle: { fontSize: 18, fontWeight: "800", color: AppColors.textPlum, marginTop: 12 },
+  fallbackAddress: { fontSize: 13, color: AppColors.textMuted, marginTop: 6, textAlign: "center" },
+  fallbackNote: { fontSize: 11.5, color: AppColors.textSubtle, marginTop: 10, textAlign: "center" },
   bottomCard: {
     position: "absolute",
     bottom: 20,
@@ -249,36 +250,36 @@ const styles = StyleSheet.create({
     shadowRadius: 10,
     elevation: 6,
     borderWidth: 1,
-    borderColor: "#EFE8ED",
+    borderColor: AppColors.borderMauve,
   },
   addressRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12, marginBottom: 14 },
   iconCircle: {
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#FDF2F8",
+    backgroundColor: AppColors.primaryLight,
     justifyContent: "center",
     alignItems: "center",
   },
   addressInfo: { flex: 1, alignItems: "flex-end" },
-  addressTitle: { fontSize: 14, fontWeight: "800", color: "#2A1820" },
-  addressSub: { fontSize: 12, color: "#71717A", marginTop: 2, textAlign: "right" },
+  addressTitle: { fontSize: 14, fontWeight: "800", color: AppColors.textPlum },
+  addressSub: { fontSize: 12, color: AppColors.gray500, marginTop: 2, textAlign: "right" },
   statsRow: {
     flexDirection: "row-reverse",
     justifyContent: "space-around",
     alignItems: "center",
-    backgroundColor: "#FAF8FA",
+    backgroundColor: AppColors.backgroundLavender,
     borderRadius: 14,
     paddingVertical: 10,
     marginBottom: 14,
   },
   statBox: { alignItems: "center" },
-  statLabel: { fontSize: 11, color: "#8E7D87", fontWeight: "600", marginBottom: 2 },
-  statValue: { fontSize: 14, fontWeight: "800", color: "#A82D60" },
-  statDivider: { width: 1, height: 24, backgroundColor: "#EAE0E6" },
+  statLabel: { fontSize: 11, color: AppColors.textSubtle, fontWeight: "600", marginBottom: 2 },
+  statValue: { fontSize: 14, fontWeight: "800", color: AppColors.rose },
+  statDivider: { width: 1, height: 24, backgroundColor: AppColors.borderMauve },
   navigateBtn: {
     flexDirection: "row-reverse",
-    backgroundColor: "#A82D60",
+    backgroundColor: AppColors.rose,
     borderRadius: 14,
     paddingVertical: 13,
     justifyContent: "center",

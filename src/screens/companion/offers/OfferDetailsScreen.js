@@ -18,6 +18,7 @@ import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtil
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 const getSafeId = (value) => {
   if (!value) return null;
   if (typeof value === "object") {
@@ -144,7 +145,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
     return (
       <SafeAreaView style={styles.container}>
         <View style={styles.centerLoading}>
-          <ActivityIndicator size="large" color="#7C313D" />
+          <ActivityIndicator size="large" color={AppColors.primary} />
           <Text style={styles.loadingText}>جاري فتح تفاصيل العرض...</Text>
         </View>
       </SafeAreaView>
@@ -251,7 +252,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
             })
           }
         >
-          <Ionicons name="chatbubble-ellipses-outline" size={20} color="#7C313D" />
+          <Ionicons name="chatbubble-ellipses-outline" size={20} color={AppColors.primary} />
         </TouchableOpacity>
           
         <TouchableOpacity
@@ -275,7 +276,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FBF9F7" },
+  container: { flex: 1, backgroundColor: AppColors.background },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -285,27 +286,27 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.text },
   scrollContent: { padding: 16, paddingBottom: 110 }, // مساحة سفلية إضافية لعدم تغطية المحتوى
-  card: { backgroundColor: "#fff", borderRadius: 18, padding: 16, marginBottom: 12, borderWidth: 1.2, borderColor: "#ECE5DE" },
+  card: { backgroundColor: "#fff", borderRadius: 18, padding: 16, marginBottom: 12, borderWidth: 1.2, borderColor: AppColors.border },
   stylistHeader: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
   avatar: { width: 60, height: 60, borderRadius: 30 },
-  avatarFallback: { width: 60, height: 60, borderRadius: 30, backgroundColor: "#FAF7F4", justifyContent: "center", alignItems: "center", borderWidth: 1.5, borderColor: "#ECE5DE" },
-  avatarFallbackText: { fontSize: 22, fontWeight: "800", color: "#7C313D" },
+  avatarFallback: { width: 60, height: 60, borderRadius: 30, backgroundColor: AppColors.surfaceSoft, justifyContent: "center", alignItems: "center", borderWidth: 1.5, borderColor: AppColors.border },
+  avatarFallbackText: { fontSize: 22, fontWeight: "800", color: AppColors.primary },
   stylistDetails: { flex: 1, alignItems: "flex-end" },
-  stylistName: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
+  stylistName: { fontSize: 17, fontWeight: "800", color: AppColors.text },
   ratingRow: { flexDirection: "row-reverse", alignItems: "center", gap: 4, marginTop: 4 },
   ratingNum: { fontSize: 13, fontWeight: "700", color: "#3F3F46" },
-  sessionsText: { fontSize: 11, color: "#8E7D87" },
-  sectionTitle: { fontSize: 14, fontWeight: "800", color: "#7C313D", textAlign: "right", marginBottom: 12 },
+  sessionsText: { fontSize: 11, color: AppColors.textSubtle },
+  sectionTitle: { fontSize: 14, fontWeight: "800", color: AppColors.primary, textAlign: "right", marginBottom: 12 },
   specsGrid: { flexDirection: "row-reverse", gap: 10 },
-  specBox: { flex: 1, backgroundColor: "#FAF7F4", borderRadius: 14, padding: 12, alignItems: "center", borderWidth: 1, borderColor: "#ECE5DE" },
-  specLabel: { fontSize: 11, color: "#8E7D87", marginBottom: 4, fontWeight: "600" },
-  priceNum: { fontSize: 17, fontWeight: "900", color: "#7C313D" },
-  specValue: { fontSize: 14, fontWeight: "800", color: "#1F1A1B" },
-  messageBox: { backgroundColor: "#FAF7F4", borderRadius: 14, padding: 14, borderWidth: 1, borderColor: "#ECE5DE" },
+  specBox: { flex: 1, backgroundColor: AppColors.surfaceSoft, borderRadius: 14, padding: 12, alignItems: "center", borderWidth: 1, borderColor: AppColors.border },
+  specLabel: { fontSize: 11, color: AppColors.textSubtle, marginBottom: 4, fontWeight: "600" },
+  priceNum: { fontSize: 17, fontWeight: "900", color: AppColors.primary },
+  specValue: { fontSize: 14, fontWeight: "800", color: AppColors.text },
+  messageBox: { backgroundColor: AppColors.surfaceSoft, borderRadius: 14, padding: 14, borderWidth: 1, borderColor: AppColors.border },
   messageText: { fontSize: 13, color: "#4A3E45", lineHeight: 22, textAlign: "right" },
   bottomBar: {
     position: "absolute",
@@ -319,7 +320,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     gap: 10,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 8,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: -3 },
@@ -328,7 +329,7 @@ const styles = StyleSheet.create({
   },
   acceptBtn: {
     flex: 1,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     height: 48,
     borderRadius: 14,
     flexDirection: "row-reverse",
@@ -337,12 +338,12 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   acceptBtnText: { color: "#fff", fontSize: 15, fontWeight: "800" },
-  chatBtn: { width: 48, height: 48, borderRadius: 14, backgroundColor: "#FAF7F4", justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: "#ECE5DE" },
+  chatBtn: { width: 48, height: 48, borderRadius: 14, backgroundColor: AppColors.surfaceSoft, justifyContent: "center", alignItems: "center", borderWidth: 1, borderColor: AppColors.border },
   centerLoading: { flex: 1, justifyContent: "center", alignItems: "center", gap: 8 },
-  loadingText: { fontSize: 13, color: "#71717A" },
+  loadingText: { fontSize: 13, color: AppColors.gray500 },
   errorContainer: { flex: 1, justifyContent: "center", alignItems: "center", paddingHorizontal: 30, gap: 8 },
-  errorTitle: { fontSize: 16, fontWeight: "800", color: "#1F1A1B" },
-  errorSub: { fontSize: 12, color: "#8E7D87", textAlign: "center" },
-  backBtnAlt: { backgroundColor: "#7C313D", paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12, marginTop: 10 },
+  errorTitle: { fontSize: 16, fontWeight: "800", color: AppColors.text },
+  errorSub: { fontSize: 12, color: AppColors.textSubtle, textAlign: "center" },
+  backBtnAlt: { backgroundColor: AppColors.primary, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 12, marginTop: 10 },
   backBtnAltText: { color: "#fff", fontWeight: "700" },
 });

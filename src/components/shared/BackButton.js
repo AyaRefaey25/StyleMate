@@ -2,6 +2,7 @@ import React from "react";
 import { TouchableOpacity, StyleSheet } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
+import { AppColors } from "../../styles/colors";
 
 /**
  * زرار الرجوع الموحّد في التطبيق كله.
@@ -27,7 +28,7 @@ export default function BackButton({ variant = "light", onPress, style }) {
       accessibilityRole="button"
       accessibilityLabel="رجوع"
     >
-      <Ionicons name="arrow-forward" size={20} color={onDark ? "#FFFFFF" : "#1F1A1B"} />
+      <Ionicons name="arrow-forward" size={20} color={onDark ? AppColors.white : AppColors.text} />
     </TouchableOpacity>
   );
 }
@@ -37,9 +38,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     justifyContent: "center",
     alignItems: "center",
   },

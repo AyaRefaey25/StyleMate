@@ -19,6 +19,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { uploadImageToCloudinary, createWardrobeItem } from "../../../api/wardrobe";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import { AppColors } from "../../../styles/colors";
 const CATEGORIES = [
   { id: "top", label: "بلوزة / توب", icon: "shirt-outline" },
   { id: "bottom", label: "بنطلون / تنورة", icon: "file-tray-outline" },
@@ -118,7 +119,7 @@ const uploadRef = await uploadImageToCloudinary(processedUri, "wardrobe");
           disabled={isSaving}
           activeOpacity={0.7}
         >
-          <Ionicons name="close" size={20} color="#1F1A1B" />
+          <Ionicons name="close" size={20} color={AppColors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>تجهيز وتصنيف القطعة</Text>
         <View style={{ width: 34 }} />
@@ -128,7 +129,7 @@ const uploadRef = await uploadImageToCloudinary(processedUri, "wardrobe");
         <View style={styles.previewBox}>
           {isProcessing ? (
             <View style={styles.processingCenter}>
-              <ActivityIndicator size="large" color="#7C313D" />
+              <ActivityIndicator size="large" color={AppColors.primary} />
               <Text style={styles.processingTitle}>جارٍ تهيئة الصورة...</Text>
             </View>
           ) : (
@@ -158,7 +159,7 @@ const uploadRef = await uploadImageToCloudinary(processedUri, "wardrobe");
                     <Ionicons
                       name={cat.icon}
                       size={16}
-                      color={isSelected ? "#FFFFFF" : "#6B6264"}
+                      color={isSelected ? AppColors.white : AppColors.textMuted}
                     />
                     <Text style={[styles.catChipText, isSelected && styles.catChipTextActive]}>
                       {cat.label}
@@ -170,7 +171,7 @@ const uploadRef = await uploadImageToCloudinary(processedUri, "wardrobe");
 
             {isSaving && (
               <View style={styles.savingStateCard}>
-                <ActivityIndicator size="small" color="#7C313D" />
+                <ActivityIndicator size="small" color={AppColors.primary} />
                 <View style={styles.savingStateTextWrapper}>
                   <Text style={styles.savingStepTitle}>
                     {currentStep === 1
@@ -192,7 +193,7 @@ const uploadRef = await uploadImageToCloudinary(processedUri, "wardrobe");
                 <Text style={styles.saveButtonText}>جارٍ الحفظ...</Text>
               ) : (
                 <>
-                  <Ionicons name="cloud-upload-outline" size={18} color="#FFFFFF" />
+                  <Ionicons name="cloud-upload-outline" size={18} color={AppColors.white} />
                   <Text style={styles.saveButtonText}>حفظ في الخزانة</Text>
                 </>
               )}
@@ -205,48 +206,48 @@ const uploadRef = await uploadImageToCloudinary(processedUri, "wardrobe");
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FBF9F7" },
+  container: { flex: 1, backgroundColor: AppColors.background },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "space-between",
     paddingHorizontal: 18,
     paddingVertical: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
-  headerTitle: { fontSize: 16, fontWeight: "800", color: "#1F1A1B" },
+  headerTitle: { fontSize: 16, fontWeight: "800", color: AppColors.text },
   backBtn: {
     width: 34,
     height: 34,
     borderRadius: 17,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   content: { padding: 18 },
   previewBox: {
     height: 280,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 24,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     justifyContent: "center",
     alignItems: "center",
     overflow: "hidden",
   },
   processingCenter: { alignItems: "center", paddingHorizontal: 24 },
-  processingTitle: { fontSize: 14, fontWeight: "800", color: "#1F1A1B", marginTop: 12 },
+  processingTitle: { fontSize: 14, fontWeight: "800", color: AppColors.text, marginTop: 12 },
   imageWrapper: { width: "100%", height: "100%", alignItems: "center", justifyContent: "center" },
   isolatedImage: { width: "86%", height: "86%" },
   actionSection: { marginTop: 16 },
   sectionLabel: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 10,
     textAlign: "right",
   },
@@ -263,39 +264,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 9,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   catChipActive: {
-    backgroundColor: "#7C313D",
-    borderColor: "#7C313D",
+    backgroundColor: AppColors.primary,
+    borderColor: AppColors.primary,
   },
   catChipText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#6B6264",
+    color: AppColors.textMuted,
   },
   catChipTextActive: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontWeight: "700",
   },
   savingStateCard: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     padding: 14,
     borderRadius: 16,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     gap: 12,
     marginBottom: 14,
   },
   savingStateTextWrapper: { flex: 1, alignItems: "flex-end" },
-  savingStepTitle: { fontSize: 12, fontWeight: "700", color: "#1F1A1B" },
-  savingStepSub: { fontSize: 10.5, color: "#6B6264", marginTop: 2 },
+  savingStepTitle: { fontSize: 12, fontWeight: "700", color: AppColors.text },
+  savingStepSub: { fontSize: 10.5, color: AppColors.textMuted, marginTop: 2 },
   saveButton: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     height: 52,
     borderRadius: 16,
     flexDirection: "row-reverse",
@@ -303,11 +304,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
   },
   saveButtonDisabled: { opacity: 0.65 },
-  saveButtonText: { color: "#FFFFFF", fontSize: 14.5, fontWeight: "800" },
+  saveButtonText: { color: AppColors.white, fontSize: 14.5, fontWeight: "800" },
 });

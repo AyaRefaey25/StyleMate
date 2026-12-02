@@ -24,6 +24,7 @@ import { getArabicErrorMessage } from "../../utils/errorMessages";
 import { DATE_LOCALE } from "../../utils/locale";
 import BackButton from "../../components/shared/BackButton";
 import { FEATURES, IS_DEMO } from "../../config/appMode";
+import { AppColors } from "../../styles/colors";
 
 // نصيب المرافق من سعر الجلسة:
 // - الديمو: المرافق بياخد المبلغ كله كاش من العميل، ومفيش خصم (قرار آية 2026-12-02)
@@ -231,16 +232,16 @@ export default function EarningsScreen({ navigation }) {
       : "جلسة حديثة";
 
     // تحديد ألوان الشارة
-    let badgeBg = "#FAF7F4";
-    let badgeColor = "#B45309";
+    let badgeBg = AppColors.surfaceSoft;
+    let badgeColor = AppColors.warning;
     let badgeText = "معلقة بالوساطة";
 
     if (isCompleted) {
-      badgeBg = "#F4F6F2";
+      badgeBg = AppColors.surfaceSoft;
       badgeColor = "#2D4436";
       badgeText = "أرباح محررة";
     } else if (isCancelled) {
-      badgeBg = "#FAF1F2";
+      badgeBg = AppColors.primaryLight;
       badgeColor = "#8C4A50";
       badgeText = "موعد ملغي";
     }
@@ -257,7 +258,7 @@ export default function EarningsScreen({ navigation }) {
           <Text
             style={[
               styles.txAmount,
-              { color: isCancelled ? "#8A8183" : isCompleted ? "#7C313D" : "#B45309" },
+              { color: isCancelled ? AppColors.textSubtle : isCompleted ? AppColors.primary : AppColors.warning },
             ]}
           >
             {isCancelled ? "" : "+"}{item.amount} <Text style={styles.txCurrency}>ج.م</Text>
@@ -288,7 +289,7 @@ export default function EarningsScreen({ navigation }) {
 
       {loading ? (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color="#7C313D" />
+          <ActivityIndicator size="large" color={AppColors.primary} />
         </View>
       ) : (
         <FlatList
@@ -298,7 +299,7 @@ export default function EarningsScreen({ navigation }) {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#7C313D" />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={AppColors.primary} />
           }
           ListHeaderComponent={
             <View>
@@ -306,7 +307,7 @@ export default function EarningsScreen({ navigation }) {
               <View style={styles.walletPass}>
                 <View style={styles.passHeaderRow}>
                   <View style={styles.passChip}>
-                    <Ionicons name={FEATURES.payouts ? "shield-checkmark" : "cash-outline"} size={14} color="#DFCEB4" />
+                    <Ionicons name={FEATURES.payouts ? "shield-checkmark" : "cash-outline"} size={14} color={AppColors.gold} />
                     <Text style={styles.passChipText}>{FEATURES.payouts ? "محفظة آمنة" : "الدفع نقداً عند المقابلة"}</Text>
                   </View>
                   <Text style={styles.passBrand}>Murafiq Pay</Text>
@@ -329,7 +330,7 @@ export default function EarningsScreen({ navigation }) {
                     activeOpacity={0.85}
                     onPress={() => navigation.navigate("PayoutSettings")}
                   >
-                    <Ionicons name="card-outline" size={17} color="#1F1A1B" />
+                    <Ionicons name="card-outline" size={17} color={AppColors.text} />
                     <Text style={styles.passActionText}>إعداد وسيلة استلام المستحقات</Text>
                   </TouchableOpacity>
                 ) : null}
@@ -339,7 +340,7 @@ export default function EarningsScreen({ navigation }) {
               <View style={styles.statsRow}>
                 <View style={styles.statBox}>
                   <View style={styles.statIconWrap}>
-                    <Ionicons name="hourglass-outline" size={17} color="#B45309" />
+                    <Ionicons name="hourglass-outline" size={17} color={AppColors.warning} />
                   </View>
                   <Text style={styles.statValue}>{stats.escrowBalance} ج.م</Text>
                   <Text style={styles.statLabel}>
@@ -349,7 +350,7 @@ export default function EarningsScreen({ navigation }) {
 
                 <View style={styles.statBox}>
                   <View style={styles.statIconWrap}>
-                    <Ionicons name="trending-up-outline" size={17} color="#7C313D" />
+                    <Ionicons name="trending-up-outline" size={17} color={AppColors.primary} />
                   </View>
                   <Text style={styles.statValue}>{stats.totalEarnings} ج.م</Text>
                   <Text style={styles.statLabel}>إجمالي الأرباح المحققة</Text>
@@ -362,7 +363,7 @@ export default function EarningsScreen({ navigation }) {
           ListEmptyComponent={
             <View style={styles.emptyCard}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="receipt-outline" size={26} color="#7C313D" />
+                <Ionicons name="receipt-outline" size={26} color={AppColors.primary} />
               </View>
               <Text style={styles.emptyTitle}>لا توجد معاملات مسجلة بعد</Text>
               <Text style={styles.emptySub}>
@@ -424,7 +425,7 @@ export default function EarningsScreen({ navigation }) {
                     ? "عنوان الدفع IPA أو رقم الهاتف المسجل بإنستاباي"
                     : "رقم المحفظة (فودافون كاش، أورنج...)"
                 }
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={accountNumber}
                 onChangeText={setAccountNumber}
                 textAlign="right"
@@ -434,7 +435,7 @@ export default function EarningsScreen({ navigation }) {
                 <TextInput
                   style={styles.modalInput}
                   placeholder="اسم البنك (مثال: البنك الأهلي، CIB...)"
-                  placeholderTextColor="#A89F97"
+                  placeholderTextColor={AppColors.placeholder}
                   value={bankName}
                   onChangeText={setBankName}
                   textAlign="right"
@@ -442,7 +443,7 @@ export default function EarningsScreen({ navigation }) {
                 <TextInput
                   style={styles.modalInput}
                   placeholder="اسم المستفيد الرباعي المسجل بالبنك"
-                  placeholderTextColor="#A89F97"
+                  placeholderTextColor={AppColors.placeholder}
                   value={beneficiaryName}
                   onChangeText={setBeneficiaryName}
                   textAlign="right"
@@ -450,7 +451,7 @@ export default function EarningsScreen({ navigation }) {
                 <TextInput
                   style={[styles.modalInput, { textTransform: "uppercase" }]}
                   placeholder="رقم الآيبان (IBAN) يبدأ بـ EG..."
-                  placeholderTextColor="#A89F97"
+                  placeholderTextColor={AppColors.placeholder}
                   value={iban}
                   onChangeText={setIban}
                   textAlign="right"
@@ -467,7 +468,7 @@ export default function EarningsScreen({ navigation }) {
                 activeOpacity={0.85}
               >
                 {savingAccount ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={AppColors.white} size="small" />
                 ) : (
                   <Text style={styles.modalSaveText}>تأكيد وحفظ البيانات</Text>
                 )}
@@ -490,7 +491,7 @@ export default function EarningsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FBF9F7" },
+  container: { flex: 1, backgroundColor: AppColors.background },
   centerContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
 
   header: {
@@ -500,21 +501,21 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === "android" ? 36 : 14,
     paddingBottom: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
-  headerTitle: { fontSize: 18, fontWeight: "800", color: "#1F1A1B" },
+  headerTitle: { fontSize: 18, fontWeight: "800", color: AppColors.text },
   listContent: { padding: 18, paddingBottom: 40 },
 
   /* بطاقة الرصيد الفاخرة */
   walletPass: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 24,
     padding: 22,
     marginBottom: 20,
     elevation: 4,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.25,
     shadowRadius: 10,
@@ -529,7 +530,7 @@ const styles = StyleSheet.create({
     fontFamily: Platform.OS === "ios" ? "Georgia" : "serif",
     fontSize: 16,
     fontWeight: "800",
-    color: "#DFCEB4",
+    color: AppColors.gold,
     letterSpacing: 0.8,
   },
   passChip: {
@@ -544,7 +545,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255, 255, 255, 0.15)",
   },
   passChipText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 11,
     fontWeight: "700",
   },
@@ -553,7 +554,7 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   passAmountLabel: {
-    color: "#E8DCC4",
+    color: AppColors.gold,
     fontSize: 12.5,
     fontWeight: "600",
     marginBottom: 6,
@@ -566,16 +567,16 @@ const styles = StyleSheet.create({
   passAmountNumber: {
     fontSize: 38,
     fontWeight: "900",
-    color: "#FFFFFF",
+    color: AppColors.white,
     letterSpacing: -0.5,
   },
   passCurrency: {
     fontSize: 16,
     fontWeight: "700",
-    color: "#DFCEB4",
+    color: AppColors.gold,
   },
   passActionBtn: {
-    backgroundColor: "#E8DCC4",
+    backgroundColor: AppColors.gold,
     borderRadius: 16,
     paddingVertical: 12,
     paddingHorizontal: 16,
@@ -585,7 +586,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   passActionText: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontSize: 13,
     fontWeight: "800",
   },
@@ -598,12 +599,12 @@ const styles = StyleSheet.create({
   },
   statBox: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     padding: 14,
     alignItems: "center",
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -615,7 +616,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 2,
@@ -623,11 +624,11 @@ const styles = StyleSheet.create({
   statValue: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   statLabel: {
     fontSize: 11,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontWeight: "600",
     textAlign: "center",
   },
@@ -635,19 +636,19 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
     marginBottom: 12,
   },
 
   /* كروت المعاملات */
   txCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     padding: 16,
     marginBottom: 10,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -686,7 +687,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     marginVertical: 10,
   },
   txBottom: {
@@ -697,16 +698,16 @@ const styles = StyleSheet.create({
   txClientName: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 2,
   },
   txService: {
     fontSize: 11.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
   },
   txDate: {
     fontSize: 11,
-    color: "#8A8183",
+    color: AppColors.textSubtle,
   },
 
   emptyCard: {
@@ -714,9 +715,9 @@ const styles = StyleSheet.create({
     paddingVertical: 36,
     paddingHorizontal: 20,
     borderRadius: 20,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     gap: 6,
     marginTop: 8,
   },
@@ -724,7 +725,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 6,
@@ -732,11 +733,11 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 14.5,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   emptySub: {
     fontSize: 12,
-    color: "#8A8183",
+    color: AppColors.textSubtle,
     textAlign: "center",
     lineHeight: 18,
   },
@@ -748,7 +749,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   modalCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 22,
@@ -760,18 +761,18 @@ const styles = StyleSheet.create({
     width: 38,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#ECE5DE",
+    backgroundColor: AppColors.border,
     marginBottom: 16,
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 4,
   },
   modalSubtitle: {
     fontSize: 12.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     marginBottom: 18,
     textAlign: "center",
   },
@@ -786,33 +787,33 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
-    backgroundColor: "#FBF9F7",
+    borderColor: AppColors.border,
+    backgroundColor: AppColors.background,
     alignItems: "center",
   },
   modalTabActive: {
-    borderColor: "#7C313D",
-    backgroundColor: "#FAF7F4",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.surfaceSoft,
   },
   modalTabText: {
     fontSize: 12,
     fontWeight: "600",
-    color: "#6B6264",
+    color: AppColors.textMuted,
   },
   modalTabTextActive: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "800",
   },
   modalInput: {
     width: "100%",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 14,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 13.5,
-    color: "#1F1A1B",
+    color: AppColors.text,
     outlineWidth: 0,
   },
   modalActions: {
@@ -821,18 +822,18 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
   modalSaveBtn: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     paddingVertical: 14,
     alignItems: "center",
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
   },
   modalSaveText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontWeight: "800",
     fontSize: 14.5,
   },
@@ -841,7 +842,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   modalCancelText: {
-    color: "#8A8183",
+    color: AppColors.textSubtle,
     fontWeight: "600",
     fontSize: 13,
   },

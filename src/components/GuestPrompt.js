@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../context/AuthContext";
+import { AppColors } from "../styles/colors";
 
 const DEFAULT_TITLE = "سجّل دخولك للمتابعة";
 const DEFAULT_MESSAGE =
@@ -29,7 +30,7 @@ export default function GuestPrompt({
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         <View style={styles.iconOval}>
-          <Ionicons name={icon} size={40} color="#7C313D" />
+          <Ionicons name={icon} size={40} color={AppColors.primary} />
           <View style={styles.accentLine} />
         </View>
 
@@ -87,7 +88,7 @@ export const withGuestGuard = (Screen, options = {}) => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   content: {
     flex: 1,
@@ -99,9 +100,9 @@ const styles = StyleSheet.create({
     width: 130,
     height: 160,
     borderRadius: 70,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1.5,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 28,
@@ -114,20 +115,20 @@ const styles = StyleSheet.create({
   accentLine: {
     width: 24,
     height: 2,
-    backgroundColor: "#DFCEB4",
+    backgroundColor: AppColors.gold,
     borderRadius: 2,
     marginTop: 10,
   },
   title: {
     fontSize: 22,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "center",
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 13,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     textAlign: "center",
     lineHeight: 20,
     marginBottom: 28,
@@ -136,18 +137,18 @@ const styles = StyleSheet.create({
   primaryButton: {
     width: "100%",
     height: 50,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
   },
   primaryButtonText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
   },
   backButtonText: {
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontSize: 13,
     fontWeight: "700",
   },

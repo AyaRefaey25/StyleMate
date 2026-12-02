@@ -16,17 +16,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { AuthContext } from "../../context/AuthContext";
 import { useNotification } from "../../context/NotificationContext";
 import NotificationSection from "../../components/Notifications/NotificationSection";
+import { AppColors } from "../../styles/colors";
 
 const THEME = {
-  primary: "#7C313D",
-  primaryLight: "#FAF3F5",
-  primaryBorder: "#EAD7DC",
-  charcoal: "#1F1A1B",
-  muted: "#8A8183",
-  bg: "#FAF8FC",
-  border: "#EDE8E3",
-  gold: "#9E7844",
-  card: "#FFFFFF",
+  primary: AppColors.primary,
+  primaryLight: AppColors.primaryLight,
+  primaryBorder: AppColors.primaryBorder,
+  charcoal: AppColors.text,
+  muted: AppColors.textSubtle,
+  bg: AppColors.backgroundLavender,
+  border: AppColors.border,
+  gold: AppColors.goldDark,
+  card: AppColors.white,
 };
 
 /* ------------------------------------------------------------------ */
@@ -1106,7 +1107,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  unreadBadgeNumber: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
+  unreadBadgeNumber: { color: AppColors.white, fontSize: 12, fontWeight: "800" },
   unreadBannerText: {
     flex: 1,
     fontSize: 12.5,

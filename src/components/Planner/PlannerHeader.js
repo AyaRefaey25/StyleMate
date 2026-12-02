@@ -7,6 +7,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import DayTimeline from "./DayTimeline";
+import { AppColors } from "../../styles/colors";
 
 export default function PlannerHeader({
   selectedDay,
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
 
   date: {
     marginTop: 4,
-    color: "#6B7280",
+    color: AppColors.gray500,
     fontSize: 15,
   },
 

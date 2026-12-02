@@ -4,6 +4,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../styles/theme';
+import { AppColors } from "../styles/colors";
 
 export default function PaymentCard({
 
@@ -89,7 +90,7 @@ height:48,
 
 borderRadius:14,
 
-backgroundColor:"#fdeef4",
+backgroundColor:AppColors.primarySoft,
 
 justifyContent:"center",
 

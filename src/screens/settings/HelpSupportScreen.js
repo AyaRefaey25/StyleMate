@@ -13,6 +13,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 
 export default function HelpSupportScreen({ navigation }) {
   const { user } = useContext(AuthContext);
@@ -118,7 +119,7 @@ export default function HelpSupportScreen({ navigation }) {
                 <Ionicons
                   name={isOpen ? "chevron-up" : "chevron-down"}
                   size={18}
-                  color="#A82D60"
+                  color={AppColors.rose}
                 />
                 <Text style={styles.faqQuestion}>{faq.q}</Text>
               </View>
@@ -132,7 +133,7 @@ export default function HelpSupportScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -142,20 +143,20 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#EFE8ED",
+    borderBottomColor: AppColors.borderMauve,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.textPlum },
   content: { padding: 16 },
-  sectionHeader: { fontSize: 15, fontWeight: "800", color: "#2A1820", marginBottom: 12, textAlign: "right" },
+  sectionHeader: { fontSize: 15, fontWeight: "800", color: AppColors.textPlum, marginBottom: 12, textAlign: "right" },
   faqCard: {
     backgroundColor: "#fff",
     borderRadius: 16,
     padding: 14,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: "#EFE8ED",
+    borderColor: AppColors.borderMauve,
   },
   faqTitleRow: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
-  faqQuestion: { fontSize: 13, fontWeight: "700", color: "#18181B", flex: 1, textAlign: "right", marginLeft: 8 },
-  faqAnswer: { fontSize: 12, color: "#6B5964", marginTop: 10, lineHeight: 18, textAlign: "right" },
+  faqQuestion: { fontSize: 13, fontWeight: "700", color: AppColors.text, flex: 1, textAlign: "right", marginLeft: 8 },
+  faqAnswer: { fontSize: 12, color: AppColors.textMuted, marginTop: 10, lineHeight: 18, textAlign: "right" },
 });

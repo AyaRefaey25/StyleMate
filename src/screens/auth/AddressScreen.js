@@ -14,6 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAuth } from "../../context/useAuth";
 import { getGovernorates, getCitiesByGovernorate } from "../../api/locations";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 
 export default function PhoneNumberScreen({ navigation }) {
   const { user, updateProfileLocal } = useAuth();
@@ -197,7 +198,7 @@ export default function PhoneNumberScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   content: { padding: 24, flex: 1 },
   backButton: { marginBottom: 20 },
   title: {
@@ -221,7 +222,7 @@ const styles = StyleSheet.create({
   countryCode: {
     backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: "#E5DCE3",
+    borderColor: AppColors.primaryBorder,
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 14,
@@ -233,7 +234,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E5DCE3",
+    borderColor: AppColors.primaryBorder,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 15,
@@ -250,7 +251,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E5DCE3",
+    borderColor: AppColors.primaryBorder,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 15,
@@ -264,7 +265,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E5DCE3",
+    borderColor: AppColors.primaryBorder,
     marginTop: 8,
     overflow: "hidden",
   },
@@ -272,7 +273,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F3EEF3",
+    borderBottomColor: AppColors.borderMauve,
   },
   suggestionText: {
     fontSize: 14,

@@ -34,25 +34,26 @@ import { DATE_LOCALE } from "../utils/locale";
 import BackButton from "../components/shared/BackButton";
 // نسخة التطبيق (demo أو v1) من مكان واحد. في الكود القديم "V1" كان معناها الديمو
 import { IS_DEMO } from "../config/appMode";
+import { AppColors } from "../styles/colors";
 
 // ارتفاع شريط تنقل المرافق العائم تقريباً (يُستخدم لو React Navigation ما بلّغ بارتفاعه)
 const TAB_BAR_FALLBACK = 84;
 
 const C = {
-  primary: "#6B1D2F",
+  primary: AppColors.primaryDeep,
   primaryDark: "#4E1222",
-  bg: "#F5EEE6",
-  beige: "#F1E5D5",
-  mauve: "#EFE6EE",
-  card: "#FFFFFF",
-  text: "#2D2427",
-  muted: "#7A6E75",
-  border: "#EADFD3",
+  bg: AppColors.cream,
+  beige: AppColors.beige,
+  mauve: AppColors.borderMauve,
+  card: AppColors.white,
+  text: AppColors.text,
+  muted: AppColors.textMuted,
+  border: AppColors.beige,
   gold: "#C8A15A",
-  goldSoft: "#F3E7D8",
-  starEmpty: "#E3D6C4",
+  goldSoft: AppColors.beige,
+  starEmpty: AppColors.gold,
   danger: "#9B2C2C",
-  dangerSoft: "#F7E4E1",
+  dangerSoft: AppColors.border,
 };
 
 const CASH_OTP_FIELDS = [
@@ -214,9 +215,9 @@ const formatCountdown = (milliseconds) => {
 function InfoCard({ icon, title, tone = "white", compact = false, children }) {
   const tones = {
     white: { bg: C.card, bubble: C.beige, icon: C.primary, title: C.text },
-    beige: { bg: C.beige, bubble: "#FFFFFF", icon: C.primary, title: C.text },
-    mauve: { bg: C.mauve, bubble: "#FFFFFF", icon: C.primary, title: C.text },
-    dark: { bg: C.primaryDark, bubble: "rgba(255,255,255,0.14)", icon: C.goldSoft, title: "#FFFFFF" },
+    beige: { bg: C.beige, bubble: AppColors.white, icon: C.primary, title: C.text },
+    mauve: { bg: C.mauve, bubble: AppColors.white, icon: C.primary, title: C.text },
+    dark: { bg: C.primaryDark, bubble: "rgba(255,255,255,0.14)", icon: C.goldSoft, title: AppColors.white },
   }[tone];
 
   return (
@@ -1150,9 +1151,9 @@ export default function BookingDetailsScreen({ navigation, route }) {
     : isCancelled
     ? { icon: "close-circle", text: "تم إلغاء هذا الموعد", bg: C.dangerSoft, fg: C.danger, border: "#EBC9C4" }
     : isCompleted
-      ? { icon: "checkmark-done-circle", text: "تم اكتمال هذه الجلسة بنجاح", bg: C.primaryDark, fg: "#FFFFFF", border: C.primaryDark, iconColor: C.gold }
+      ? { icon: "checkmark-done-circle", text: "تم اكتمال هذه الجلسة بنجاح", bg: C.primaryDark, fg: AppColors.white, border: C.primaryDark, iconColor: C.gold }
       : isInProgress
-        ? { icon: "play-circle", text: "الجلسة جارية الآن (تم تسجيل الوصول)", bg: C.goldSoft, fg: C.primaryDark, border: "#E6D3B3", iconColor: C.primary }
+        ? { icon: "play-circle", text: "الجلسة جارية الآن (تم تسجيل الوصول)", bg: C.goldSoft, fg: C.primaryDark, border: AppColors.gold, iconColor: C.primary }
         : currentUserCheckedIn && !counterpartCheckedIn
           ? {
               icon: "time-outline",
@@ -1183,10 +1184,10 @@ export default function BookingDetailsScreen({ navigation, route }) {
     ? {
         icon: "pause-circle-outline",
         text: "تم تعليق الجلسة لوجود بلاغ قيد المراجعة من الإدارة",
-        bg: "#F4EEF0",
-        fg: "#7C313D",
-        border: "#E8D8DB",
-        iconColor: "#7C313D",
+        bg: AppColors.primarySoft,
+        fg: AppColors.primary,
+        border: AppColors.primaryBorderDeep,
+        iconColor: AppColors.primary,
       }
     : hasNoShowDispute && !canViewNoShowDetails
       ? {
@@ -1308,12 +1309,12 @@ export default function BookingDetailsScreen({ navigation, route }) {
                   }
                 >
                   <Text style={styles.noShowResponseButtonText}>تقديم الرد الرسمي</Text>
-                  <Ionicons name="chevron-back" size={17} color="#FFFFFF" />
+                  <Ionicons name="chevron-back" size={17} color={AppColors.white} />
                 </TouchableOpacity>
               )}
             </View>
             <View style={styles.noShowBannerIcon}>
-              <Ionicons name="lock-closed-outline" size={22} color="#6B1D2F" />
+              <Ionicons name="lock-closed-outline" size={22} color={AppColors.primaryDeep} />
             </View>
           </View>
         ) : (
@@ -1345,7 +1346,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
                       }
                     >
                       <Text style={styles.noShowResponseButtonText}>تقديم الرد الرسمي الآن</Text>
-                      <Ionicons name="chevron-back" size={17} color="#FFFFFF" />
+                      <Ionicons name="chevron-back" size={17} color={AppColors.white} />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -1353,7 +1354,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
                   <Ionicons
                     name={showClientResponseStatus ? "time-outline" : "shield-outline"}
                     size={22}
-                    color="#6B1D2F"
+                    color={AppColors.primaryDeep}
                   />
                 </View>
               </View>
@@ -1407,7 +1408,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
                 action={
                   meetingAddress || meetingCoords ? (
                     <TouchableOpacity style={styles.mapBtn} onPress={handleOpenMap} activeOpacity={0.85}>
-                      <Ionicons name="navigate" size={15} color="#FFFFFF" />
+                      <Ionicons name="navigate" size={15} color={AppColors.white} />
                       <Text style={styles.mapBtnText}>الخريطة</Text>
                     </TouchableOpacity>
                   ) : null
@@ -1440,7 +1441,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
                     ? formatCountdown(remainingSessionMs)
                     : `+${formatCountdown(overtimeMs)}`}
                 </Text>
-                <Ionicons name="hourglass-outline" size={22} color="#7C313D" />
+                <Ionicons name="hourglass-outline" size={22} color={AppColors.primary} />
               </View>
             )}
 
@@ -1455,7 +1456,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
               </View>
 
               <View style={[styles.payBadge, isCashCollected || isPaid ? styles.payBadgePaid : styles.payBadgeUnpaid]}>
-                <Text style={[styles.payBadgeText, isCashCollected || isPaid ? { color: C.primaryDark } : { color: "#FFFFFF" }]}>
+                <Text style={[styles.payBadgeText, isCashCollected || isPaid ? { color: C.primaryDark } : { color: AppColors.white }]}>
                   {isCashCollected || isPaid
                     ? "تم تأكيد استلام المبلغ النقدي بنجاح"
                     : IS_DEMO
@@ -1504,7 +1505,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
                             value={cashOtp}
                             onChangeText={(t) => setCashOtp(t.replace(/[^0-9]/g, "").slice(0, 4))}
                             placeholder="• • • •"
-                            placeholderTextColor="#C4B9B4"
+                            placeholderTextColor={AppColors.placeholder}
                             keyboardType="number-pad"
                             maxLength={4}
                             textAlign="center"
@@ -1754,7 +1755,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
               <TextInput
                 style={styles.modalInput}
                 placeholder="اكتب ملاحظاتك هنا..."
-                placeholderTextColor="#A89F97"
+                placeholderTextColor={AppColors.placeholder}
                 value={comment}
                 onChangeText={setComment}
                 textAlign="right"
@@ -1798,11 +1799,11 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     justifyContent: "center",
     alignItems: "center",
     elevation: 3,
-    shadowColor: "#30242B",
+    shadowColor: AppColors.textPlum,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
@@ -1813,7 +1814,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     paddingVertical: 9,
     paddingHorizontal: 12,
     borderRadius: 16,
@@ -1851,7 +1852,7 @@ const styles = StyleSheet.create({
     backgroundColor: C.primary,
     justifyContent: "center",
   },
-  statusBackButtonText: { color: "#FFFFFF", fontSize: 14.5, fontWeight: "800" },
+  statusBackButtonText: { color: AppColors.white, fontSize: 14.5, fontWeight: "800" },
 
   /* البانرات */
   banner: {
@@ -1872,9 +1873,9 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 14,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1883,18 +1884,18 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     borderWidth: 1,
-    borderColor: "#E8D8DB",
+    borderColor: AppColors.primaryBorderDeep,
     borderRadius: 18,
     padding: 14,
     marginBottom: 14,
   },
   sessionTimerCopy: { flex: 1, alignItems: "flex-end" },
-  sessionTimerTitle: { fontSize: 13, fontWeight: "800", color: "#7C313D" },
+  sessionTimerTitle: { fontSize: 13, fontWeight: "800", color: AppColors.primary },
   sessionTimerHint: { fontSize: 11, color: C.muted, marginTop: 4, textAlign: "right", lineHeight: 17 },
   sessionTimerValue: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontSize: 19,
     fontWeight: "900",
     fontVariant: ["tabular-nums"],
@@ -1903,26 +1904,26 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     borderRadius: 20,
     padding: 14,
     marginBottom: 14,
   },
-  noShowBannerTitle: { fontSize: 13.5, fontWeight: "900", color: "#6B1D2F" },
-  noShowBannerSub: { fontSize: 11.5, color: "#6B1D2F", marginTop: 3, textAlign: "right", lineHeight: 18 },
+  noShowBannerTitle: { fontSize: 13.5, fontWeight: "900", color: AppColors.primaryDeep },
+  noShowBannerSub: { fontSize: 11.5, color: AppColors.primaryDeep, marginTop: 3, textAlign: "right", lineHeight: 18 },
   noShowResponseButton: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#6B1D2F",
+    backgroundColor: AppColors.primaryDeep,
     borderRadius: 12,
     paddingVertical: 9,
     paddingHorizontal: 12,
     marginTop: 10,
   },
-  noShowResponseButtonText: { color: "#FFFFFF", fontSize: 12, fontWeight: "800" },
+  noShowResponseButtonText: { color: AppColors.white, fontSize: 12, fontWeight: "800" },
 
   /* بطاقة الشخص */
   personCard: {
@@ -1936,7 +1937,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
     elevation: 3,
-    shadowColor: "#30242B",
+    shadowColor: AppColors.textPlum,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.07,
     shadowRadius: 14,
@@ -1978,7 +1979,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
     elevation: 3,
-    shadowColor: "#30242B",
+    shadowColor: AppColors.textPlum,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.07,
     shadowRadius: 14,
@@ -2015,7 +2016,7 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     borderRadius: 14,
   },
-  mapBtnText: { fontSize: 12, fontWeight: "800", color: "#FFFFFF" },
+  mapBtnText: { fontSize: 12, fontWeight: "800", color: AppColors.white },
 
   /* الدفع */
   priceRow: {
@@ -2027,7 +2028,7 @@ const styles = StyleSheet.create({
   priceRowCompact: { marginBottom: 8 },
   priceLabel: { fontSize: 13, color: "rgba(255,255,255,0.72)", fontWeight: "700" },
   priceWrap: { flexDirection: "row-reverse", alignItems: "baseline", gap: 5 },
-  priceNum: { fontSize: 24, fontWeight: "900", color: "#FFFFFF" },
+  priceNum: { fontSize: 24, fontWeight: "900", color: AppColors.white },
   priceCurrency: { fontSize: 14, fontWeight: "800", color: C.goldSoft },
   payBadge: {
     flexDirection: "row-reverse",
@@ -2049,7 +2050,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 240,
     height: 58,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.5,
     borderColor: C.primary,
     borderRadius: 18,
@@ -2060,7 +2061,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   otpDisplay: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.5,
     borderColor: C.primary,
     borderRadius: 20,
@@ -2075,7 +2076,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 8,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     padding: 13,
     borderRadius: 16,
     marginBottom: 10,
@@ -2092,7 +2093,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 8,
   },
-  primaryBtnText: { color: "#FFFFFF", fontSize: 14.5, fontWeight: "800" },
+  primaryBtnText: { color: AppColors.white, fontSize: 14.5, fontWeight: "800" },
   ghostBtn: {
     height: 46,
     flexDirection: "row-reverse",
@@ -2100,7 +2101,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 7,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
   },
   ghostBtnText: { color: C.primary, fontSize: 13, fontWeight: "800" },
   btnDisabled: { opacity: 0.55 },
@@ -2126,7 +2127,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  reviewTitle: { flex: 1, fontSize: 14.5, fontWeight: "800", color: "#FFFFFF", textAlign: "right" },
+  reviewTitle: { flex: 1, fontSize: 14.5, fontWeight: "800", color: AppColors.white, textAlign: "right" },
   reviewScoreRow: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -2149,14 +2150,14 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     paddingHorizontal: 18,
     paddingTop: 14,
     paddingBottom: Platform.OS === "ios" ? 30 : 18,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     elevation: 12,
-    shadowColor: "#30242B",
+    shadowColor: AppColors.textPlum,
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -2171,7 +2172,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   bottomBtnGold: { backgroundColor: C.goldSoft, borderWidth: 1, borderColor: C.gold },
-  bottomBtnText: { color: "#FFFFFF", fontSize: 14.5, fontWeight: "800" },
+  bottomBtnText: { color: AppColors.white, fontSize: 14.5, fontWeight: "800" },
 
   /* نافذة التقييم */
   overlay: {
@@ -2200,7 +2201,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 4,
@@ -2225,11 +2226,11 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     paddingHorizontal: 13,
     paddingVertical: 9,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
   },
   chipSelected: { backgroundColor: C.primary, borderColor: C.primary },
   chipText: { fontSize: 12, fontWeight: "700", color: C.muted },
-  chipTextSelected: { color: "#FFFFFF" },
+  chipTextSelected: { color: AppColors.white },
   modalInputLabel: { fontSize: 12.5, fontWeight: "800", color: C.text, alignSelf: "flex-end", marginBottom: 8 },
   modalInput: {
     width: "100%",
@@ -2240,7 +2241,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     fontSize: 13.5,
     marginBottom: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     minHeight: 84,
     textAlignVertical: "top",
     color: C.text,

@@ -18,6 +18,7 @@ import { getMyReviews } from "../../../api/reviews";
 import { getReviewList } from "../../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 
 const stylistMenuItems = [
   { icon: "person-outline", label: "تعديل الملف المهني", screen: "EditProfile" },
@@ -96,7 +97,7 @@ export default function ProfileScreen({ navigation }) {
     if (verificationStatus === "verified") {
       return (
         <View style={[styles.bannerBox, styles.verifiedBox]}>
-          <Ionicons name="checkmark-circle" size={22} color="#7C313D" />
+          <Ionicons name="checkmark-circle" size={22} color={AppColors.primary} />
           <Text style={[styles.bannerText, styles.verifiedText]}>حسابك موثق ومعتمد رسمياً ✔</Text>
         </View>
       );
@@ -109,7 +110,7 @@ export default function ProfileScreen({ navigation }) {
           activeOpacity={0.8}
           onPress={() => navigation.navigate("VerificationPending", { fromProfile: true })}
         >
-          <Ionicons name="time-outline" size={22} color="#7C313D" />
+          <Ionicons name="time-outline" size={22} color={AppColors.primary} />
           <Text style={[styles.bannerText, styles.pendingText]}>مستنداتك قيد التدقيق والمراجعة من الإدارة...</Text>
         </TouchableOpacity>
       );
@@ -121,12 +122,12 @@ export default function ProfileScreen({ navigation }) {
         onPress={() => navigation.navigate("Verification")}
         activeOpacity={0.8}
       >
-        <Ionicons name="shield-outline" size={22} color="#7C313D" />
+        <Ionicons name="shield-outline" size={22} color={AppColors.primary} />
         <View style={styles.bannerTextContainer}>
           <Text style={styles.verifyTitle}>حسابك غير موثق</Text>
           <Text style={styles.verifySubtitle}>اضغط هنا لرفع مستندات الهوية وتوثيق حسابك رسمياً</Text>
         </View>
-        <Ionicons name="chevron-back" size={20} color="#A89F97" />
+        <Ionicons name="chevron-back" size={20} color={AppColors.placeholder} />
       </TouchableOpacity>
     );
   };
@@ -134,7 +135,7 @@ export default function ProfileScreen({ navigation }) {
   if (loading) {
     return (
       <SafeAreaView style={[styles.screenContainer, styles.centered]}>
-        <ActivityIndicator size="large" color="#7C313D" />
+        <ActivityIndicator size="large" color={AppColors.primary} />
       </SafeAreaView>
     );
   }
@@ -143,13 +144,13 @@ export default function ProfileScreen({ navigation }) {
     <View style={styles.screenContainer}>
       {/* التدرج الطولي الناعم */}
       <View style={styles.gradientColumnsContainer} pointerEvents="none">
-        <View style={[styles.gradientBar, { backgroundColor: "#EBD8DC" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F3E7EA" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F9F3F4" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#FDFBF9" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F9F3F4" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F3E7EA" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#EBD8DC" }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryBorderDeep }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.borderMauve }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryLight }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.background }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryLight }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.borderMauve }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryBorderDeep }]} />
       </View>
 
       <View style={styles.topAura} pointerEvents="none" />
@@ -171,7 +172,7 @@ export default function ProfileScreen({ navigation }) {
                 <Image source={{ uri: user.profileImage }} style={styles.avatarImage} />
               ) : (
                 <View style={styles.avatarPlaceholder}>
-                  <Ionicons name="person" size={32} color="#7C313D" />
+                  <Ionicons name="person" size={32} color={AppColors.primary} />
                 </View>
               )}
             </View>
@@ -199,7 +200,7 @@ export default function ProfileScreen({ navigation }) {
                         key={star}
                         name={star <= Number(review.rating) ? "star" : "star-outline"}
                         size={14}
-                        color="#DFCEB4"
+                        color={AppColors.gold}
                       />
                     ))}
                   </View>
@@ -246,7 +247,7 @@ export default function ProfileScreen({ navigation }) {
                   >
                     <View style={styles.menuItemRight}>
                       <View style={styles.iconCircle}>
-                        <Ionicons name={item.icon} size={20} color="#7C313D" />
+                        <Ionicons name={item.icon} size={20} color={AppColors.primary} />
                         {showRedBadge && <View style={styles.redBadgeDot} />}
                       </View>
                       <Text style={styles.menuLabel}>{item.label}</Text>
@@ -260,7 +261,7 @@ export default function ProfileScreen({ navigation }) {
                           </Text>
                         </View>
                       )}
-                      <Ionicons name="chevron-back" size={18} color="#A89F97" />
+                      <Ionicons name="chevron-back" size={18} color={AppColors.placeholder} />
                     </View>
                   </TouchableOpacity>
                   {!isLast && <View style={styles.separator} />}
@@ -277,12 +278,12 @@ export default function ProfileScreen({ navigation }) {
               onPress={() => navigation.navigate("Settings")}
             >
               <View style={styles.menuItemRight}>
-                <View style={[styles.iconCircle, { backgroundColor: "#F7EEF0" }]}>
-                  <Ionicons name="settings-outline" size={20} color="#7C313D" />
+                <View style={[styles.iconCircle, { backgroundColor: AppColors.primarySoft }]}>
+                  <Ionicons name="settings-outline" size={20} color={AppColors.primary} />
                 </View>
                 <Text style={styles.menuLabel}>الإعدادات العامة</Text>
               </View>
-              <Ionicons name="chevron-back" size={18} color="#A89F97" />
+              <Ionicons name="chevron-back" size={18} color={AppColors.placeholder} />
             </TouchableOpacity>
           </View>
 
@@ -296,7 +297,7 @@ export default function ProfileScreen({ navigation }) {
 const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     position: "relative",
     overflow: "hidden",
   },
@@ -325,7 +326,7 @@ const styles = StyleSheet.create({
     width: 320,
     height: 320,
     borderRadius: 160,
-    backgroundColor: "#F5E4E8",
+    backgroundColor: AppColors.borderMauve,
     opacity: 0.5,
   },
   bottomAura: {
@@ -335,7 +336,7 @@ const styles = StyleSheet.create({
     width: 280,
     height: 280,
     borderRadius: 140,
-    backgroundColor: "#EBD8DC",
+    backgroundColor: AppColors.primaryBorderDeep,
     opacity: 0.6,
   },
 
@@ -348,12 +349,12 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     backgroundColor: "rgba(255, 255, 255, 0.85)",
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
   topHeaderTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
 
   scrollContent: {
@@ -369,11 +370,11 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     padding: 16,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     marginBottom: 16,
     gap: 14,
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
@@ -383,9 +384,9 @@ const styles = StyleSheet.create({
     height: 66,
     borderRadius: 33,
     overflow: "hidden",
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     borderWidth: 1.5,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -407,12 +408,12 @@ const styles = StyleSheet.create({
   userName: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 4,
   },
   viewProfileText: {
     fontSize: 13,
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "700",
   },
 
@@ -426,15 +427,15 @@ const styles = StyleSheet.create({
   },
   unverifiedBox: {
     backgroundColor: "rgba(255, 255, 255, 0.92)",
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
   },
   pendingBox: {
-    backgroundColor: "#FAF1F3",
-    borderColor: "#EAD7DC",
+    backgroundColor: AppColors.primaryLight,
+    borderColor: AppColors.primaryBorder,
   },
   verifiedBox: {
-    backgroundColor: "#F7EEF0",
-    borderColor: "#EAD7DC",
+    backgroundColor: AppColors.primarySoft,
+    borderColor: AppColors.primaryBorder,
   },
   bannerTextContainer: {
     flex: 1,
@@ -446,16 +447,16 @@ const styles = StyleSheet.create({
     fontWeight: "700",
     marginRight: 10,
   },
-  verifiedText: { color: "#7C313D" },
-  pendingText: { color: "#7C313D" },
+  verifiedText: { color: AppColors.primary },
+  pendingText: { color: AppColors.primary },
   verifyTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   verifySubtitle: {
     fontSize: 11.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     marginTop: 2,
     textAlign: "right",
   },
@@ -466,18 +467,18 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 16,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
   },
   reviewsTitle: {
     fontSize: 14.5,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
     marginBottom: 8,
   },
   reviewItem: {
     borderTopWidth: 1,
-    borderTopColor: "#FAF7F4",
+    borderTopColor: AppColors.surfaceSoft,
     paddingTop: 10,
     marginTop: 8,
   },
@@ -486,21 +487,21 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   reviewProviderName: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontSize: 12.5,
     fontWeight: "700",
     textAlign: "right",
     marginTop: 6,
   },
   reviewComment: {
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontSize: 12.5,
     textAlign: "right",
     marginTop: 6,
     lineHeight: 18,
   },
   reviewDate: {
-    color: "#A89F97",
+    color: AppColors.placeholder,
     fontSize: 11,
     textAlign: "right",
     marginTop: 4,
@@ -511,9 +512,9 @@ const styles = StyleSheet.create({
     borderRadius: 22,
     paddingHorizontal: 16,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.06,
     shadowRadius: 6,
@@ -536,7 +537,7 @@ const styles = StyleSheet.create({
   },
   menuLabel: {
     fontSize: 14,
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontWeight: "700",
   },
 
@@ -544,11 +545,11 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     position: "relative",
   },
   redBadgeDot: {
@@ -558,14 +559,14 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderWidth: 1.5,
-    borderColor: "#FFFFFF",
+    borderColor: AppColors.white,
   },
 
   countBadge: {
     readonly: true,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 10,
     minWidth: 20,
     height: 20,
@@ -574,13 +575,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   countBadgeText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 11,
     fontWeight: "800",
   },
 
   separator: {
     height: 1,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
   },
 });

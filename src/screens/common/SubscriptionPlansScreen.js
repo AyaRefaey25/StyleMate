@@ -19,6 +19,7 @@ import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
 // الترقية للباقات المدفوعة موجودة في v1 بس (شوفي config/appMode.js)
 import { FEATURES } from "../../config/appMode";
+import { AppColors } from "../../styles/colors";
 
 // حدود الباقة اللي بنعرضها لليوزر (الأسماء دي زي ما السيرفر بيبعتها في entitlements)
 const LIMIT_LABELS = [
@@ -138,7 +139,7 @@ export default function SubscriptionPlansScreen({ navigation }) {
 
         {!FEATURES.subscriptionUpgrade ? (
           <View style={styles.demoNote}>
-            <Ionicons name="information-circle-outline" size={18} color="#7C313D" />
+            <Ionicons name="information-circle-outline" size={18} color={AppColors.primary} />
             <Text style={styles.demoNoteText}>
               أنت على النسخة التجريبية: الترقية من داخل التطبيق ستتوفر في الإصدار الكامل.
             </Text>
@@ -148,7 +149,7 @@ export default function SubscriptionPlansScreen({ navigation }) {
         <Text style={styles.sectionTitle}>الباقات</Text>
 
         {loading ? (
-          <ActivityIndicator color="#7C313D" style={{ marginTop: 30 }} />
+          <ActivityIndicator color={AppColors.primary} style={{ marginTop: 30 }} />
         ) : plans.length === 0 ? (
           <Text style={styles.emptyText}>لا توجد باقات متاحة حالياً.</Text>
         ) : (
@@ -168,7 +169,7 @@ export default function SubscriptionPlansScreen({ navigation }) {
                 <View style={styles.featuresList}>
                   {describeLimits(p.entitlements).map((line) => (
                     <View key={line} style={styles.featureRow}>
-                      <Ionicons name="checkmark-circle" size={16} color="#7C313D" />
+                      <Ionicons name="checkmark-circle" size={16} color={AppColors.primary} />
                       <Text style={styles.featureText}>{line}</Text>
                     </View>
                   ))}
@@ -202,7 +203,7 @@ export default function SubscriptionPlansScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -211,53 +212,53 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.text },
   content: { padding: 18, paddingBottom: 40 },
   currentCard: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 20,
     padding: 18,
     marginBottom: 20,
   },
-  currentLabel: { color: "#DFCEB4", fontSize: 12, fontWeight: "700", textAlign: "right" },
+  currentLabel: { color: AppColors.gold, fontSize: 12, fontWeight: "700", textAlign: "right" },
   currentPlanName: { color: "#fff", fontSize: 18, fontWeight: "900", textAlign: "right", marginTop: 4 },
-  currentDetails: { color: "#FAF3F5", fontSize: 12, textAlign: "right", marginTop: 8 },
-  sectionTitle: { fontSize: 15, fontWeight: "800", color: "#1F1A1B", textAlign: "right", marginBottom: 14 },
+  currentDetails: { color: AppColors.primaryLight, fontSize: 12, textAlign: "right", marginTop: 8 },
+  sectionTitle: { fontSize: 15, fontWeight: "800", color: AppColors.text, textAlign: "right", marginBottom: 14 },
   plansWrap: { gap: 14 },
   demoNote: {
     flexDirection: "row-reverse",
     alignItems: "flex-start",
     gap: 8,
-    backgroundColor: "#F6ECE9",
+    backgroundColor: AppColors.primarySoft,
     borderRadius: 14,
     padding: 12,
     marginBottom: 18,
   },
   demoNoteText: { flex: 1, fontSize: 12.5, lineHeight: 19, color: "#54131E", textAlign: "right", fontWeight: "600" },
-  emptyText: { fontSize: 13, color: "#6B6264", textAlign: "center", marginTop: 20 },
+  emptyText: { fontSize: 13, color: AppColors.textMuted, textAlign: "center", marginTop: 20 },
   planCard: {
     backgroundColor: "#fff",
     borderRadius: 20,
     padding: 18,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
-  vipCard: { borderColor: "#DFCEB4", backgroundColor: "#FCFAF7" },
-  planName: { fontSize: 16, fontWeight: "800", color: "#1F1A1B", textAlign: "right" },
-  planPrice: { fontSize: 20, fontWeight: "900", color: "#7C313D", textAlign: "right", marginTop: 4, marginBottom: 14 },
+  vipCard: { borderColor: AppColors.gold, backgroundColor: AppColors.background },
+  planName: { fontSize: 16, fontWeight: "800", color: AppColors.text, textAlign: "right" },
+  planPrice: { fontSize: 20, fontWeight: "900", color: AppColors.primary, textAlign: "right", marginTop: 4, marginBottom: 14 },
   featuresList: { gap: 8, marginBottom: 18 },
   featureRow: { flexDirection: "row-reverse", alignItems: "center", gap: 8 },
-  featureText: { fontSize: 12.5, color: "#6B6264" },
+  featureText: { fontSize: 12.5, color: AppColors.textMuted },
   planBtn: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     height: 46,
     borderRadius: 14,
     justifyContent: "center",
     alignItems: "center",
   },
   planBtnText: { color: "#fff", fontSize: 13.5, fontWeight: "800" },
-  planBtnCurrent: { backgroundColor: "#FAF7F4", borderWidth: 1, borderColor: "#DFCEB4" },
-  planBtnCurrentText: { color: "#7C313D" },
+  planBtnCurrent: { backgroundColor: AppColors.surfaceSoft, borderWidth: 1, borderColor: AppColors.gold },
+  planBtnCurrentText: { color: AppColors.primary },
 });

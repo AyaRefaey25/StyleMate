@@ -8,6 +8,7 @@ import {
   Pressable,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { AppColors } from "../../styles/colors";
 
 const MONTH_NAMES = [
   "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
@@ -105,7 +106,7 @@ export default function LuxuryDatePickerModal({
           {/* رأس التقويم والتنقل بين الشهور */}
           <View style={styles.monthNavRow}>
             <TouchableOpacity onPress={prevMonth} style={styles.navBtn} activeOpacity={0.7}>
-              <Ionicons name="chevron-forward" size={18} color="#7C313D" />
+              <Ionicons name="chevron-forward" size={18} color={AppColors.primary} />
             </TouchableOpacity>
 
             <Text style={styles.monthYearTitle}>
@@ -113,7 +114,7 @@ export default function LuxuryDatePickerModal({
             </Text>
 
             <TouchableOpacity onPress={nextMonth} style={styles.navBtn} activeOpacity={0.7}>
-              <Ionicons name="chevron-back" size={18} color="#7C313D" />
+              <Ionicons name="chevron-back" size={18} color={AppColors.primary} />
             </TouchableOpacity>
           </View>
 
@@ -148,11 +149,11 @@ const styles = StyleSheet.create({
   calendarCard: {
     width: "100%",
     maxWidth: 350,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 6,
     shadowColor: "#000",
     shadowOpacity: 0.1,
@@ -167,13 +168,13 @@ const styles = StyleSheet.create({
   monthYearTitle: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#7C313D", // Burgundy الفاخر
+    color: AppColors.primary, // Burgundy الفاخر
   },
   navBtn: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -181,7 +182,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     borderBottomWidth: 1,
-    borderBottomColor: "#FAF7F4",
+    borderBottomColor: AppColors.surfaceSoft,
     paddingBottom: 8,
     marginBottom: 8,
   },
@@ -190,7 +191,7 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 12,
     fontWeight: "700",
-    color: "#9E7844", // ذهبي دافئ
+    color: AppColors.goldDark, // ذهبي دافئ
   },
   grid: {
     flexDirection: "row-reverse",
@@ -206,9 +207,9 @@ const styles = StyleSheet.create({
     marginVertical: 3,
   },
   dayCellSelected: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     elevation: 2,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOpacity: 0.3,
     shadowRadius: 4,
   },
@@ -218,14 +219,14 @@ const styles = StyleSheet.create({
   dayNumText: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   dayNumTextSelected: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontWeight: "900",
   },
   dayNumTextDisabled: {
-    color: "#A89F97",
+    color: AppColors.placeholder,
   },
   closeBtn: {
     marginTop: 16,
@@ -234,7 +235,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   closeBtnText: {
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontSize: 13,
     fontWeight: "700",
   },

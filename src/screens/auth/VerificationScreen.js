@@ -21,6 +21,7 @@ import { getAccessToken } from "../../liv/tokenStorage";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 export default function VerificationScreen({ navigation, route }) {
   const { user, updateProfileLocal, saveVerificationDocs } = useContext(AuthContext);
   const { showAlert } = useAppAlert();
@@ -167,7 +168,7 @@ export default function VerificationScreen({ navigation, route }) {
         ) : (
           <View style={styles.placeholderContent}>
             <View style={styles.cameraIconWrap}>
-              <Feather name="camera" size={24} color="#7C313D" />
+              <Feather name="camera" size={24} color={AppColors.primary} />
             </View>
             <Text style={styles.uploadLabel}>{label}</Text>
             <Text style={styles.uploadSubLabel}>انقر لاختيار صورة واضحة من هاتفك</Text>
@@ -175,7 +176,7 @@ export default function VerificationScreen({ navigation, route }) {
         )}
         {image && (
           <View style={styles.checkBadge}>
-            <Feather name="check" size={14} color="#FFFFFF" />
+            <Feather name="check" size={14} color={AppColors.white} />
           </View>
         )}
       </TouchableOpacity>
@@ -217,7 +218,7 @@ export default function VerificationScreen({ navigation, route }) {
           activeOpacity={0.85}
         >
           {loading ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
+            <ActivityIndicator color={AppColors.white} size="small" />
           ) : (
             <Text style={styles.submitText}>إرسال المستندات للمراجعة</Text>
           )}
@@ -230,7 +231,7 @@ export default function VerificationScreen({ navigation, route }) {
 
         {/* صندوق التنبيه الأمني */}
         <View style={styles.infoBox}>
-          <Ionicons name="lock-closed-outline" size={18} color="#7C313D" />
+          <Ionicons name="lock-closed-outline" size={18} color={AppColors.primary} />
           <Text style={styles.infoText}>
             بياناتك ومستنداتك مشفرة ومحمية بأعلى معايير الخصوصية. تستغرق المراجعة عادة ما بين 24 إلى 48 ساعة عمل.
           </Text>
@@ -243,7 +244,7 @@ export default function VerificationScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   content: {
     paddingHorizontal: 22,
@@ -254,13 +255,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 25,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 8,
     textAlign: "right",
   },
   subtitle: {
     fontSize: 13.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     marginBottom: 24,
     lineHeight: 22,
     textAlign: "right",
@@ -268,11 +269,11 @@ const styles = StyleSheet.create({
   uploadBox: {
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#DFCEB4",
+    borderColor: AppColors.gold,
     borderRadius: 20,
     height: 155,
     marginBottom: 16,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
@@ -286,22 +287,22 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     marginBottom: 8,
   },
   uploadLabel: {
     fontSize: 13.5,
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontWeight: "800",
     textAlign: "center",
   },
   uploadSubLabel: {
     fontSize: 11,
-    color: "#8A8183",
+    color: AppColors.textSubtle,
     marginTop: 4,
     textAlign: "center",
   },
@@ -320,17 +321,17 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: AppColors.white,
   },
   submitButton: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     height: 52,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
     marginTop: 10,
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   submitText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 15.5,
     fontWeight: "800",
   },
@@ -349,7 +350,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   skipText: {
-    color: "#8A8183",
+    color: AppColors.textSubtle,
     fontSize: 13.5,
     fontWeight: "700",
     textDecorationLine: "underline",
@@ -357,18 +358,18 @@ const styles = StyleSheet.create({
   infoBox: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 16,
     padding: 14,
     marginTop: 18,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     gap: 10,
   },
   infoText: {
     flex: 1,
     textAlign: "right",
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontSize: 12,
     lineHeight: 19,
     fontWeight: "600",

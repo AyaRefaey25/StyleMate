@@ -20,6 +20,7 @@ import { useAppAlert } from "../../../context/AlertContext";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 const SEASONS = [
   { id: "all", label: "الكل" },
   { id: "summer", label: "صيفي" },
@@ -179,7 +180,7 @@ export default function CategoryDetailScreen({ route, navigation }) {
 
       {/* شبكة القطع وزر الإضافة (+) */}
       {loading ? (
-        <ActivityIndicator size="large" color="#7C313D" style={{ marginTop: 40 }} />
+        <ActivityIndicator size="large" color={AppColors.primary} style={{ marginTop: 40 }} />
       ) : (
         <FlatList
           data={[...items, { isAddButton: true }]}
@@ -196,10 +197,10 @@ export default function CategoryDetailScreen({ route, navigation }) {
                   activeOpacity={0.8}
                 >
                   {uploading ? (
-                    <ActivityIndicator size="small" color="#7C313D" />
+                    <ActivityIndicator size="small" color={AppColors.primary} />
                   ) : (
                     <>
-                      <Ionicons name="add" size={28} color="#7C313D" />
+                      <Ionicons name="add" size={28} color={AppColors.primary} />
                       <Text style={styles.addCardText}>إضافة قطعة</Text>
                     </>
                   )}
@@ -232,9 +233,9 @@ export default function CategoryDetailScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FBF9F7" },
+  container: { flex: 1, backgroundColor: AppColors.background },
   header: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     paddingHorizontal: 16,
     paddingTop: Platform.OS === "android" ? 36 : 12,
     paddingBottom: 18,
@@ -245,36 +246,36 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 24,
   },
   headerCenter: { alignItems: "center" },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#FFFFFF" },
-  itemCountText: { fontSize: 11, color: "#E8DCC4", marginTop: 2 },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.white },
+  itemCountText: { fontSize: 11, color: AppColors.gold, marginTop: 2 },
   seasonBar: { marginVertical: 12 },
   seasonContent: { gap: 8, paddingHorizontal: 16, flexDirection: "row-reverse" },
   seasonChip: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 16,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   activeSeasonChip: {
-    backgroundColor: "#FAF7F4",
-    borderColor: "#7C313D",
+    backgroundColor: AppColors.surfaceSoft,
+    borderColor: AppColors.primary,
   },
-  seasonText: { fontSize: 11, fontWeight: "700", color: "#6B6264" },
-  activeSeasonText: { color: "#7C313D", fontWeight: "800" },
+  seasonText: { fontSize: 11, fontWeight: "700", color: AppColors.textMuted },
+  activeSeasonText: { color: AppColors.primary, fontWeight: "800" },
   gridContent: { padding: 12, paddingBottom: 40 },
   itemCard: {
     flex: 1,
     margin: 6,
     height: 190,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 20,
     padding: 8,
     alignItems: "center",
     justifyContent: "space-between",
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -283,20 +284,20 @@ const styles = StyleSheet.create({
   },
   itemImage: { width: "100%", height: 130 },
   itemInfo: { width: "100%", alignItems: "center", marginTop: 4 },
-  itemName: { fontSize: 11.5, fontWeight: "800", color: "#1F1A1B" },
-  itemColor: { fontSize: 10, color: "#8A8183", marginTop: 2 },
+  itemName: { fontSize: 11.5, fontWeight: "800", color: AppColors.text },
+  itemColor: { fontSize: 10, color: AppColors.textSubtle, marginTop: 2 },
   addCard: {
     flex: 1,
     margin: 6,
     height: 190,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 20,
     borderWidth: 1.5,
-    borderColor: "#DFCEB4",
+    borderColor: AppColors.gold,
     borderStyle: "dashed",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
   },
-  addCardText: { color: "#7C313D", fontSize: 12, fontWeight: "800" },
+  addCardText: { color: AppColors.primary, fontSize: 12, fontWeight: "800" },
 });

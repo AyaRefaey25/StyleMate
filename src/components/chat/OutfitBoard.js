@@ -10,6 +10,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AppColors } from "../../styles/colors";
 
 /**
  * لوحة الإطلالة: القطع مترصّصة مكان ما بتتلبس (علوي فوق، سفلي تحت، حذاء تحت خالص،
@@ -125,7 +126,7 @@ function DraggablePiece({ piece, frame, zIndex, onDragStart, onDragEnd, resetKey
         <Image source={{ uri: piece.imageUrl }} style={styles.pieceImage} resizeMode="contain" />
       ) : (
         <View style={styles.piecePlaceholder}>
-          <Ionicons name="shirt-outline" size={22} color="#D8C9D2" />
+          <Ionicons name="shirt-outline" size={22} color={AppColors.primaryBorder} />
           <Text style={styles.placeholderText} numberOfLines={2}>{piece.name}</Text>
         </View>
       )}
@@ -194,12 +195,12 @@ export default function OutfitBoard({ pieces = [], onDragStateChange }) {
 const styles = StyleSheet.create({
   board: {
     borderRadius: 16,
-    backgroundColor: '#FAF7F4',
+    backgroundColor: AppColors.surfaceSoft,
     overflow: 'hidden',
   },
   piece: {
     position: 'absolute',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderRadius: 14,
     padding: 6,
     shadowColor: '#000',
@@ -209,13 +210,13 @@ const styles = StyleSheet.create({
   },
   pieceImage: { width: '100%', height: '100%', borderRadius: 10 },
   piecePlaceholder: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 4 },
-  placeholderText: { fontSize: 10, color: '#8A8183', textAlign: 'center' },
+  placeholderText: { fontSize: 10, color: AppColors.textSubtle, textAlign: 'center' },
   footer: {
     flexDirection: 'row-reverse',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 6,
   },
-  hint: { fontSize: 11, color: '#A89F97' },
-  reset: { fontSize: 11.5, fontWeight: '700', color: '#7C313D' },
+  hint: { fontSize: 11, color: AppColors.placeholder },
+  reset: { fontSize: 11.5, fontWeight: '700', color: AppColors.primary },
 });

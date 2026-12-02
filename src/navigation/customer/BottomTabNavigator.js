@@ -38,14 +38,15 @@ import { AuthContext } from '../../context/AuthContext';
 
 // استيراد أداة الحماية الخاصة بالضيوف التي أنشأناها
 import { withGuestGuard } from '../../components/GuestPrompt';
+import { AppColors } from "../../styles/colors";
 
 const Tab = createBottomTabNavigator();
 const WardrobeStack = createNativeStackNavigator();
 const RootStack = createNativeStackNavigator();
 
-const PRIMARY_BURGUNDY = '#7C313D';
-const MUTED_WARM = '#8A8183';
-const BG_IVORY = '#FBF9F7';
+const PRIMARY_BURGUNDY = AppColors.primary;
+const MUTED_WARM = AppColors.textSubtle;
+const BG_IVORY = AppColors.background;
 
 /* ───────────── أبعاد شريط التنقل ───────────── */
 const BAR_H = 64;       // ارتفاع الشريط الأبيض
@@ -113,9 +114,9 @@ function CustomTabBar({ state, navigation, onOpenUpload }) {
       {/* الخلفية: المنحنى بعرض الشاشة الحقيقي + امتداد أبيض للمنطقة الآمنة */}
       <View style={[styles.bgWrap, { top: FAB_LIFT }]} pointerEvents="none">
         <Svg width={W} height={BAR_H}>
-          <Path d={buildPath(W)} fill="#FFFFFF" stroke="#EFE8E6" strokeWidth={1} />
+          <Path d={buildPath(W)} fill={AppColors.white} stroke={AppColors.border} strokeWidth={1} />
         </Svg>
-        <View style={{ height: bottomPad, backgroundColor: '#FFFFFF' }} />
+        <View style={{ height: bottomPad, backgroundColor: AppColors.white }} />
       </View>
 
       <View style={[styles.tabsRow, { top: FAB_LIFT }]}>
@@ -176,7 +177,7 @@ function CustomTabBar({ state, navigation, onOpenUpload }) {
         activeOpacity={0.85}
         onPress={onOpenUpload}
       >
-        <Ionicons name="add" size={30} color="#FFFFFF" />
+        <Ionicons name="add" size={30} color={AppColors.white} />
       </TouchableOpacity>
     </View>
   );
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 0,
     right: 0,
-    shadowColor: '#1F1A1B',
+    shadowColor: AppColors.text,
     shadowOffset: { width: 0, height: -4 },
     shadowOpacity: 0.05,
     shadowRadius: 12,
@@ -363,12 +364,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     backgroundColor: PRIMARY_BURGUNDY,
     borderWidth: 1,
-    borderColor: '#FFFFFF',
+    borderColor: AppColors.white,
     alignItems: 'center',
     justifyContent: 'center',
   },
   chatBadgeText: {
-    color: '#FFFFFF',
+    color: AppColors.white,
     fontSize: 10,
     fontWeight: 'bold',
   },

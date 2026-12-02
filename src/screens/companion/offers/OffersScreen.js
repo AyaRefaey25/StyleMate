@@ -18,18 +18,19 @@ import axiosInstance from "../../../liv/axios";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
+import { AppColors } from "../../../styles/colors";
 // اسم شاشة تفاصيل العرض كما هو مسجل في stack المرافقة. غيّره هنا فقط إن اختلف.
 const OFFER_DETAILS_SCREEN = "OfferDetails";
 
 const MIN_FETCH_GAP_MS = 15_000;
 
 const STATUS_META = {
-  pending: { label: "قيد الانتظار", color: "#B45309", bg: "#FEF3C7", icon: "time-outline" },
-  accepted: { label: "مقبول", color: "#166534", bg: "#DCFCE7", icon: "checkmark-circle-outline" },
-  rejected: { label: "مرفوض", color: "#B91C1C", bg: "#FEE2E2", icon: "close-circle-outline" },
-  withdrawn: { label: "تم سحبه", color: "#6B7280", bg: "#F3F4F6", icon: "arrow-undo-outline" },
-  expired: { label: "منتهي", color: "#6B7280", bg: "#F3F4F6", icon: "hourglass-outline" },
-  closed: { label: "تم اختيار عرض آخر", color: "#6B7280", bg: "#F3F4F6", icon: "lock-closed-outline" },
+  pending: { label: "قيد الانتظار", color: AppColors.warning, bg: AppColors.warningSoft, icon: "time-outline" },
+  accepted: { label: "مقبول", color: "#166534", bg: AppColors.successSoft, icon: "checkmark-circle-outline" },
+  rejected: { label: "مرفوض", color: AppColors.dangerDark, bg: AppColors.dangerSoft, icon: "close-circle-outline" },
+  withdrawn: { label: "تم سحبه", color: AppColors.gray500, bg: AppColors.gray100, icon: "arrow-undo-outline" },
+  expired: { label: "منتهي", color: AppColors.gray500, bg: AppColors.gray100, icon: "hourglass-outline" },
+  closed: { label: "تم اختيار عرض آخر", color: AppColors.gray500, bg: AppColors.gray100, icon: "lock-closed-outline" },
 };
 
 const FILTERS = [
@@ -212,12 +213,12 @@ export default function OffersScreen({ navigation }) {
 
         <View style={styles.metaRow}>
           <View style={styles.metaPill}>
-            <Ionicons name="cash-outline" size={14} color="#7C313D" />
+            <Ionicons name="cash-outline" size={14} color={AppColors.primary} />
             <Text style={styles.metaText}>{item.price} ج.م</Text>
           </View>
           {durationLabel ? (
             <View style={styles.metaPill}>
-              <Ionicons name="time-outline" size={14} color="#7C313D" />
+              <Ionicons name="time-outline" size={14} color={AppColors.primary} />
               <Text style={styles.metaText}>{durationLabel}</Text>
             </View>
           ) : null}
@@ -240,7 +241,7 @@ export default function OffersScreen({ navigation }) {
               activeOpacity={0.8}
             >
               {isWithdrawing ? (
-                <ActivityIndicator size="small" color="#B91C1C" />
+                <ActivityIndicator size="small" color={AppColors.dangerDark} />
               ) : (
                 <Text style={styles.withdrawText}>سحب العرض</Text>
               )}
@@ -325,7 +326,7 @@ export default function OffersScreen({ navigation }) {
 
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color="#7C313D" />
+          <ActivityIndicator size="large" color={AppColors.primary} />
         </View>
       ) : (
         <FlatList
@@ -340,8 +341,8 @@ export default function OffersScreen({ navigation }) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor="#7C313D"
-              colors={["#7C313D"]}
+              tintColor={AppColors.primary}
+              colors={[AppColors.primary]}
             />
           }
         />
@@ -351,17 +352,17 @@ export default function OffersScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FBF9F7" },
+  container: { flex: 1, backgroundColor: AppColors.background },
   header: {
     paddingHorizontal: 20,
     paddingTop: Platform.OS === "android" ? 36 : 14,
     paddingBottom: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
-  headerTitle: { fontSize: 22, fontWeight: "800", color: "#1F1A1B", textAlign: "right" },
-  headerSub: { fontSize: 12, color: "#8A8183", marginTop: 2, textAlign: "right" },
+  headerTitle: { fontSize: 22, fontWeight: "800", color: AppColors.text, textAlign: "right" },
+  headerSub: { fontSize: 12, color: AppColors.textSubtle, marginTop: 2, textAlign: "right" },
 
   filtersWrapper: { paddingVertical: 10 },
   filtersScroll: {
@@ -373,23 +374,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
-  chipActive: { backgroundColor: "#7C313D", borderColor: "#7C313D" },
-  chipText: { fontSize: 12, fontWeight: "700", color: "#6B6264" },
-  chipTextActive: { color: "#FFFFFF" },
+  chipActive: { backgroundColor: AppColors.primary, borderColor: AppColors.primary },
+  chipText: { fontSize: 12, fontWeight: "700", color: AppColors.textMuted },
+  chipTextActive: { color: AppColors.white },
 
   listContent: { paddingHorizontal: 16, paddingBottom: 40, flexGrow: 1 },
 
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   cardTop: {
     flexDirection: "row-reverse",
@@ -401,7 +402,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 15,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
     lineHeight: 22,
   },
@@ -414,24 +415,24 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   badgeText: { fontSize: 11, fontWeight: "800" },
-  clientName: { fontSize: 12, color: "#8A8183", marginTop: 4, textAlign: "right" },
+  clientName: { fontSize: 12, color: AppColors.textSubtle, marginTop: 4, textAlign: "right" },
 
   metaRow: { flexDirection: "row-reverse", gap: 8, marginTop: 10 },
   metaPill: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 5,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
   },
-  metaText: { fontSize: 12.5, fontWeight: "700", color: "#1F1A1B" },
+  metaText: { fontSize: 12.5, fontWeight: "700", color: AppColors.text },
 
   messagePreview: {
     marginTop: 10,
     fontSize: 12.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     lineHeight: 19,
     textAlign: "right",
   },
@@ -443,19 +444,19 @@ const styles = StyleSheet.create({
     marginTop: 12,
     minHeight: 28,
   },
-  dateText: { fontSize: 11, color: "#A89F97" },
+  dateText: { fontSize: 11, color: AppColors.placeholder },
   withdrawBtn: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#FCA5A5",
-    backgroundColor: "#FEF2F2",
+    borderColor: AppColors.dangerMuted,
+    backgroundColor: AppColors.dangerSoft,
     minWidth: 80,
     alignItems: "center",
   },
   btnDisabled: { opacity: 0.55 },
-  withdrawText: { fontSize: 12, fontWeight: "700", color: "#B91C1C" },
+  withdrawText: { fontSize: 12, fontWeight: "700", color: AppColors.dangerDark },
 
   centered: {
     flex: 1,
@@ -467,23 +468,23 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginTop: 12,
     textAlign: "center",
   },
   emptySub: {
     fontSize: 12.5,
-    color: "#8A8183",
+    color: AppColors.textSubtle,
     marginTop: 6,
     textAlign: "center",
     lineHeight: 19,
   },
   retryBtn: {
     marginTop: 14,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     paddingHorizontal: 20,
     paddingVertical: 9,
     borderRadius: 12,
   },
-  retryText: { color: "#FFFFFF", fontWeight: "700", fontSize: 13 },
+  retryText: { color: AppColors.white, fontWeight: "700", fontSize: 13 },
 });

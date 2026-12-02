@@ -7,6 +7,7 @@ import {
   StatusBar,
   Platform,
 } from "react-native";
+import { AppColors } from "../../styles/colors";
 
 export default function SplashScreen({ onFinish }) {
   const scaleAnim = useRef(new Animated.Value(0.96)).current;
@@ -43,7 +44,7 @@ export default function SplashScreen({ onFinish }) {
 
   return (
     <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FBF9F7" />
+      <StatusBar barStyle="dark-content" backgroundColor={AppColors.background} />
 
       {/* الشعار الكلاسيكي بالبورجندي الملكي */}
       <Animated.View
@@ -78,7 +79,7 @@ export default function SplashScreen({ onFinish }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7", // أوف وايت عاجي هادئ بدلاً من الأبيض الصريح
+    backgroundColor: AppColors.background, // أوف وايت عاجي هادئ بدلاً من الأبيض الصريح
     justifyContent: "center",
     alignItems: "center",
   },
@@ -90,7 +91,7 @@ const styles = StyleSheet.create({
     fontSize: 52,
     fontFamily: Platform.OS === "ios" ? "Georgia" : "serif",
     fontWeight: Platform.OS === "ios" ? "700" : "bold",
-    color: "#7C313D", // البورجندي الفاخر بدلاً من الوردي #fda5c4
+    color: AppColors.primary, // البورجندي الفاخر بدلاً من الوردي #fda5c4
     letterSpacing: 2,
     includeFontPadding: false,
     textAlign: "center",
@@ -98,7 +99,7 @@ const styles = StyleSheet.create({
   accentLine: {
     width: 32,
     height: 2.5,
-    backgroundColor: "#DFCEB4", // بيج كريمي دافئ (Accent)
+    backgroundColor: AppColors.gold, // بيج كريمي دافئ (Accent)
     borderRadius: 2,
     marginTop: 8,
   },
@@ -109,7 +110,7 @@ const styles = StyleSheet.create({
   },
   footerSubtitle: {
     fontSize: 13,
-    color: "#1F1A1B", // رمادي فحمي متناغم مع البورجندي
+    color: AppColors.text, // رمادي فحمي متناغم مع البورجندي
     fontWeight: "600",
     letterSpacing: 0.4,
     opacity: 0.8,

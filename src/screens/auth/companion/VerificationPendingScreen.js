@@ -14,20 +14,21 @@ import { useFocusEffect } from "@react-navigation/native";
 import { AuthContext } from "../../../context/AuthContext";
 import { getVerificationStatus } from "../../../utils/verificationStatus";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 
 const C = {
-  bg: "#FBF9F7",
-  card: "#FFFFFF",
-  ink: "#1F1A1B",
-  muted: "#6B6264",
-  faint: "#A89F97",
-  border: "#ECE5DE",
-  accent: "#7C313D",
-  accentSoft: "#F7EEF0",
+  bg: AppColors.background,
+  card: AppColors.white,
+  ink: AppColors.text,
+  muted: AppColors.textMuted,
+  faint: AppColors.placeholder,
+  border: AppColors.border,
+  accent: AppColors.primary,
+  accentSoft: AppColors.primarySoft,
   success: "#2F7A4F",
-  successSoft: "#EAF4EE",
+  successSoft: AppColors.successLight,
   danger: "#A23B3B",
-  dangerSoft: "#FBEDED",
+  dangerSoft: AppColors.primarySoft,
 };
 
 // محتوى كل حالة: الأيقونة والعنوان والوصف ومكان الخطوة الحالية في الشريط
@@ -94,7 +95,7 @@ function Stepper({ current, tint, failed }) {
                 ]}
               >
                 {done ? (
-                  <Ionicons name="checkmark" size={13} color="#FFFFFF" />
+                  <Ionicons name="checkmark" size={13} color={AppColors.white} />
                 ) : isFailedStep ? (
                   <Ionicons name="close" size={13} color={C.danger} />
                 ) : active ? (
@@ -211,7 +212,7 @@ export default function VerificationPendingScreen({ navigation }) {
       <View style={styles.footer}>
         {needsUpload ? (
           <TouchableOpacity style={styles.primaryButton} onPress={handleUpload} activeOpacity={0.85}>
-            <Ionicons name="cloud-upload-outline" size={18} color="#FFFFFF" />
+            <Ionicons name="cloud-upload-outline" size={18} color={AppColors.white} />
             <Text style={styles.primaryButtonText}>
               {status === "rejected" ? "إعادة رفع المستندات" : "رفع المستندات"}
             </Text>
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 8,
   },
-  primaryButtonText: { color: "#FFFFFF", fontSize: 15.5, fontWeight: "800" },
+  primaryButtonText: { color: AppColors.white, fontSize: 15.5, fontWeight: "800" },
   secondaryButton: {
     height: 46,
     flexDirection: "row-reverse",

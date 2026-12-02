@@ -18,6 +18,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { useUserLocation } from "../../hooks/useUserLocation";
 import { getNearbyStylists, searchStylists } from "../../api/stylists";
 import { getRatingSummary } from "../../utils/reviewUtils";
+import { AppColors } from "../../styles/colors";
 
 // أقل مدة بين تحميلين لقايمة المرافقين لما اليوزر يرجع للرئيسية
 const STYLISTS_REFETCH_MS = 30000;
@@ -179,7 +180,7 @@ export default function HomeScreen({ navigation }) {
           </View>
 
           {loadingStylists ? (
-            <ActivityIndicator color="#7C313D" style={{ marginVertical: 20 }} />
+            <ActivityIndicator color={AppColors.primary} style={{ marginVertical: 20 }} />
           ) : stylists.length === 0 ? (
             <Text style={styles.emptyNotice}>لا يوجد مرافقون متاحون في منطقتك حالياً</Text>
           ) : (
@@ -228,12 +229,12 @@ export default function HomeScreen({ navigation }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   Header: {
     backgroundColor: "rgba(255, 255, 255, 0.95)",
     borderBottomWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     width: "100%",
     paddingTop: 6,
     paddingBottom: 8,
@@ -241,7 +242,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 22,
     borderBottomRightRadius: 22,
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -254,7 +255,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     borderRadius: 22,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   overlay: {
     ...StyleSheet.absoluteFillObject,
@@ -265,7 +266,7 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
   },
   subtitle: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     marginTop: 2,
     marginBottom: 10,
     textAlign: "right",
@@ -277,18 +278,18 @@ const styles = StyleSheet.create({
     textShadowRadius: 3,
   },
   buttonAI: {
-    backgroundColor: "#E8DCC4",
+    backgroundColor: AppColors.gold,
     paddingVertical: 7,
     paddingHorizontal: 14,
     borderRadius: 14,
   },
   buttonAIText: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontWeight: "800",
     fontSize: 11.5,
   },
   buttoncta: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     paddingVertical: 7,
     paddingHorizontal: 16,
     borderRadius: 14,
@@ -296,7 +297,7 @@ const styles = StyleSheet.create({
     borderColor: "rgba(255,255,255,0.2)",
   },
   buttonCtaText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontWeight: "800",
     fontSize: 11.5,
   },
@@ -313,23 +314,23 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 14.5,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
   },
   seeAllText: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#7C313D",
+    color: AppColors.primary,
   },
   emptyNotice: {
     textAlign: "center",
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontSize: 12,
     marginVertical: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
 });

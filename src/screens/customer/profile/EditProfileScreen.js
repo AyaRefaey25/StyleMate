@@ -21,6 +21,7 @@ import Dropdown from "../../../components/Dropdown";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 export default function EditProfileScreen({ navigation }) {
   const { user, updateUserProfile, updateProfileLocal, refreshUserProfile } =
     useContext(AuthContext);
@@ -183,13 +184,13 @@ export default function EditProfileScreen({ navigation }) {
               />
             ) : (
               <View style={styles.avatarPlaceholder}>
-                <Ionicons name="person" size={44} color="#7C313D" />
+                <Ionicons name="person" size={44} color={AppColors.primary} />
               </View>
             )}
 
             {uploadingImage && (
               <View style={styles.avatarLoadingOverlay}>
-                <ActivityIndicator size="small" color="#FFFFFF" />
+                <ActivityIndicator size="small" color={AppColors.white} />
               </View>
             )}
           </View>
@@ -200,7 +201,7 @@ export default function EditProfileScreen({ navigation }) {
             disabled={uploadingImage}
             activeOpacity={0.8}
           >
-            <Ionicons name="camera-outline" size={16} color="#7C313D" />
+            <Ionicons name="camera-outline" size={16} color={AppColors.primary} />
             <Text style={styles.changePhotoText}>
               {uploadingImage ? "جاري الرفع..." : "تغيير الصورة"}
             </Text>
@@ -217,7 +218,7 @@ export default function EditProfileScreen({ navigation }) {
             onFocus={() => setFocusedField("name")}
             onBlur={() => setFocusedField(null)}
             placeholder="أدخل اسمك بالكامل"
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             textAlign="right"
           />
         </View>
@@ -227,7 +228,7 @@ export default function EditProfileScreen({ navigation }) {
           <Text style={styles.label}>البريد الإلكتروني (غير قابل للتعديل)</Text>
           <View style={styles.readOnlyBox}>
             <Text style={styles.readOnlyText}>{user?.email || "user@example.com"}</Text>
-            <Ionicons name="lock-closed-outline" size={16} color="#8A8183" />
+            <Ionicons name="lock-closed-outline" size={16} color={AppColors.textSubtle} />
           </View>
         </View>
 
@@ -241,7 +242,7 @@ export default function EditProfileScreen({ navigation }) {
             onFocus={() => setFocusedField("phone")}
             onBlur={() => setFocusedField(null)}
             placeholder="01xxxxxxxxx"
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             keyboardType="phone-pad"
             textAlign="right"
           />
@@ -257,7 +258,7 @@ export default function EditProfileScreen({ navigation }) {
             onFocus={() => setFocusedField("country")}
             onBlur={() => setFocusedField(null)}
             placeholder="مصر"
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             textAlign="right"
           />
         </View>
@@ -283,7 +284,7 @@ export default function EditProfileScreen({ navigation }) {
             onFocus={() => setFocusedField("city")}
             onBlur={() => setFocusedField(null)}
             placeholder="مثال: المعادي / الشيخ زايد"
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             textAlign="right"
           />
         </View>
@@ -298,7 +299,7 @@ export default function EditProfileScreen({ navigation }) {
             onFocus={() => setFocusedField("area")}
             onBlur={() => setFocusedField(null)}
             placeholder="مثال: شارع التسعين، الحي الرابع"
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             textAlign="right"
           />
         </View>
@@ -311,7 +312,7 @@ export default function EditProfileScreen({ navigation }) {
           activeOpacity={0.85}
         >
           {saving ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
+            <ActivityIndicator color={AppColors.white} size="small" />
           ) : (
             <Text style={styles.saveButtonText}>حفظ التغييرات</Text>
           )}
@@ -326,7 +327,7 @@ export default function EditProfileScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   header: {
     flexDirection: "row-reverse",
@@ -335,14 +336,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === "android" ? 36 : 14,
     paddingBottom: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   content: {
     padding: 18,
@@ -360,9 +361,9 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     borderWidth: 2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
   },
   avatar: {
     width: "100%",
@@ -374,7 +375,7 @@ const styles = StyleSheet.create({
     height: "100%",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
   },
   avatarLoadingOverlay: {
     ...StyleSheet.absoluteFillObject,
@@ -392,20 +393,20 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "rgba(255, 255, 255, 0.9)",
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
   },
   changePhotoText: {
     fontSize: 12.5,
     fontWeight: "700",
-    color: "#7C313D",
+    color: AppColors.primary,
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -414,51 +415,51 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 12.5,
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 8,
     fontWeight: "700",
     textAlign: "right",
   },
   input: {
     fontSize: 14,
-    color: "#1F1A1B",
-    backgroundColor: "#FFFFFF",
+    color: AppColors.text,
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 12,
     paddingHorizontal: 14,
     height: 48,
     outlineWidth: 0,
   },
   inputFocused: {
-    borderColor: "#7C313D",
-    backgroundColor: "#FAF7F4",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.surfaceSoft,
   },
   readOnlyBox: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderRadius: 12,
     paddingHorizontal: 14,
     height: 48,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   readOnlyText: {
     fontSize: 14,
-    color: "#8A8183",
+    color: AppColors.textSubtle,
     fontWeight: "600",
   },
   saveButton: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     height: 52,
     alignItems: "center",
     justifyContent: "center",
     marginTop: 12,
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
@@ -467,7 +468,7 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   saveButtonText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontWeight: "800",
     fontSize: 15.5,
   },

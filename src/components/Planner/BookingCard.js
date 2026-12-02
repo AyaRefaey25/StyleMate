@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 import { formatAverageRating, getRatingSummary } from "../../utils/reviewUtils";
+import { AppColors } from "../../styles/colors";
 
 export default function BookingCard({
   booking,
@@ -96,7 +97,7 @@ export default function BookingCard({
 
             {!isStylist ? (
               <View style={styles.ratingRow}>
-                <Ionicons name="star" size={13} color="#DFCEB4" />
+                <Ionicons name="star" size={13} color={AppColors.gold} />
                 <Text style={styles.rating}>
                   {formatAverageRating(stylistRating.averageRating)} ({stylistRating.totalReviews})
                 </Text>
@@ -107,7 +108,7 @@ export default function BookingCard({
         </View>
 
         <View style={styles.sessionBadge}>
-          <Ionicons name="bag-handle-outline" size={12} color="#1F1A1B" />
+          <Ionicons name="bag-handle-outline" size={12} color={AppColors.text} />
           <Text style={styles.sessionBadgeText}>جلسة تسوق</Text>
         </View>
       </View>
@@ -116,7 +117,7 @@ export default function BookingCard({
       <View style={styles.infoContainer}>
         <View style={styles.infoRow}>
           <View style={styles.infoIconWrapper}>
-            <Ionicons name="time-outline" size={15} color="#7C313D" />
+            <Ionicons name="time-outline" size={15} color={AppColors.primary} />
           </View>
           <Text style={styles.infoText}>
             {booking.startTime || raw.time || "18:00"} (ساعتان)
@@ -125,7 +126,7 @@ export default function BookingCard({
 
         <View style={styles.infoRow}>
           <View style={styles.infoIconWrapper}>
-            <Ionicons name="location-outline" size={15} color="#7C313D" />
+            <Ionicons name="location-outline" size={15} color={AppColors.primary} />
           </View>
           <Text style={styles.infoText} numberOfLines={1}>
             {raw.meetingLocation?.address || raw.location || booking.location || "القاهرة"}
@@ -136,7 +137,7 @@ export default function BookingCard({
       {/* السعر والحالة */}
       <View style={styles.priceRow}>
         <View style={styles.priceContainer}>
-          <Ionicons name="cash-outline" size={15} color="#7C313D" />
+          <Ionicons name="cash-outline" size={15} color={AppColors.primary} />
           <Text style={styles.price}>{raw.totalPrice || booking.price || 300} جنيه</Text>
         </View>
 
@@ -152,7 +153,7 @@ export default function BookingCard({
           activeOpacity={0.85}
           onPress={handleChatPress}
         >
-          <Ionicons name="chatbubble-ellipses-outline" size={16} color="#FFFFFF" />
+          <Ionicons name="chatbubble-ellipses-outline" size={16} color={AppColors.white} />
           <Text style={styles.chatButtonText}>محادثة</Text>
         </TouchableOpacity>
 
@@ -161,7 +162,7 @@ export default function BookingCard({
           activeOpacity={0.85}
           onPress={onOpenDetails}
         >
-          <Ionicons name="document-text-outline" size={16} color="#1F1A1B" />
+          <Ionicons name="document-text-outline" size={16} color={AppColors.text} />
           <Text style={styles.detailsButtonText}>التفاصيل</Text>
         </TouchableOpacity>
       </View>
@@ -171,12 +172,12 @@ export default function BookingCard({
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 22,
     padding: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
@@ -199,25 +200,25 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 24,
     marginLeft: 12,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   avatarPlaceholder: {
     width: 48,
     height: 48,
     borderRadius: 24,
     marginLeft: 12,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   avatarInitial: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#7C313D",
+    color: AppColors.primary,
   },
   nameBlock: {
     alignItems: "flex-end",
@@ -230,11 +231,11 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   roleSub: {
     fontSize: 11,
-    color: "#6B6264",
+    color: AppColors.textMuted,
   },
   ratingRow: {
     flexDirection: "row-reverse",
@@ -243,36 +244,36 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   rating: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontSize: 11.5,
     fontWeight: "700",
   },
   verifiedBadge: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontSize: 11,
     fontWeight: "600",
   },
   sessionBadge: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#E8DCC4",
+    backgroundColor: AppColors.gold,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 14,
     gap: 4,
   },
   sessionBadgeText: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontWeight: "700",
     fontSize: 11,
   },
   infoContainer: {
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     borderRadius: 14,
     padding: 10,
     marginVertical: 4,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     gap: 6,
   },
   infoRow: {
@@ -284,15 +285,15 @@ const styles = StyleSheet.create({
     width: 22,
     height: 22,
     borderRadius: 11,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   infoText: {
     fontSize: 12.5,
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontWeight: "600",
   },
   priceRow: {
@@ -305,30 +306,30 @@ const styles = StyleSheet.create({
   priceContainer: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 12,
     gap: 5,
   },
   price: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "800",
     fontSize: 13.5,
   },
   statusConfirmed: {
-    backgroundColor: "#E8DCC4",
+    backgroundColor: AppColors.gold,
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 10,
   },
   statusDisputed: {
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     borderWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
   },
   statusText: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontSize: 11,
     fontWeight: "700",
   },
@@ -339,7 +340,7 @@ const styles = StyleSheet.create({
   chatButton: {
     flex: 1.2,
     height: 42,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 14,
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -347,24 +348,24 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   chatButtonText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontWeight: "700",
     fontSize: 12.5,
   },
   detailsButton: {
     flex: 1,
     height: 42,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     borderRadius: 14,
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     gap: 6,
   },
   detailsButtonText: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontWeight: "700",
     fontSize: 12.5,
   },

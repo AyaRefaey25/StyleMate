@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, Image, TouchableOpacity, StyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import { AppColors } from "../styles/colors";
 
 export default function WardrobeCard({ item, isFavorite, onToggleFavorite }) {
   return (
@@ -35,7 +36,7 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 160,
     maxWidth: 190,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderRadius: 24,
     overflow: 'hidden',
     marginBottom: 16,
@@ -46,7 +47,7 @@ const styles = StyleSheet.create({
   imageWrapper: {
     position: 'relative',
     height: 180,
-    backgroundColor: '#F8EFEF',
+    backgroundColor: AppColors.primarySoft,
   },
   image: {
     width: '100%',
@@ -64,7 +65,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   favoriteActive: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
   },
   content: {
     padding: 14,
@@ -72,14 +73,14 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#222222',
+    color: AppColors.text,
     writingDirection: 'rtl',
     textAlign: 'right',
   },
   category: {
     marginTop: 8,
     fontSize: 12,
-    color: '#9B9B9B',
+    color: AppColors.placeholder,
     writingDirection: 'rtl',
     textAlign: 'right',
   },

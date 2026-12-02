@@ -24,25 +24,26 @@ import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtil
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 const LUXURY_PALETTE = {
-  primary: "#7C313D",
-  primaryLight: "#FAF3F5",
-  gold: "#9E7844",
-  goldLight: "#FAF6F0",
-  bg: "#FAF8FC",
-  card: "#FFFFFF",
-  text: "#1F1A1B",
-  subText: "#6B6264",
-  border: "#ECE5DE",
+  primary: AppColors.primary,
+  primaryLight: AppColors.primaryLight,
+  gold: AppColors.goldDark,
+  goldLight: AppColors.cream,
+  bg: AppColors.backgroundLavender,
+  card: AppColors.white,
+  text: AppColors.text,
+  subText: AppColors.textMuted,
+  border: AppColors.border,
 };
 
 const STATUS_META = {
-  pending: { label: "قيد الانتظار", color: "#B45309", background: "#FEF3C7" },
-  accepted: { label: "مقبول", color: "#166534", background: "#DCFCE7" },
-  rejected: { label: "مرفوض", color: "#B91C1C", background: "#FEE2E2" },
-  withdrawn: { label: "تم سحبه", color: "#6B7280", background: "#F3F4F6" },
-  expired: { label: "منتهي", color: "#6B7280", background: "#F3F4F6" },
-  closed: { label: "مغلق بعد اختيار عرض آخر", color: "#6B7280", background: "#F3F4F6" },
+  pending: { label: "قيد الانتظار", color: AppColors.warning, background: AppColors.warningSoft },
+  accepted: { label: "مقبول", color: "#166534", background: AppColors.successSoft },
+  rejected: { label: "مرفوض", color: AppColors.dangerDark, background: AppColors.dangerSoft },
+  withdrawn: { label: "تم سحبه", color: AppColors.gray500, background: AppColors.gray100 },
+  expired: { label: "منتهي", color: AppColors.gray500, background: AppColors.gray100 },
+  closed: { label: "مغلق بعد اختيار عرض آخر", color: AppColors.gray500, background: AppColors.gray100 },
 };
 
 const getId = (value) => {
@@ -457,7 +458,7 @@ export default function OfferDetailsScreen({ navigation, route }) {
   const statusMeta = STATUS_META[status] || {
     label: String(offer.status || "غير معروف"),
     color: LUXURY_PALETTE.subText,
-    background: "#F3F4F6",
+    background: AppColors.gray100,
   };
   const stylist = offer.stylist || offer.stylistId || {};
   const stylistUser = stylist.user || {};
@@ -626,10 +627,10 @@ export default function OfferDetailsScreen({ navigation, route }) {
                 onPress={handleAccept}
               >
                 {actionLoading ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={AppColors.white} size="small" />
                 ) : (
                   <>
-                    <Ionicons name="shield-checkmark-outline" size={18} color="#FFFFFF" />
+                    <Ionicons name="shield-checkmark-outline" size={18} color={AppColors.white} />
                     <Text style={styles.acceptBtnText}>قبول العرض وتأكيد الموعد</Text>
                   </>
                 )}
@@ -688,9 +689,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
   },
-  headerTitle: { fontSize: 18, fontWeight: "800", color: "#FFFFFF" },
+  headerTitle: { fontSize: 18, fontWeight: "800", color: AppColors.white },
   headerSubtitle: {
-    color: "#EADCD4",
+    color: AppColors.border,
     fontSize: 12.5,
     textAlign: "right",
     marginTop: 8,
@@ -720,7 +721,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1.2,
-    borderColor: "#EADCD4",
+    borderColor: AppColors.border,
   },
   avatarFallbackText: { fontSize: 22, fontWeight: "800", color: LUXURY_PALETTE.primary },
   stylistDetails: { flex: 1, alignItems: "flex-end" },
@@ -785,7 +786,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 14,
     borderWidth: 1,
-    borderColor: "#EFE8DE",
+    borderColor: AppColors.border,
     marginTop: 12,
   },
   messageText: {
@@ -799,7 +800,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: Platform.OS === "ios" ? 30 : 16,
@@ -828,14 +829,14 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 5,
   },
-  acceptBtnText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  acceptBtnText: { color: AppColors.white, fontSize: 14, fontWeight: "800" },
   rejectBtn: {
     height: 48,
     paddingHorizontal: 16,
     borderRadius: 16,
     backgroundColor: LUXURY_PALETTE.primaryLight,
     borderWidth: 1.2,
-    borderColor: "#EADCD4",
+    borderColor: AppColors.border,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -848,7 +849,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1.2,
-    borderColor: "#EADCD4",
+    borderColor: AppColors.border,
   },
   readOnlyText: {
     flex: 1,
@@ -872,7 +873,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 6,
@@ -893,7 +894,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     marginTop: 10,
   },
-  backBtnAltText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
+  backBtnAltText: { color: AppColors.white, fontWeight: "800", fontSize: 13 },
   secondaryBackBtn: {
     backgroundColor: LUXURY_PALETTE.primaryLight,
     borderWidth: 1,

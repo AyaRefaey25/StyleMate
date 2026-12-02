@@ -14,6 +14,7 @@ import useScreenSafeAreaEdges from "../../hooks/useScreenSafeAreaEdges";
 import BackButton from "../../components/shared/BackButton";
 import Constants from "expo-constants";
 import { IS_DEMO } from "../../config/appMode";
+import { AppColors } from "../../styles/colors";
 
 // رقم النسخة من app.json (expo.version)، فبيتغيّر لوحده مع كل نسخة جديدة
 const APP_VERSION = Constants.expoConfig?.version || "";
@@ -41,7 +42,7 @@ export default function AboutMurafiqScreen({ navigation }) {
 
       <View style={styles.content}>
         <View style={styles.logoBadge}>
-          <Ionicons name="sparkles" size={36} color="#7C313D" />
+          <Ionicons name="sparkles" size={36} color={AppColors.primary} />
         </View>
 
         <Text style={styles.appName}>مُرافق | Murafiq</Text>
@@ -64,7 +65,7 @@ export default function AboutMurafiqScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -74,24 +75,24 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#EFE8ED",
+    borderBottomColor: AppColors.borderMauve,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.textPlum },
   content: { padding: 24, alignItems: "center" },
   logoBadge: {
     width: 72,
     height: 72,
     borderRadius: 24,
-    backgroundColor: "#FDF2F8",
+    backgroundColor: AppColors.primaryLight,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 12,
   },
-  appName: { fontSize: 20, fontWeight: "900", color: "#2A1820", marginBottom: 4 },
-  appVersion: { fontSize: 12, color: "#A1A1AA", fontWeight: "600", marginBottom: 20 },
+  appName: { fontSize: 20, fontWeight: "900", color: AppColors.textPlum, marginBottom: 4 },
+  appVersion: { fontSize: 12, color: AppColors.placeholder, fontWeight: "600", marginBottom: 20 },
   description: {
     fontSize: 13,
-    color: "#6B5964",
+    color: AppColors.textMuted,
     textAlign: "center",
     lineHeight: 22,
     marginBottom: 30,
@@ -99,7 +100,7 @@ const styles = StyleSheet.create({
   },
   rateBtn: {
     flexDirection: "row-reverse",
-    backgroundColor: "#A82D60",
+    backgroundColor: AppColors.rose,
     paddingHorizontal: 24,
     paddingVertical: 14,
     borderRadius: 16,

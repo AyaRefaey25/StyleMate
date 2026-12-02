@@ -20,6 +20,7 @@ import { useAppAlert } from "../context/AlertContext";
 
 import { getArabicErrorMessage } from "../utils/errorMessages";
 import BackButton from "../components/shared/BackButton";
+import { AppColors } from "../styles/colors";
 const isHttpUrl = (value) => {
   if (typeof value !== "string" || !value.trim()) return false;
   try {
@@ -284,7 +285,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
         {activeTab === "cancel" && (
           <View style={styles.card}>
             <View style={styles.infoBanner}>
-              <Ionicons name="alert-circle-outline" size={20} color="#6B1D2F" />
+              <Ionicons name="alert-circle-outline" size={20} color={AppColors.primaryDeep} />
               <Text style={styles.infoBannerText}>
                 الإلغاء متاح قبل بدء الجلسة وبدون أي رسوم، لأن الدفع يكون نقداً عند المقابلة. لا يمكن الإلغاء بعد تسجيل أي طرف لحضوره.
               </Text>
@@ -294,7 +295,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
             <TextInput
               style={styles.textArea}
               placeholder="يرجى ذكر سبب الإلغاء..."
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               value={cancelReason}
               onChangeText={setCancelReason}
               multiline
@@ -310,7 +311,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
             >
               <View style={styles.submitBtnContent}>
                 {loading ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={AppColors.white} size="small" />
                 ) : (
                   <Text style={styles.submitBtnText}>تأكيد إلغاء الحجز نهائياً</Text>
                 )}
@@ -323,7 +324,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
         {activeTab === "noshow" && (
           <View style={styles.card}>
             <View style={styles.infoBanner}>
-              <Ionicons name="time-outline" size={20} color="#6B1D2F" />
+              <Ionicons name="time-outline" size={20} color={AppColors.primaryDeep} />
               <Text style={styles.infoBannerText}>
                 يُشترط أن تكون متواجداً في المكان المحدد وسجلت الوصول مع انتهاء مهلة الانتظار قبل تقديم البلاغ.
               </Text>
@@ -337,7 +338,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
             >
               <View style={styles.submitBtnContent}>
                 {loading ? (
-                  <ActivityIndicator color="#FFFFFF" size="small" />
+                  <ActivityIndicator color={AppColors.white} size="small" />
                 ) : (
                   <Text style={styles.submitBtnText}>توثيق بلاغ عدم الحضور</Text>
                 )}
@@ -352,7 +353,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
             {existingDispute ? (
               <View style={styles.existingBox}>
                 <View style={styles.existingIconCircle}>
-                  <Ionicons name="shield-checkmark" size={32} color="#6B1D2F" />
+                  <Ionicons name="shield-checkmark" size={32} color={AppColors.primaryDeep} />
                 </View>
                 <Text style={styles.existingTitle}>يوجد نزاع مفتوح بالفعل لهذا الحجز</Text>
                 <Text style={styles.existingStatusBadge}>
@@ -374,7 +375,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
             ) : (
               <>
                 <View style={styles.infoBanner}>
-                  <Ionicons name="shield-outline" size={20} color="#6B1D2F" />
+                  <Ionicons name="shield-outline" size={20} color={AppColors.primaryDeep} />
                   <Text style={styles.infoBannerText}>
                     فتح النزاع يقوم بتجميد تسوية الحجز وتحويل الأمر للإدارة للتحكيم والفصل.
                   </Text>
@@ -384,7 +385,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
                 <TextInput
                   style={styles.textArea}
                   placeholder="اشرح المشكلة بوضوح للجنة التحكيم..."
-                  placeholderTextColor="#A89F97"
+                  placeholderTextColor={AppColors.placeholder}
                   value={disputeReason}
                   onChangeText={setDisputeReason}
                   multiline
@@ -398,7 +399,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
                     <Image source={{ uri: evidenceImage }} style={styles.evidencePreview} />
                   ) : (
                     <View style={styles.imagePickerPlaceholder}>
-                      <Ionicons name="camera-outline" size={24} color="#6B1D2F" />
+                      <Ionicons name="camera-outline" size={24} color={AppColors.primaryDeep} />
                       <Text style={styles.imagePickerText}>انقر لرفع صورة إثبات</Text>
                     </View>
                   )}
@@ -412,7 +413,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
                 >
                   <View style={styles.submitBtnContent}>
                     {loading || uploadingEvidence ? (
-                      <ActivityIndicator color="#FFFFFF" size="small" />
+                      <ActivityIndicator color={AppColors.white} size="small" />
                     ) : (
                       <Text style={styles.submitBtnText}>إرسال النزاع للإدارة</Text>
                     )}
@@ -428,7 +429,7 @@ export default function BookingDisputeScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -437,9 +438,9 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
-  headerTitle: { fontSize: 16.5, fontWeight: "800", color: "#1F1A1B" },
+  headerTitle: { fontSize: 16.5, fontWeight: "800", color: AppColors.text },
   tabsRow: {
     flexDirection: "row-reverse",
     backgroundColor: "#fff",
@@ -447,61 +448,61 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     gap: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
   tab: {
     flex: 1,
     paddingVertical: 10,
     borderRadius: 14,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   activeTab: {
-    backgroundColor: "#6B1D2F",
-    borderColor: "#6B1D2F",
+    backgroundColor: AppColors.primaryDeep,
+    borderColor: AppColors.primaryDeep,
   },
-  tabText: { fontSize: 12.5, fontWeight: "700", color: "#6B6264" },
-  activeTabText: { color: "#FFFFFF" },
+  tabText: { fontSize: 12.5, fontWeight: "700", color: AppColors.textMuted },
+  activeTabText: { color: AppColors.white },
   content: { padding: 18, paddingBottom: 40 },
   card: {
     backgroundColor: "#fff",
     borderRadius: 22,
     padding: 18,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   infoBanner: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     borderWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     borderRadius: 14,
     padding: 12,
     gap: 8,
     marginBottom: 16,
   },
-  infoBannerText: { flex: 1, fontSize: 12, color: "#6B1D2F", textAlign: "right", lineHeight: 18, fontWeight: "600" },
-  label: { fontSize: 13, fontWeight: "700", color: "#1F1A1B", textAlign: "right", marginBottom: 8, marginTop: 4 },
+  infoBannerText: { flex: 1, fontSize: 12, color: AppColors.primaryDeep, textAlign: "right", lineHeight: 18, fontWeight: "600" },
+  label: { fontSize: 13, fontWeight: "700", color: AppColors.text, textAlign: "right", marginBottom: 8, marginTop: 4 },
   textArea: {
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 16,
     padding: 14,
     minHeight: 110,
     fontSize: 13,
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 18,
   },
   imagePickerBox: {
     height: 120,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1.5,
     borderStyle: "dashed",
-    borderColor: "#DFCEB4",
+    borderColor: AppColors.gold,
     borderRadius: 16,
     overflow: "hidden",
     justifyContent: "center",
@@ -509,12 +510,12 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
   imagePickerPlaceholder: { alignItems: "center", gap: 6 },
-  imagePickerText: { fontSize: 12, color: "#6B6264", fontWeight: "600" },
+  imagePickerText: { fontSize: 12, color: AppColors.textMuted, fontWeight: "600" },
   evidencePreview: { width: "100%", height: "100%" },
   submitBtn: {
     height: 52,
     minHeight: 52,
-    backgroundColor: "#6B1D2F",
+    backgroundColor: AppColors.primaryDeep,
     borderRadius: 18,
     justifyContent: "center",
     alignItems: "center",
@@ -534,20 +535,20 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 4,
   },
-  existingTitle: { fontSize: 15.5, fontWeight: "800", color: "#1F1A1B", textAlign: "center" },
+  existingTitle: { fontSize: 15.5, fontWeight: "800", color: AppColors.text, textAlign: "center" },
   existingStatusBadge: {
-    backgroundColor: "#FAF3F5",
-    color: "#6B1D2F",
+    backgroundColor: AppColors.primaryLight,
+    color: AppColors.primaryDeep,
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 10,
     fontSize: 12,
     fontWeight: "700",
   },
-  existingText: { fontSize: 13, color: "#6B6264", textAlign: "center", lineHeight: 20, paddingHorizontal: 10 },
+  existingText: { fontSize: 13, color: AppColors.textMuted, textAlign: "center", lineHeight: 20, paddingHorizontal: 10 },
 });

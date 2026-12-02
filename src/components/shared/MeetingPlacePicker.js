@@ -15,8 +15,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import * as Location from "expo-location";
 import MapView, { Marker, PROVIDER_GOOGLE } from "react-native-maps";
+import { AppColors } from "../../styles/colors";
 
-const PRIMARY = "#6B1D2F";
+const PRIMARY = AppColors.primaryDeep;
 const MAPS_KEY = process.env.EXPO_PUBLIC_GOOGLE_MAPS_API_KEY;
 const CAIRO = { latitude: 30.0444, longitude: 31.2357 };
 
@@ -277,7 +278,7 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
         <SafeAreaView edges={["top"]} style={styles.topWrap} pointerEvents="box-none">
           <View style={styles.topRow}>
             <TouchableOpacity style={styles.roundBtn} onPress={onClose} activeOpacity={0.8}>
-              <Ionicons name="close" size={22} color="#2D2427" />
+              <Ionicons name="close" size={22} color={AppColors.text} />
             </TouchableOpacity>
 
             <View style={styles.searchBox}>
@@ -286,7 +287,7 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
                 value={query}
                 onChangeText={handleQueryChange}
                 placeholder="ابحث عن مول أو معرض أو عنوان..."
-                placeholderTextColor="#9A8F95"
+                placeholderTextColor={AppColors.textSubtle}
                 style={styles.searchInput}
                 textAlign="right"
                 returnKeyType="search"
@@ -379,14 +380,14 @@ export default function MeetingPlacePicker({ visible, onClose, onConfirm, initia
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: "#F5EEE6" },
+  flex: { flex: 1, backgroundColor: AppColors.cream },
   topWrap: { position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 14 },
   topRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, marginTop: 8 },
   roundBtn: {
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     justifyContent: "center",
     alignItems: "center",
     elevation: 4,
@@ -403,18 +404,18 @@ const styles = StyleSheet.create({
     height: 46,
     paddingHorizontal: 14,
     borderRadius: 23,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     elevation: 4,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
   },
-  searchInput: { flex: 1, fontSize: 13.5, color: "#2D2427" },
+  searchInput: { flex: 1, fontSize: 13.5, color: AppColors.text },
   resultsCard: {
     marginTop: 8,
     maxHeight: 280,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 20,
     paddingVertical: 4,
     elevation: 5,
@@ -431,17 +432,17 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   resultText: { flex: 1, alignItems: "flex-end" },
-  resultTitle: { fontSize: 13.5, fontWeight: "800", color: "#2D2427", textAlign: "right" },
-  resultSub: { fontSize: 11.5, color: "#7A6E75", marginTop: 2, textAlign: "right" },
+  resultTitle: { fontSize: 13.5, fontWeight: "800", color: AppColors.text, textAlign: "right" },
+  resultSub: { fontSize: 11.5, color: AppColors.textMuted, marginTop: 2, textAlign: "right" },
   myLocBtn: { position: "absolute", left: 14, bottom: 190 },
   bottomWrap: { position: "absolute", bottom: 0, left: 0, right: 0, paddingHorizontal: 14 },
   sheet: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 28,
     padding: 18,
     marginBottom: 10,
     elevation: 8,
-    shadowColor: "#30242B",
+    shadowColor: AppColors.textPlum,
     shadowOffset: { width: 0, height: -2 },
     shadowOpacity: 0.12,
     shadowRadius: 14,
@@ -451,13 +452,13 @@ const styles = StyleSheet.create({
     width: 46,
     height: 46,
     borderRadius: 16,
-    backgroundColor: "#F3E7D8",
+    backgroundColor: AppColors.beige,
     justifyContent: "center",
     alignItems: "center",
   },
   sheetTextWrap: { flex: 1, alignItems: "flex-end" },
-  sheetTitle: { fontSize: 15, fontWeight: "800", color: "#2D2427", textAlign: "right" },
-  sheetSub: { fontSize: 12, color: "#7A6E75", marginTop: 3, textAlign: "right", lineHeight: 18 },
+  sheetTitle: { fontSize: 15, fontWeight: "800", color: AppColors.text, textAlign: "right" },
+  sheetSub: { fontSize: 12, color: AppColors.textMuted, marginTop: 3, textAlign: "right", lineHeight: 18 },
   confirmBtn: {
     height: 52,
     borderRadius: 18,
@@ -466,12 +467,12 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 14,
   },
-  confirmText: { color: "#FFFFFF", fontSize: 14.5, fontWeight: "800" },
+  confirmText: { color: AppColors.white, fontSize: 14.5, fontWeight: "800" },
   hintRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
   hintText: {
     flex: 1,
     fontSize: 12.5,
-    color: "#5A4E54",
+    color: AppColors.textMuted,
     textAlign: "right",
     lineHeight: 19,
     fontWeight: "600",

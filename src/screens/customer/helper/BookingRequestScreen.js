@@ -25,19 +25,20 @@ import useVerificationGate from "../../../hooks/useVerificationGate";
 import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 
 const C = {
-  primary: "#6B1D2F",
+  primary: AppColors.primaryDeep,
   primaryDark: "#4E1222",
-  bg: "#F5EEE6",
-  beige: "#F1E5D5",
-  mauve: "#EFE6EE",
-  card: "#FFFFFF",
-  field: "#FBF8F4",
-  text: "#2D2427",
-  muted: "#7A6E75",
-  border: "#EADFD3",
-  gold: "#DFCEB4",
+  bg: AppColors.cream,
+  beige: AppColors.beige,
+  mauve: AppColors.borderMauve,
+  card: AppColors.white,
+  field: AppColors.surfaceSoft,
+  text: AppColors.text,
+  muted: AppColors.textMuted,
+  border: AppColors.beige,
+  gold: AppColors.gold,
 };
 
 const DURATION_LABEL = "مدة الجلسة";
@@ -47,9 +48,9 @@ const buildDurationLine = (hours) => `${DURATION_LABEL}: ${hoursLabel(hours)}`;
 function FormCard({ icon, title, tone = "white", children }) {
   const tones = {
     white: { bg: C.card, bubble: C.beige, icon: C.primary, title: C.text },
-    beige: { bg: C.beige, bubble: "#FFFFFF", icon: C.primary, title: C.text },
-    mauve: { bg: C.mauve, bubble: "#FFFFFF", icon: C.primary, title: C.text },
-    dark: { bg: C.primaryDark, bubble: "rgba(255,255,255,0.14)", icon: "#F3E7D8", title: "#FFFFFF" },
+    beige: { bg: C.beige, bubble: AppColors.white, icon: C.primary, title: C.text },
+    mauve: { bg: C.mauve, bubble: AppColors.white, icon: C.primary, title: C.text },
+    dark: { bg: C.primaryDark, bubble: "rgba(255,255,255,0.14)", icon: AppColors.beige, title: AppColors.white },
   }[tone];
 
   return (
@@ -426,7 +427,7 @@ export default function BookingRequestScreen({ navigation, route }) {
                     </TouchableOpacity>
                     <Text style={styles.placeDot}>•</Text>
                     <TouchableOpacity onPress={() => setPlace(null)} activeOpacity={0.7}>
-                      <Text style={[styles.placeActionText, { color: "#B91C1C" }]}>إزالة</Text>
+                      <Text style={[styles.placeActionText, { color: AppColors.dangerDark }]}>إزالة</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
@@ -434,7 +435,7 @@ export default function BookingRequestScreen({ navigation, route }) {
             ) : (
               <>
                 <TouchableOpacity style={styles.mapBtn} onPress={() => setShowMap(true)} activeOpacity={0.88}>
-                  <Ionicons name="map-outline" size={20} color="#FFFFFF" />
+                  <Ionicons name="map-outline" size={20} color={AppColors.white} />
                   <Text style={styles.mapBtnText}>اختاري مكان اللقاء من الخريطة</Text>
                 </TouchableOpacity>
                 <Text style={styles.orText}>أو اكتبي العنوان يدوياً</Text>
@@ -497,10 +498,10 @@ export default function BookingRequestScreen({ navigation, route }) {
             activeOpacity={0.88}
           >
             {submitting ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={AppColors.white} size="small" />
             ) : (
               <>
-                <Ionicons name="calendar-outline" size={18} color="#FFFFFF" />
+                <Ionicons name="calendar-outline" size={18} color={AppColors.white} />
                 <Text style={styles.confirmButtonText}>تأكيد وإرسال طلب الحجز الخاص</Text>
               </>
             )}
@@ -529,9 +530,9 @@ export default function BookingRequestScreen({ navigation, route }) {
               <Ionicons
                 name={alertState.isError ? "alert-circle" : "checkmark-circle"}
                 size={24}
-                color={alertState.isError ? "#B91C1C" : C.primary}
+                color={alertState.isError ? AppColors.dangerDark : C.primary}
               />
-              <Text style={[styles.customAlertTitle, alertState.isError && { color: "#B91C1C" }]}>
+              <Text style={[styles.customAlertTitle, alertState.isError && { color: AppColors.dangerDark }]}>
                 {alertState.title}
               </Text>
             </View>
@@ -608,7 +609,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   customAlertBtnText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 14,
     fontWeight: "800",
   },
@@ -636,11 +637,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  avatarFallbackText: { fontSize: 19, fontWeight: "800", color: "#FFFFFF" },
+  avatarFallbackText: { fontSize: 19, fontWeight: "800", color: AppColors.white },
   stylistMeta: { flex: 1, alignItems: "flex-end" },
   stylistNameRow: { flexDirection: "row-reverse", alignItems: "center", gap: 5 },
-  stylistName: { fontSize: 16, fontWeight: "800", color: "#FFFFFF" },
-  stylistRate: { fontSize: 12, color: "#EADCD4", marginTop: 3 },
+  stylistName: { fontSize: 16, fontWeight: "800", color: AppColors.white },
+  stylistRate: { fontSize: 12, color: AppColors.border, marginTop: 3 },
   rateHighlight: { fontWeight: "800", color: C.gold },
 
   card: {
@@ -650,7 +651,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
     elevation: 3,
-    shadowColor: "#30242B",
+    shadowColor: AppColors.textPlum,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.07,
     shadowRadius: 14,
@@ -671,13 +672,13 @@ const styles = StyleSheet.create({
     textAlign: "right",
     color: C.text,
   },
-  inputOnTint: { backgroundColor: "#FFFFFF" },
+  inputOnTint: { backgroundColor: AppColors.white },
   textArea: { minHeight: 92 },
 
   dateSelector: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     paddingHorizontal: 16,
     paddingVertical: 14,
@@ -698,12 +699,12 @@ const styles = StyleSheet.create({
   timeLabel: { color: "rgba(255,255,255,0.65)", fontSize: 10.5, fontWeight: "700" },
   timeValue: {
     marginTop: 2,
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 24,
     fontWeight: "800",
   },
   timeHint: { marginTop: 10, color: "rgba(255,255,255,0.6)", fontSize: 11, textAlign: "center" },
-  timeSeparator: { color: "#F3E7D8", fontSize: 24, fontWeight: "800" },
+  timeSeparator: { color: AppColors.beige, fontSize: 24, fontWeight: "800" },
   periodGroup: {
     flex: 1.15,
     height: 72,
@@ -713,7 +714,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
   },
   periodBtn: { flex: 1, borderRadius: 14, justifyContent: "center", alignItems: "center" },
-  periodBtnActive: { backgroundColor: "#F3E7D8" },
+  periodBtnActive: { backgroundColor: AppColors.beige },
   periodText: { color: "rgba(255,255,255,0.85)", fontSize: 12.5, fontWeight: "800" },
   periodTextActive: { color: C.primaryDark },
 
@@ -729,7 +730,7 @@ const styles = StyleSheet.create({
   },
   chipBtnActive: { backgroundColor: C.primary, borderColor: C.primary },
   chipText: { fontSize: 12.5, fontWeight: "700", color: C.muted },
-  chipTextActive: { color: "#FFFFFF" },
+  chipTextActive: { color: AppColors.white },
 
   mapBtn: {
     flexDirection: "row-reverse",
@@ -740,12 +741,12 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     backgroundColor: C.primary,
   },
-  mapBtnText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  mapBtnText: { color: AppColors.white, fontSize: 14, fontWeight: "800" },
   orText: { textAlign: "center", fontSize: 11.5, color: C.muted, fontWeight: "700", marginVertical: 11 },
   placeCard: {
     flexDirection: "row-reverse",
     gap: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     padding: 14,
   },
@@ -766,7 +767,7 @@ const styles = StyleSheet.create({
 
   summaryRow: { flexDirection: "row-reverse", justifyContent: "space-between", marginBottom: 10 },
   summaryKey: { fontSize: 12.5, color: "rgba(255,255,255,0.7)", fontWeight: "600" },
-  summaryVal: { fontSize: 13.5, fontWeight: "800", color: "#FFFFFF" },
+  summaryVal: { fontSize: 13.5, fontWeight: "800", color: AppColors.white },
   divider: { height: 1, backgroundColor: "rgba(255,255,255,0.18)", marginVertical: 8 },
   summaryTotalRow: {
     flexDirection: "row-reverse",
@@ -775,20 +776,20 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   totalBadge: { flexDirection: "row-reverse", alignItems: "baseline", gap: 5 },
-  totalNum: { fontSize: 30, fontWeight: "900", color: "#FFFFFF" },
-  totalCurrency: { fontSize: 14, fontWeight: "800", color: "#F3E7D8" },
-  totalLabel: { fontSize: 13.5, fontWeight: "800", color: "#FFFFFF" },
+  totalNum: { fontSize: 30, fontWeight: "900", color: AppColors.white },
+  totalCurrency: { fontSize: 14, fontWeight: "800", color: AppColors.beige },
+  totalLabel: { fontSize: 13.5, fontWeight: "800", color: AppColors.white },
   escrowNote: { fontSize: 11, color: "rgba(255,255,255,0.65)", marginTop: 3 },
 
   footer: {
     paddingHorizontal: 18,
     paddingTop: 14,
     paddingBottom: Platform.OS === "ios" ? 30 : 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     elevation: 10,
-    shadowColor: "#30242B",
+    shadowColor: AppColors.textPlum,
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.1,
     shadowRadius: 12,
@@ -803,5 +804,5 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   confirmButtonDisabled: { opacity: 0.5 },
-  confirmButtonText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  confirmButtonText: { color: AppColors.white, fontSize: 15, fontWeight: "800" },
 });

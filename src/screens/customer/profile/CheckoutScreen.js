@@ -20,6 +20,7 @@ import client from "../../../api/users";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 export default function CheckoutScreen({ navigation, route }) {
   const { booking, bookingId: paramBookingId } = route.params || {};
   const bookingId = paramBookingId || booking?._id || booking?.id;
@@ -244,7 +245,7 @@ export default function CheckoutScreen({ navigation, route }) {
               <Ionicons
                 name="cash-outline"
                 size={20}
-                color={paymentMethod === "cash" ? "#A82D60" : "#71717A"}
+                color={paymentMethod === "cash" ? AppColors.rose : AppColors.gray500}
               />
               <Text
                 style={[
@@ -266,7 +267,7 @@ export default function CheckoutScreen({ navigation, route }) {
               <Ionicons
                 name="card-outline"
                 size={20}
-                color={paymentMethod === "online" ? "#A82D60" : "#71717A"}
+                color={paymentMethod === "online" ? AppColors.rose : AppColors.gray500}
               />
               <Text
                 style={[
@@ -294,7 +295,7 @@ export default function CheckoutScreen({ navigation, route }) {
                     onPress={() => handleApplyCoupon(code)}
                     disabled={validatingCoupon}
                   >
-                    <Ionicons name="pricetag-outline" size={13} color="#A82D60" />
+                    <Ionicons name="pricetag-outline" size={13} color={AppColors.rose} />
                     <Text style={styles.couponChipText}>{code}</Text>
                   </TouchableOpacity>
                 );
@@ -323,7 +324,7 @@ export default function CheckoutScreen({ navigation, route }) {
 
             <TextInput
               placeholder="أدخل كود الخصم إن وجد"
-              placeholderTextColor="#A1A1AA"
+              placeholderTextColor={AppColors.placeholder}
               style={styles.couponInput}
               value={couponCode}
               onChangeText={setCouponCode}
@@ -390,7 +391,7 @@ export default function CheckoutScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -400,9 +401,9 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#EFE8ED",
+    borderBottomColor: AppColors.borderMauve,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.textPlum },
   scrollContent: { padding: 16, paddingBottom: 100 },
   card: {
     backgroundColor: "#fff",
@@ -410,12 +411,12 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#EFE8ED",
+    borderColor: AppColors.borderMauve,
   },
   cardTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#2A1820",
+    color: AppColors.textPlum,
     textAlign: "right",
     marginBottom: 12,
   },
@@ -424,8 +425,8 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 8,
   },
-  infoLabel: { fontSize: 13, color: "#71717A", fontWeight: "600" },
-  infoValue: { fontSize: 13, fontWeight: "700", color: "#18181B" },
+  infoLabel: { fontSize: 13, color: AppColors.gray500, fontWeight: "600" },
+  infoValue: { fontSize: 13, fontWeight: "700", color: AppColors.text },
   paymentMethodsRow: {
     gap: 10,
   },
@@ -437,20 +438,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: "#EFE8ED",
-    backgroundColor: "#FAF8FA",
+    borderColor: AppColors.borderMauve,
+    backgroundColor: AppColors.backgroundLavender,
   },
   methodOptionActive: {
-    borderColor: "#A82D60",
-    backgroundColor: "#FDF2F8",
+    borderColor: AppColors.rose,
+    backgroundColor: AppColors.primaryLight,
   },
   methodOptionText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#52525B",
+    color: AppColors.textMuted,
   },
   methodOptionTextActive: {
-    color: "#A82D60",
+    color: AppColors.rose,
     fontWeight: "800",
   },
   availableCouponsWrap: {
@@ -462,29 +463,29 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#FDF2F8",
+    backgroundColor: AppColors.primaryLight,
     borderWidth: 1,
     borderColor: "#FCE7F3",
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 12,
   },
-  couponChipText: { fontSize: 12, fontWeight: "800", color: "#A82D60" },
+  couponChipText: { fontSize: 12, fontWeight: "800", color: AppColors.rose },
   couponRow: { flexDirection: "row-reverse", gap: 10, alignItems: "center" },
   couponInput: {
     flex: 1,
     height: 44,
-    backgroundColor: "#FAF8FA",
+    backgroundColor: AppColors.backgroundLavender,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#EFE8ED",
+    borderColor: AppColors.borderMauve,
     paddingHorizontal: 12,
     textAlign: "right",
     fontSize: 13,
-    color: "#18181B",
+    color: AppColors.text,
   },
   applyCouponBtn: {
-    backgroundColor: "#A82D60",
+    backgroundColor: AppColors.rose,
     height: 44,
     paddingHorizontal: 18,
     borderRadius: 12,
@@ -498,11 +499,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 8,
   },
-  billLabel: { fontSize: 13, color: "#71717A" },
-  billVal: { fontSize: 13, fontWeight: "700", color: "#18181B" },
-  divider: { height: 1, backgroundColor: "#F4F4F6", marginVertical: 10 },
-  totalLabel: { fontSize: 15, fontWeight: "800", color: "#2A1820" },
-  totalVal: { fontSize: 17, fontWeight: "900", color: "#A82D60" },
+  billLabel: { fontSize: 13, color: AppColors.gray500 },
+  billVal: { fontSize: 13, fontWeight: "700", color: AppColors.text },
+  divider: { height: 1, backgroundColor: AppColors.gray100, marginVertical: 10 },
+  totalLabel: { fontSize: 15, fontWeight: "800", color: AppColors.textPlum },
+  totalVal: { fontSize: 17, fontWeight: "900", color: AppColors.rose },
   bottomBar: {
     position: "absolute",
     bottom: 0,
@@ -513,10 +514,10 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: Platform.OS === "ios" ? 28 : 16,
     borderTopWidth: 1,
-    borderTopColor: "#EFE8ED",
+    borderTopColor: AppColors.borderMauve,
   },
   payBtn: {
-    backgroundColor: "#A82D60",
+    backgroundColor: AppColors.rose,
     height: 50,
     borderRadius: 14,
     flexDirection: "row-reverse",

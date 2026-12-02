@@ -16,6 +16,7 @@ import { logoutAllDevices } from "../../../api/auth";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 // روابط المتاجر الرسمية
 const STORE_LINKS = {
   ios: "https://apps.apple.com/app/idXXXXXXXXX",
@@ -157,11 +158,11 @@ export default function SettingsScreen({ navigation }) {
           >
             <View style={styles.rowRight}>
               <View style={styles.iconCircle}>
-                <Ionicons name="help-circle-outline" size={19} color="#7C313D" />
+                <Ionicons name="help-circle-outline" size={19} color={AppColors.primary} />
               </View>
               <Text style={styles.rowText}>مركز المساعدة والدعم</Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color="#A89F97" />
+            <Ionicons name="chevron-back" size={18} color={AppColors.placeholder} />
           </TouchableOpacity>
 
           <View style={styles.separator} />
@@ -173,11 +174,11 @@ export default function SettingsScreen({ navigation }) {
           >
             <View style={styles.rowRight}>
               <View style={styles.iconCircle}>
-                <Ionicons name="mail-outline" size={19} color="#7C313D" />
+                <Ionicons name="mail-outline" size={19} color={AppColors.primary} />
               </View>
               <Text style={styles.rowText}>تواصل مع خدمة العملاء</Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color="#A89F97" />
+            <Ionicons name="chevron-back" size={18} color={AppColors.placeholder} />
           </TouchableOpacity>
 
           <View style={styles.separator} />
@@ -189,11 +190,11 @@ export default function SettingsScreen({ navigation }) {
           >
             <View style={styles.rowRight}>
               <View style={styles.iconCircle}>
-                <Ionicons name="alert-circle-outline" size={19} color="#7C313D" />
+                <Ionicons name="alert-circle-outline" size={19} color={AppColors.primary} />
               </View>
               <Text style={styles.rowText}>الإبلاغ عن مشكلة</Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color="#A89F97" />
+            <Ionicons name="chevron-back" size={18} color={AppColors.placeholder} />
           </TouchableOpacity>
         </View>
 
@@ -207,11 +208,11 @@ export default function SettingsScreen({ navigation }) {
           >
             <View style={styles.rowRight}>
               <View style={styles.iconCircle}>
-                <Ionicons name="information-circle-outline" size={19} color="#7C313D" />
+                <Ionicons name="information-circle-outline" size={19} color={AppColors.primary} />
               </View>
               <Text style={styles.rowText}>عن منصة مرافق</Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color="#A89F97" />
+            <Ionicons name="chevron-back" size={18} color={AppColors.placeholder} />
           </TouchableOpacity>
 
           <View style={styles.separator} />
@@ -223,11 +224,11 @@ export default function SettingsScreen({ navigation }) {
           >
             <View style={styles.rowRight}>
               <View style={styles.iconCircle}>
-                <Ionicons name="star-outline" size={19} color="#7C313D" />
+                <Ionicons name="star-outline" size={19} color={AppColors.primary} />
               </View>
               <Text style={styles.rowText}>تقييم التطبيق في المتجر</Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color="#A89F97" />
+            <Ionicons name="chevron-back" size={18} color={AppColors.placeholder} />
           </TouchableOpacity>
         </View>
 
@@ -241,11 +242,11 @@ export default function SettingsScreen({ navigation }) {
           >
             <View style={styles.rowRight}>
               <View style={styles.iconCircle}>
-                <Ionicons name="shield-checkmark-outline" size={19} color="#7C313D" />
+                <Ionicons name="shield-checkmark-outline" size={19} color={AppColors.primary} />
               </View>
               <Text style={styles.rowText}>الأمان وكلمة المرور والجلسات</Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color="#A89F97" />
+            <Ionicons name="chevron-back" size={18} color={AppColors.placeholder} />
           </TouchableOpacity>
 
           <View style={styles.separator} />
@@ -256,14 +257,14 @@ export default function SettingsScreen({ navigation }) {
             onPress={handleLogoutAllDevices}
           >
             <View style={styles.rowRight}>
-              <View style={[styles.iconCircle, { backgroundColor: "#FFF5F5" }]}>
-                <Ionicons name="phone-portrait-outline" size={19} color="#DC2626" />
+              <View style={[styles.iconCircle, { backgroundColor: AppColors.primaryLight }]}>
+                <Ionicons name="phone-portrait-outline" size={19} color={AppColors.danger} />
               </View>
-              <Text style={[styles.rowText, { color: "#DC2626" }]}>
+              <Text style={[styles.rowText, { color: AppColors.danger }]}>
                 تسجيل الخروج من جميع الأجهزة
               </Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color="#FCA5A5" />
+            <Ionicons name="chevron-back" size={18} color={AppColors.dangerMuted} />
           </TouchableOpacity>
 
           <View style={styles.separator} />
@@ -274,12 +275,12 @@ export default function SettingsScreen({ navigation }) {
             onPress={handleLogout}
           >
             <View style={styles.rowRight}>
-              <View style={[styles.iconCircle, { backgroundColor: "#FFF5F5" }]}>
-                <Ionicons name="log-out-outline" size={19} color="#DC2626" />
+              <View style={[styles.iconCircle, { backgroundColor: AppColors.primaryLight }]}>
+                <Ionicons name="log-out-outline" size={19} color={AppColors.danger} />
               </View>
-              <Text style={[styles.rowText, { color: "#DC2626" }]}>تسجيل الخروج</Text>
+              <Text style={[styles.rowText, { color: AppColors.danger }]}>تسجيل الخروج</Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color="#FCA5A5" />
+            <Ionicons name="chevron-back" size={18} color={AppColors.dangerMuted} />
           </TouchableOpacity>
 
           <View style={styles.separator} />
@@ -290,12 +291,12 @@ export default function SettingsScreen({ navigation }) {
             onPress={handleDeleteAccount}
           >
             <View style={styles.rowRight}>
-              <View style={[styles.iconCircle, { backgroundColor: "#FFF5F5" }]}>
-                <Ionicons name="trash-outline" size={19} color="#DC2626" />
+              <View style={[styles.iconCircle, { backgroundColor: AppColors.primaryLight }]}>
+                <Ionicons name="trash-outline" size={19} color={AppColors.danger} />
               </View>
-              <Text style={[styles.rowText, { color: "#DC2626" }]}>حذف الحساب نهائياً</Text>
+              <Text style={[styles.rowText, { color: AppColors.danger }]}>حذف الحساب نهائياً</Text>
             </View>
-            <Ionicons name="chevron-back" size={18} color="#FCA5A5" />
+            <Ionicons name="chevron-back" size={18} color={AppColors.dangerMuted} />
           </TouchableOpacity>
         </View>
 
@@ -309,7 +310,7 @@ export default function SettingsScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   header: {
     flexDirection: "row-reverse",
@@ -318,14 +319,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === "android" ? 36 : 14,
     paddingBottom: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderBottomWidth: 1,
-    borderBottomColor: "#ECE5DE",
+    borderBottomColor: AppColors.border,
   },
   headerTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   scrollContent: {
     paddingHorizontal: 18,
@@ -334,18 +335,18 @@ const styles = StyleSheet.create({
   sectionHeader: {
     fontSize: 12.5,
     fontWeight: "800",
-    color: "#6B6264",
+    color: AppColors.textMuted,
     marginTop: 18,
     marginBottom: 8,
     textAlign: "right",
     marginRight: 4,
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 20,
     paddingHorizontal: 16,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -367,19 +368,19 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   rowText: {
     fontSize: 14,
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontWeight: "700",
   },
   separator: {
     height: 1,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
   },
 });

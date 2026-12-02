@@ -9,6 +9,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { colors, spacing } from '../styles/theme';
 import { formatAverageRating, getRatingSummary } from '../utils/reviewUtils';
+import { AppColors } from "../styles/colors";
 
 const DEFAULT_AVATAR =
   'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400&auto=format&fit=crop&q=80';
@@ -65,7 +66,7 @@ export default function HorizontalHelperCard({
           <Ionicons
             name={liked ? 'heart' : 'heart-outline'}
             size={18}
-            color={liked ? '#A82D60' : colors.white}
+            color={liked ? AppColors.rose : colors.white}
           />
         </TouchableOpacity>
 
@@ -127,7 +128,7 @@ const styles = StyleSheet.create({
     position: 'relative',
     width: '100%',
     height: 140,
-    backgroundColor: '#F7EDF2',
+    backgroundColor: AppColors.primarySoft,
   },
   image: {
     width: '100%',
@@ -204,7 +205,7 @@ const styles = StyleSheet.create({
   price: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#A82D60',
+    color: AppColors.rose,
     marginBottom: 4,
     textAlign: 'right',
   },

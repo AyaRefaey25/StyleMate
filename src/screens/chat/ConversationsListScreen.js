@@ -18,6 +18,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { fetchBookingsList } from "../../api/bookings";
 import { DATE_LOCALE } from "../../utils/locale";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 
 export default function ConversationsListScreen({ navigation }) {
   const safeAreaEdges = useScreenSafeAreaEdges();
@@ -132,7 +133,7 @@ export default function ConversationsListScreen({ navigation }) {
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color="#A82D60" />
+          <ActivityIndicator size="large" color={AppColors.rose} />
         </View>
       ) : (
         <FlatList
@@ -144,12 +145,12 @@ export default function ConversationsListScreen({ navigation }) {
           ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#A82D60" />
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={AppColors.rose} />
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="chatbubbles-outline" size={36} color="#A82D60" />
+                <Ionicons name="chatbubbles-outline" size={36} color={AppColors.rose} />
               </View>
               <Text style={styles.emptyTitle}>لا توجد محادثات نشطة حالياً</Text>
               <Text style={styles.emptySubText}>
@@ -199,7 +200,7 @@ export default function ConversationsListScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF5F8" },
+  container: { flex: 1, backgroundColor: AppColors.primaryLight },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
   header: {
     flexDirection: "row-reverse",
@@ -208,9 +209,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === "android" ? 34 : 12,
     paddingBottom: 14,
-    backgroundColor: "#FAF5F8",
+    backgroundColor: AppColors.primaryLight,
   },
-  headerTitle: { fontSize: 24, fontWeight: "900", color: "#2A1820" },
+  headerTitle: { fontSize: 24, fontWeight: "900", color: AppColors.textPlum },
   listContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 30 },
   listContentEmpty: {
     flexGrow: 1,
@@ -218,7 +219,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   chatCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 20,
     padding: 16,
     marginBottom: 12,
@@ -233,29 +234,29 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   serviceBadge: {
-    backgroundColor: "#FAF0F4",
+    backgroundColor: AppColors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 3,
     borderRadius: 10,
   },
-  serviceBadgeText: { fontSize: 11, fontWeight: "700", color: "#8E7D87" },
-  cardTime: { fontSize: 11, color: "#A89AA3", fontWeight: "600" },
+  serviceBadgeText: { fontSize: 11, fontWeight: "700", color: AppColors.textSubtle },
+  cardTime: { fontSize: 11, color: AppColors.placeholder, fontWeight: "600" },
   cardBodyRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
   clientAvatar: { width: 48, height: 48, borderRadius: 16 },
   clientAvatarFallback: {
     width: 48,
     height: 48,
     borderRadius: 16,
-    backgroundColor: "#FDF2F8",
+    backgroundColor: AppColors.primaryLight,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1.5,
     borderColor: "#FCE7F3",
   },
-  clientAvatarLetter: { fontSize: 18, fontWeight: "800", color: "#A82D60" },
+  clientAvatarLetter: { fontSize: 18, fontWeight: "800", color: AppColors.rose },
   cardInfoCol: { flex: 1, alignItems: "flex-end" },
-  clientName: { fontSize: 15, fontWeight: "800", color: "#2A1820", marginBottom: 4 },
-  clientLastMsg: { fontSize: 13, color: "#6B5964", textAlign: "right" },
+  clientName: { fontSize: 15, fontWeight: "800", color: AppColors.textPlum, marginBottom: 4 },
+  clientLastMsg: { fontSize: 13, color: AppColors.textMuted, textAlign: "right" },
   emptyContainer: {
     alignItems: "center",
     justifyContent: "center",
@@ -267,7 +268,7 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: "#FDF2F8",
+    backgroundColor: AppColors.primaryLight,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 8,
@@ -277,12 +278,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#2A1820",
+    color: AppColors.textPlum,
     textAlign: "center",
   },
   emptySubText: {
     fontSize: 13,
-    color: "#8E7D87",
+    color: AppColors.textSubtle,
     textAlign: "center",
     lineHeight: 22,
   },

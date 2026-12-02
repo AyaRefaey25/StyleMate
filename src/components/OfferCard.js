@@ -2,33 +2,34 @@ import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { colors } from "../styles/theme";
 import { DATE_LOCALE } from "../utils/locale";
+import { AppColors } from "../styles/colors";
 
 // مصفوفة الحالات تدعم الحروف الكبيرة والصغيرة لمنع انهيار الواجهة
 const statusMap = {
   pending: {
     label: "بانتظار الموافقة",
-    color: "#9E7844",
-    bg: "#FAF6F0",
+    color: AppColors.goldDark,
+    bg: AppColors.cream,
   },
   in_progress: {
     label: "قيد التنفيذ",
-    color: "#2563EB",
-    bg: "#EFF6FF",
+    color: AppColors.info,
+    bg: AppColors.infoSoft,
   },
   accepted: {
     label: "تم القبول",
     color: "#065F46",
-    bg: "#ECFDF5",
+    bg: AppColors.successLight,
   },
   completed: {
     label: "مكتملة",
     color: "#065F46",
-    bg: "#ECFDF5",
+    bg: AppColors.successLight,
   },
   cancelled: {
     label: "ملغية",
     color: "#991B1B",
-    bg: "#FEF2F2",
+    bg: AppColors.dangerSoft,
   },
 };
 
@@ -39,7 +40,7 @@ const getStatusMeta = (status) => {
 
 export default function OfferCard({ offer = {}, onPress }) {
   const currentStatus = getStatusMeta(offer.status);
-  const primaryColor = colors?.primary || "#7C313D";
+  const primaryColor = colors?.primary || AppColors.primary;
 
   return (
     <TouchableOpacity
@@ -110,12 +111,12 @@ export default function OfferCard({ offer = {}, onPress }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 20,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 2 },
@@ -135,12 +136,12 @@ const styles = StyleSheet.create({
   clientName: {
     fontSize: 15.5,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 4,
   },
   requestTitle: {
     fontSize: 12.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontWeight: "600",
   },
   statusBadge: {
@@ -156,25 +157,25 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     justifyContent: "space-around",
     marginTop: 16,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     paddingVertical: 10,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   detailItem: {
     alignItems: "center",
   },
   label: {
     fontSize: 11,
-    color: "#8A8183",
+    color: AppColors.textSubtle,
     fontWeight: "600",
     marginBottom: 3,
   },
   value: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   price: {
     fontSize: 14,
@@ -182,7 +183,7 @@ const styles = StyleSheet.create({
   },
   divider: {
     height: 1,
-    backgroundColor: "#F0EEF4",
+    backgroundColor: AppColors.borderMauve,
     marginVertical: 14,
   },
   detailsButton: {
@@ -193,7 +194,7 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   detailsText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 13.5,
     fontWeight: "800",
   },

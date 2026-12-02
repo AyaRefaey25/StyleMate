@@ -1,15 +1,16 @@
 import React from "react";
 import { View, Text, StyleSheet, TouchableOpacity, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { AppColors } from "../styles/colors";
 
 const LUXURY_PALETTE = {
-  primary: "#7C313D",
-  primarySoft: "#FAF3F5",
-  gold: "#9E7844",
-  goldSoft: "#FAF6F0",
-  textMain: "#1F1A1B",
-  textMuted: "#6B6264",
-  border: "#ECE5DE",
+  primary: AppColors.primary,
+  primarySoft: AppColors.primaryLight,
+  gold: AppColors.goldDark,
+  goldSoft: AppColors.cream,
+  textMain: AppColors.text,
+  textMuted: AppColors.textMuted,
+  border: AppColors.border,
   star: "#D4A359",
 };
 
@@ -88,7 +89,7 @@ export default function HelperCard({ helper, onPress }) {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 22,
     padding: 14,
     marginBottom: 14,
@@ -139,7 +140,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#EFE8DE",
+    borderColor: AppColors.border,
   },
   ratingText: {
     fontSize: 11.5,
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     paddingTop: 8,
     borderTopWidth: 1,
-    borderTopColor: "#FAF7F4",
+    borderTopColor: AppColors.surfaceSoft,
   },
   priceRow: {
     flexDirection: "row-reverse",

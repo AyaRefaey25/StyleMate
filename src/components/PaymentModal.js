@@ -3,6 +3,7 @@ import { Modal, View, TouchableOpacity, Text, StyleSheet, ActivityIndicator } fr
 import { SafeAreaView } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
 import { Ionicons } from "@expo/vector-icons";
+import { AppColors } from "../styles/colors";
 
 export default function PaymentModal({ visible, paymentUrl, onClose, onSuccess, onFail }) {
   if (!paymentUrl) return null;
@@ -38,7 +39,7 @@ export default function PaymentModal({ visible, paymentUrl, onClose, onSuccess, 
           startInLoadingState={true}
           renderLoading={() => (
             <View style={styles.loadingBox}>
-              <ActivityIndicator size="large" color="#A82D60" />
+              <ActivityIndicator size="large" color={AppColors.rose} />
             </View>
           )}
         />
@@ -56,7 +57,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#EAEAEA",
+    borderBottomColor: AppColors.borderMauve,
   },
   closeBtn: { padding: 4 },
   headerTitle: { fontSize: 16, fontWeight: "700", color: "#111" },

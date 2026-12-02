@@ -22,6 +22,7 @@ import { useAppAlert } from "../context/AlertContext";
 import { getPlannerEventsLocal } from "../utils/outfitStorage";
 import axiosInstance from "../liv/axios";
 import BackButton from "../components/shared/BackButton";
+import { AppColors } from "../styles/colors";
 
 const { width } = Dimensions.get("window");
 const CELL_SIZE = (width - 32) / 7;
@@ -223,7 +224,7 @@ export default function PlannerScreen({ navigation, route }) {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor="#7C313D"
+            tintColor={AppColors.primary}
           />
         }
       >
@@ -235,7 +236,7 @@ export default function PlannerScreen({ navigation, route }) {
 
         <View style={styles.monthHeader}>
           <TouchableOpacity onPress={handlePrevMonth} style={styles.arrowBtn}>
-            <Ionicons name="chevron-forward" size={20} color="#1F1A1B" />
+            <Ionicons name="chevron-forward" size={20} color={AppColors.text} />
           </TouchableOpacity>
 
           <Text style={styles.monthTitle}>
@@ -243,7 +244,7 @@ export default function PlannerScreen({ navigation, route }) {
           </Text>
 
           <TouchableOpacity onPress={handleNextMonth} style={styles.arrowBtn}>
-            <Ionicons name="chevron-back" size={20} color="#1F1A1B" />
+            <Ionicons name="chevron-back" size={20} color={AppColors.text} />
           </TouchableOpacity>
         </View>
 
@@ -320,7 +321,7 @@ export default function PlannerScreen({ navigation, route }) {
         {/* قسم الأجندة */}
         <View style={styles.agendaSection}>
           <View style={styles.agendaHeaderRow}>
-            <Ionicons name="calendar-outline" size={18} color="#7C313D" />
+            <Ionicons name="calendar-outline" size={18} color={AppColors.primary} />
             <Text style={styles.agendaDateTitle}>
               {`مواعيد ${selectedDate.getDate()} ${MONTH_NAMES[selectedDate.getMonth()]}`}
             </Text>
@@ -333,7 +334,7 @@ export default function PlannerScreen({ navigation, route }) {
               <View key={outfit.id} style={styles.outfitPlannerCard}>
                 <View style={styles.outfitBadgeRow}>
                   <View style={styles.outfitIconBadge}>
-                    <Ionicons name="shirt-outline" size={13} color="#7C313D" />
+                    <Ionicons name="shirt-outline" size={13} color={AppColors.primary} />
                   </View>
                   <Text style={styles.outfitBadgeText}>إطلالة اليوم المخططة</Text>
                 </View>
@@ -407,7 +408,7 @@ export default function PlannerScreen({ navigation, route }) {
           {dayBookings.length === 0 && dayOutfits.length === 0 && (
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="calendar-outline" size={26} color="#7C313D" />
+                <Ionicons name="calendar-outline" size={26} color={AppColors.primary} />
               </View>
               <Text style={styles.emptyText}>
                 لا توجد مواعيد أو إطلالات مخططة لهذا اليوم
@@ -422,14 +423,14 @@ export default function PlannerScreen({ navigation, route }) {
         activeOpacity={0.85}
         onPress={() => navigation.navigate("AddPersonalEvent", { selectedDay: selectedDate.getDate() })}
       >
-        <Ionicons name="add" size={26} color="#FFFFFF" />
+        <Ionicons name="add" size={26} color={AppColors.white} />
       </TouchableOpacity>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FBF9F7" },
+  container: { flex: 1, backgroundColor: AppColors.background },
   scrollContent: { padding: 16 },
   header: {
     flexDirection: "row-reverse",
@@ -438,7 +439,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     paddingHorizontal: 4,
   },
-  headerTitle: { fontSize: 20, fontWeight: "800", color: "#1F1A1B" },
+  headerTitle: { fontSize: 20, fontWeight: "800", color: AppColors.text },
   monthHeader: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -446,35 +447,35 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingHorizontal: 6,
   },
-  monthTitle: { fontSize: 18, fontWeight: "800", color: "#1F1A1B" },
+  monthTitle: { fontSize: 18, fontWeight: "800", color: AppColors.text },
   arrowBtn: {
     width: 38,
     height: 38,
     borderRadius: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   calendarCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 24,
     paddingVertical: 14,
     paddingHorizontal: 8,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 2,
   },
   weekRow: {
     flexDirection: "row-reverse",
     marginBottom: 8,
     borderBottomWidth: 1,
-    borderBottomColor: "#F4EEE8",
+    borderBottomColor: AppColors.cream,
     paddingBottom: 8,
   },
   weekCell: { width: CELL_SIZE, alignItems: "center" },
-  weekText: { fontSize: 12, fontWeight: "700", color: "#6B6264" },
+  weekText: { fontSize: 12, fontWeight: "700", color: AppColors.textMuted },
   daysGrid: { flexDirection: "row-reverse", flexWrap: "wrap" },
   dayCell: {
     width: CELL_SIZE,
@@ -490,16 +491,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  selectedCircle: { backgroundColor: "#7C313D", elevation: 3 },
-  todayCircle: { borderWidth: 1.5, borderColor: "#7C313D", backgroundColor: "#F7EEF0" },
-  dayNumber: { fontSize: 14, fontWeight: "700", color: "#1F1A1B" },
+  selectedCircle: { backgroundColor: AppColors.primary, elevation: 3 },
+  todayCircle: { borderWidth: 1.5, borderColor: AppColors.primary, backgroundColor: AppColors.primarySoft },
+  dayNumber: { fontSize: 14, fontWeight: "700", color: AppColors.text },
   dimmedDayText: { color: "#C9C0B7" },
-  selectedDayText: { color: "#FFFFFF", fontWeight: "800" },
-  todayText: { color: "#7C313D", fontWeight: "800" },
+  selectedDayText: { color: AppColors.white, fontWeight: "800" },
+  todayText: { color: AppColors.primary, fontWeight: "800" },
   indicatorsRow: { flexDirection: "row", gap: 3, marginTop: 2, height: 6 },
-  bookingDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: "#1F1A1B" },
-  eventDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: "#E8DCC4" },
-  outfitDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: "#7C313D" },
+  bookingDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: AppColors.text },
+  eventDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: AppColors.gold },
+  outfitDot: { width: 5, height: 5, borderRadius: 2.5, backgroundColor: AppColors.primary },
   agendaSection: { marginTop: 20 },
   agendaHeaderRow: {
     flexDirection: "row-reverse",
@@ -508,29 +509,29 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     paddingHorizontal: 4,
   },
-  agendaDateTitle: { fontSize: 16, fontWeight: "800", color: "#1F1A1B" },
+  agendaDateTitle: { fontSize: 16, fontWeight: "800", color: AppColors.text },
   fab: {
     position: "absolute",
     right: 20,
     width: 54,
     height: 54,
     borderRadius: 27,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     justifyContent: "center",
     alignItems: "center",
     elevation: 6,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.3,
     shadowRadius: 5,
   },
   outfitPlannerCard: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 20,
     padding: 16,
     marginBottom: 14,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   outfitBadgeRow: {
     flexDirection: "row-reverse",
@@ -542,19 +543,19 @@ const styles = StyleSheet.create({
     width: 24,
     height: 24,
     borderRadius: 12,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
   outfitBadgeText: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#7C313D",
+    color: AppColors.primary,
   },
   outfitCardTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
     marginBottom: 12,
   },
@@ -567,9 +568,9 @@ const styles = StyleSheet.create({
     width: 60,
     height: 70,
     borderRadius: 12,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     padding: 4,
   },
   emptyContainer: {
@@ -580,17 +581,17 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   emptyText: {
     fontSize: 13,
     fontWeight: "600",
-    color: "#6B6264",
+    color: AppColors.textMuted,
     textAlign: "center",
   },
 });

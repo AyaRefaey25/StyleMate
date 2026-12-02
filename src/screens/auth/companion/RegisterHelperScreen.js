@@ -17,6 +17,7 @@ import { isEmailTakenError, startEmailVerification } from "../../../utils/emailV
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 export default function RegisterHelperScreen({ navigation }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -183,11 +184,11 @@ export default function RegisterHelperScreen({ navigation }) {
             <Ionicons
               name="person-outline"
               size={19}
-              color={focusedField === "name" ? "#7C313D" : "#8A8183"}
+              color={focusedField === "name" ? AppColors.primary : AppColors.textSubtle}
             />
             <TextInput
               placeholder="مثال: كريم محمود"
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               value={name}
               onChangeText={setName}
               onFocus={() => setFocusedField("name")}
@@ -205,11 +206,11 @@ export default function RegisterHelperScreen({ navigation }) {
             <Ionicons
               name="mail-outline"
               size={19}
-              color={focusedField === "email" ? "#7C313D" : "#8A8183"}
+              color={focusedField === "email" ? AppColors.primary : AppColors.textSubtle}
             />
             <TextInput
               placeholder="stylist@example.com"
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
@@ -230,11 +231,11 @@ export default function RegisterHelperScreen({ navigation }) {
             <Ionicons
               name="lock-closed-outline"
               size={19}
-              color={focusedField === "password" ? "#7C313D" : "#8A8183"}
+              color={focusedField === "password" ? AppColors.primary : AppColors.textSubtle}
             />
             <TextInput
               placeholder="8 خانات على الأقل (أحرف وأرقام)"
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoCorrect={false}
@@ -253,7 +254,7 @@ export default function RegisterHelperScreen({ navigation }) {
               <Ionicons
                 name={showPassword ? "eye-outline" : "eye-off-outline"}
                 size={20}
-                color={showPassword ? "#7C313D" : "#8A8183"}
+                color={showPassword ? AppColors.primary : AppColors.textSubtle}
               />
             </TouchableOpacity>
           </View>
@@ -266,11 +267,11 @@ export default function RegisterHelperScreen({ navigation }) {
             <Ionicons
               name="shield-checkmark-outline"
               size={19}
-              color={focusedField === "confirmPassword" ? "#7C313D" : "#8A8183"}
+              color={focusedField === "confirmPassword" ? AppColors.primary : AppColors.textSubtle}
             />
             <TextInput
               placeholder="أعد إدخال كلمة المرور للتأكيد"
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               secureTextEntry={!showConfirmPassword}
               autoCapitalize="none"
               autoCorrect={false}
@@ -289,7 +290,7 @@ export default function RegisterHelperScreen({ navigation }) {
               <Ionicons
                 name={showConfirmPassword ? "eye-outline" : "eye-off-outline"}
                 size={20}
-                color={showConfirmPassword ? "#7C313D" : "#8A8183"}
+                color={showConfirmPassword ? AppColors.primary : AppColors.textSubtle}
               />
             </TouchableOpacity>
           </View>
@@ -303,7 +304,7 @@ export default function RegisterHelperScreen({ navigation }) {
           activeOpacity={0.85}
         >
           {loading ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
+            <ActivityIndicator color={AppColors.white} size="small" />
           ) : (
             <Text style={styles.registerText}>متابعة التسجيل كمرافق</Text>
           )}
@@ -327,7 +328,7 @@ export default function RegisterHelperScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   content: {
     paddingHorizontal: 24,
@@ -338,13 +339,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 8,
     textAlign: "right",
   },
   subtitle: {
     fontSize: 13.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     marginBottom: 28,
     lineHeight: 22,
     textAlign: "right",
@@ -355,29 +356,29 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 13.5,
     fontWeight: "700",
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 7,
     textAlign: "right",
   },
   inputWrapper: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 16,
     height: 52,
     paddingHorizontal: 14,
   },
   inputWrapperFocused: {
-    borderColor: "#7C313D",
-    backgroundColor: "#FAF7F4",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.surfaceSoft,
   },
   input: {
     flex: 1,
     height: "100%",
     fontSize: 14.5,
-    color: "#1F1A1B",
+    color: AppColors.text,
     paddingHorizontal: 10,
     outlineWidth: 0,
   },
@@ -394,13 +395,13 @@ const styles = StyleSheet.create({
   },
   registerButton: {
     height: 52,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     justifyContent: "center",
     alignItems: "center",
     marginTop: 18,
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
@@ -409,7 +410,7 @@ const styles = StyleSheet.create({
     opacity: 0.65,
   },
   registerText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 15.5,
     fontWeight: "800",
   },
@@ -420,11 +421,11 @@ const styles = StyleSheet.create({
     marginTop: 26,
   },
   loginText: {
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontSize: 13.5,
   },
   loginLink: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontSize: 13.5,
     fontWeight: "800",
     marginRight: 4,

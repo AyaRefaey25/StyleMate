@@ -6,6 +6,7 @@ import {
   ScrollView,
   TouchableOpacity,
 } from "react-native";
+import { AppColors } from "../../styles/colors";
 
 const WEEKDAYS = ["أحد", "اثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة", "سبت"];
 
@@ -120,7 +121,7 @@ const styles = StyleSheet.create({
   monthText: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#7C313D", // Burgundy الفاخر
+    color: AppColors.primary, // Burgundy الفاخر
   },
   scrollList: {
     flexDirection: "row-reverse",
@@ -132,51 +133,51 @@ const styles = StyleSheet.create({
     width: 54,
     height: 74,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     justifyContent: "center",
     alignItems: "center",
     gap: 3,
   },
   dayCardSelected: {
-    backgroundColor: "#7C313D",
-    borderColor: "#7C313D",
-    shadowColor: "#7C313D",
+    backgroundColor: AppColors.primary,
+    borderColor: AppColors.primary,
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
     elevation: 3,
   },
   dayCardDisabled: {
-    backgroundColor: "#F7F5F3",
-    borderColor: "#F0ECE9",
+    backgroundColor: AppColors.surfaceSoft,
+    borderColor: AppColors.border,
     opacity: 0.45,
   },
   weekdayText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#6B6264",
+    color: AppColors.textMuted,
   },
   weekdayTextSelected: {
-    color: "#F6ECE9",
+    color: AppColors.primarySoft,
   },
   dayNum: {
     fontSize: 16.5,
     fontWeight: "900",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   dayNumSelected: {
-    color: "#FFFFFF",
+    color: AppColors.white,
   },
   disabledText: {
-    color: "#A89F97",
+    color: AppColors.placeholder,
   },
   activeDot: {
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: "#DFCEB4",
+    backgroundColor: AppColors.gold,
     marginTop: 1,
   },
 });

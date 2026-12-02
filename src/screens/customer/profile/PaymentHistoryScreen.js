@@ -14,6 +14,7 @@ import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../../liv/axios";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 
 export default function PaymentHistoryScreen({ navigation }) {
   const [payments, setPayments] = useState([]);
@@ -45,15 +46,15 @@ export default function PaymentHistoryScreen({ navigation }) {
   const getStatusBadge = (status) => {
     const s = String(status || "").toLowerCase();
     if (s === "paid" || s === "completed" || s === "success") {
-      return { label: "تم السداد", bg: "#F0FDF4", text: "#15803D" };
+      return { label: "تم السداد", bg: AppColors.successLight, text: "#15803D" };
     }
     if (s === "refunded") {
-      return { label: "مسترد", bg: "#F8FAFC", text: "#475569" };
+      return { label: "مسترد", bg: AppColors.backgroundLavender, text: "#475569" };
     }
     if (s === "failed") {
-      return { label: "غير مكتمل", bg: "#FEF2F2", text: "#DC2626" };
+      return { label: "غير مكتمل", bg: AppColors.dangerSoft, text: AppColors.danger };
     }
-    return { label: "بانتظار السداد", bg: "#FFFBEB", text: "#B45309" };
+    return { label: "بانتظار السداد", bg: AppColors.warningLight, text: AppColors.warning };
   };
 
   const handleCardPress = (item) => {
@@ -139,7 +140,7 @@ export default function PaymentHistoryScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F8F8F8" },
+  container: { flex: 1, backgroundColor: AppColors.background },
   centerContainer: { flex: 1, justifyContent: "center", alignItems: "center", padding: 30 },
   header: {
     flexDirection: "row-reverse",
@@ -149,7 +150,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#EAEAEA",
+    borderBottomColor: AppColors.borderMauve,
   },
   headerTitle: { fontSize: 16, fontWeight: "700", color: "#111" },
   emptyTitle: { fontSize: 15, fontWeight: "700", color: "#333", marginTop: 12 },
@@ -162,7 +163,7 @@ const styles = StyleSheet.create({
     padding: 16,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#EAEAEA",
+    borderColor: AppColors.borderMauve,
   },
   topRow: {
     flexDirection: "row-reverse",
@@ -182,7 +183,7 @@ const styles = StyleSheet.create({
   },
   serviceTitle: { fontSize: 14, fontWeight: "600", color: "#333" },
 
-  divider: { height: 1, backgroundColor: "#F2F2F2", marginBottom: 10 },
+  divider: { height: 1, backgroundColor: AppColors.gray100, marginBottom: 10 },
 
   bottomRow: {
     flexDirection: "row-reverse",

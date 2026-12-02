@@ -25,6 +25,7 @@ import {
   getReviewList,
 } from "../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../utils/locale";
+import { AppColors } from "../../styles/colors";
 
 const getClientCount = (profile) => {
   const countFields = [
@@ -134,7 +135,7 @@ export default function HelperProfileScreen({ navigation }) {
     if (verificationStatus === "verified" || verificationStatus === "approved") {
       return (
         <View style={[styles.bannerBox, styles.verifiedBox]}>
-          <Ionicons name="checkmark-circle" size={22} color="#7C313D" />
+          <Ionicons name="checkmark-circle" size={22} color={AppColors.primary} />
           <Text style={[styles.bannerText, styles.verifiedText]}>
             حسابك موثق ومعتمد رسمياً ✔
           </Text>
@@ -149,7 +150,7 @@ export default function HelperProfileScreen({ navigation }) {
           activeOpacity={0.8}
           onPress={() => navigation.navigate("VerificationPending", { fromProfile: true })}
         >
-          <Ionicons name="time-outline" size={22} color="#7C313D" />
+          <Ionicons name="time-outline" size={22} color={AppColors.primary} />
           <Text style={[styles.bannerText, styles.pendingText]}>
             مستنداتك قيد المراجعة والتدقيق... ⏳
           </Text>
@@ -164,7 +165,7 @@ export default function HelperProfileScreen({ navigation }) {
         onPress={() => navigation.navigate("Verification", { fromProfile: true })}
       >
         <View style={styles.bannerIconCircle}>
-          <Ionicons name="shield-outline" size={20} color="#7C313D" />
+          <Ionicons name="shield-outline" size={20} color={AppColors.primary} />
         </View>
         <View style={styles.bannerTextContainer}>
           <Text style={styles.verifyTitle}>توثيق الهوية والبيانات</Text>
@@ -172,7 +173,7 @@ export default function HelperProfileScreen({ navigation }) {
             ارفع مستنداتك لتوثيق حسابك والبدء في إرسال العروض للعملاء
           </Text>
         </View>
-        <Ionicons name="chevron-back" size={18} color="#8A8183" />
+        <Ionicons name="chevron-back" size={18} color={AppColors.textSubtle} />
       </TouchableOpacity>
     );
   };
@@ -187,8 +188,8 @@ export default function HelperProfileScreen({ navigation }) {
         activeOpacity={0.8}
         onPress={() => navigation.navigate("EditProfile")}
       >
-        <View style={[styles.bannerIconCircle, { backgroundColor: "#F7EEF0" }]}>
-          <Ionicons name="briefcase-outline" size={20} color="#7C313D" />
+        <View style={[styles.bannerIconCircle, { backgroundColor: AppColors.primarySoft }]}>
+          <Ionicons name="briefcase-outline" size={20} color={AppColors.primary} />
         </View>
         <View style={styles.bannerTextContainer}>
           <Text style={styles.verifyTitle}>
@@ -219,13 +220,13 @@ export default function HelperProfileScreen({ navigation }) {
     <View style={styles.screenContainer}>
       {/* التدرج الطولي الناعم بألوان الهوية */}
       <View style={styles.gradientColumnsContainer} pointerEvents="none">
-        <View style={[styles.gradientBar, { backgroundColor: "#EBD8DC" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F3E7EA" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F9F3F4" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#FDFBF9" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F9F3F4" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F3E7EA" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#EBD8DC" }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryBorderDeep }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.borderMauve }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryLight }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.background }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryLight }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.borderMauve }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryBorderDeep }]} />
       </View>
 
       <View style={styles.topAura} pointerEvents="none" />
@@ -241,7 +242,7 @@ export default function HelperProfileScreen({ navigation }) {
               activeOpacity={0.8}
               onPress={() => navigation.navigate("Settings")}
             >
-              <Ionicons name="settings-outline" size={20} color="#FFFFFF" />
+              <Ionicons name="settings-outline" size={20} color={AppColors.white} />
             </TouchableOpacity>
 
             <View style={styles.avatarWrapper}>
@@ -249,7 +250,7 @@ export default function HelperProfileScreen({ navigation }) {
                 <Image source={{ uri: profileImageUrl }} style={styles.avatarImage} />
               ) : (
                 <View style={styles.avatarPlaceholder}>
-                  <Ionicons name="person" size={44} color="#7C313D" />
+                  <Ionicons name="person" size={44} color={AppColors.primary} />
                 </View>
               )}
             </View>
@@ -272,7 +273,7 @@ export default function HelperProfileScreen({ navigation }) {
           {/* شريط الإحصائيات الزجاجي */}
           <View style={styles.statsContainer}>
             <View style={styles.statCard}>
-              <Ionicons name="calendar-outline" size={22} color="#7C313D" />
+              <Ionicons name="calendar-outline" size={22} color={AppColors.primary} />
               <Text style={styles.statValue}>
                 {stylistProfile?.completedSessions ?? stylistProfile?.completedOrdersCount ?? 0}
               </Text>
@@ -288,7 +289,7 @@ export default function HelperProfileScreen({ navigation }) {
                     key={star}
                     name={getRatingStarName(ratingSummary.averageRating, star)}
                     size={13}
-                    color="#DFCEB4"
+                    color={AppColors.gold}
                   />
                 ))}
               </View>
@@ -304,7 +305,7 @@ export default function HelperProfileScreen({ navigation }) {
               <>
                 <View style={styles.statDivider} />
                 <View style={styles.statCard}>
-                  <Ionicons name="people-outline" size={22} color="#7C313D" />
+                  <Ionicons name="people-outline" size={22} color={AppColors.primary} />
                   <Text style={styles.statValue}>{clientCount}</Text>
                   <Text style={styles.statLabel}>العملاء</Text>
                 </View>
@@ -325,7 +326,7 @@ export default function HelperProfileScreen({ navigation }) {
                       {getReviewAuthorName(review, "عميل")}
                     </Text>
                     <View style={styles.reviewRatingBadge}>
-                      <Ionicons name="star" size={13} color="#DFCEB4" />
+                      <Ionicons name="star" size={13} color={AppColors.gold} />
                       <Text style={styles.reviewRatingText}>
                         {Number(review.rating).toFixed(1)}
                       </Text>
@@ -371,11 +372,11 @@ export default function HelperProfileScreen({ navigation }) {
                 >
                   <View style={styles.menuItemRight}>
                     <View style={styles.iconCircle}>
-                      <Ionicons name={item.icon} size={18} color="#7C313D" />
+                      <Ionicons name={item.icon} size={18} color={AppColors.primary} />
                     </View>
                     <Text style={styles.menuText}>{item.label}</Text>
                   </View>
-                  <Ionicons name="chevron-back" size={17} color="#A89F97" />
+                  <Ionicons name="chevron-back" size={17} color={AppColors.placeholder} />
                 </TouchableOpacity>
               ))}
             </View>
@@ -391,12 +392,12 @@ export default function HelperProfileScreen({ navigation }) {
                 onPress={() => navigation.navigate("Settings")}
               >
                 <View style={styles.menuItemRight}>
-                  <View style={[styles.iconCircle, { backgroundColor: "#F7EEF0" }]}>
-                    <Ionicons name="settings-outline" size={18} color="#7C313D" />
+                  <View style={[styles.iconCircle, { backgroundColor: AppColors.primarySoft }]}>
+                    <Ionicons name="settings-outline" size={18} color={AppColors.primary} />
                   </View>
                   <Text style={styles.menuText}>الإعدادات العامة</Text>
                 </View>
-                <Ionicons name="chevron-back" size={17} color="#A89F97" />
+                <Ionicons name="chevron-back" size={17} color={AppColors.placeholder} />
               </TouchableOpacity>
             </View>
           </View>
@@ -411,7 +412,7 @@ export default function HelperProfileScreen({ navigation }) {
 const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     position: "relative",
     overflow: "hidden",
   },
@@ -440,7 +441,7 @@ const styles = StyleSheet.create({
     width: 320,
     height: 320,
     borderRadius: 160,
-    backgroundColor: "#F5E4E8",
+    backgroundColor: AppColors.borderMauve,
     opacity: 0.5,
   },
   bottomAura: {
@@ -450,20 +451,20 @@ const styles = StyleSheet.create({
     width: 280,
     height: 280,
     borderRadius: 140,
-    backgroundColor: "#EBD8DC",
+    backgroundColor: AppColors.primaryBorderDeep,
     opacity: 0.6,
   },
 
   /* الهيدر العلوي */
   header: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     paddingTop: Platform.OS === "android" ? 36 : 20,
     paddingBottom: 28,
     alignItems: "center",
     borderBottomLeftRadius: 32,
     borderBottomRightRadius: 32,
     elevation: 4,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.22,
     shadowRadius: 10,
@@ -487,9 +488,9 @@ const styles = StyleSheet.create({
     height: 88,
     borderRadius: 44,
     overflow: "hidden",
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     borderWidth: 3,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 10,
@@ -509,10 +510,10 @@ const styles = StyleSheet.create({
     height: "100%",
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
   },
-  name: { fontSize: 20, fontWeight: "800", color: "#FFFFFF", marginBottom: 3 },
-  job: { fontSize: 13, color: "#E8DCC4", fontWeight: "700" },
+  name: { fontSize: 20, fontWeight: "800", color: AppColors.white, marginBottom: 3 },
+  job: { fontSize: 13, color: AppColors.gold, fontWeight: "700" },
   email: { fontSize: 11.5, color: "rgba(255, 255, 255, 0.75)", marginTop: 4 },
 
   /* مساحة البانرات */
@@ -525,31 +526,31 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     borderWidth: 1.2,
   },
-  unverifiedBox: { backgroundColor: "rgba(255, 255, 255, 0.92)", borderColor: "#EAD7DC" },
-  pendingBox: { backgroundColor: "#FAF1F3", borderColor: "#EAD7DC" },
-  verifiedBox: { backgroundColor: "#F7EEF0", borderColor: "#EAD7DC" },
-  businessBox: { backgroundColor: "#FAF1F3", borderColor: "#EAD7DC" },
+  unverifiedBox: { backgroundColor: "rgba(255, 255, 255, 0.92)", borderColor: AppColors.primaryBorder },
+  pendingBox: { backgroundColor: AppColors.primaryLight, borderColor: AppColors.primaryBorder },
+  verifiedBox: { backgroundColor: AppColors.primarySoft, borderColor: AppColors.primaryBorder },
+  businessBox: { backgroundColor: AppColors.primaryLight, borderColor: AppColors.primaryBorder },
   bannerIconCircle: {
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     alignItems: "center",
     justifyContent: "center",
   },
   bannerTextContainer: { flex: 1, marginHorizontal: 10, alignItems: "flex-end" },
   bannerText: { fontSize: 13, fontWeight: "700", marginRight: 8 },
-  verifiedText: { color: "#7C313D" },
-  pendingText: { color: "#7C313D" },
-  verifyTitle: { fontSize: 13.5, fontWeight: "800", color: "#1F1A1B" },
-  verifySubtitle: { fontSize: 11.5, color: "#6B6264", marginTop: 2, textAlign: "right", lineHeight: 17 },
+  verifiedText: { color: AppColors.primary },
+  pendingText: { color: AppColors.primary },
+  verifyTitle: { fontSize: 13.5, fontWeight: "800", color: AppColors.text },
+  verifySubtitle: { fontSize: 11.5, color: AppColors.textMuted, marginTop: 2, textAlign: "right", lineHeight: 17 },
   actionBtn: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     paddingHorizontal: 14,
     paddingVertical: 7,
     borderRadius: 12,
   },
-  actionBtnText: { color: "#FFFFFF", fontSize: 11.5, fontWeight: "800" },
+  actionBtnText: { color: AppColors.white, fontSize: 11.5, fontWeight: "800" },
 
   /* الإحصائيات */
   statsContainer: {
@@ -563,18 +564,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderRadius: 20,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     elevation: 2,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 5,
   },
   statCard: { alignItems: "center", flex: 1 },
-  statDivider: { width: 1, height: 32, backgroundColor: "#EAD7DC" },
+  statDivider: { width: 1, height: 32, backgroundColor: AppColors.primaryBorder },
   averageStars: { flexDirection: "row", gap: 2 },
-  statValue: { fontSize: 17, fontWeight: "800", color: "#1F1A1B", marginTop: 4 },
-  statLabel: { fontSize: 11, color: "#6B6264", fontWeight: "600", marginTop: 2 },
+  statValue: { fontSize: 17, fontWeight: "800", color: AppColors.text, marginTop: 4 },
+  statLabel: { fontSize: 11, color: AppColors.textMuted, fontWeight: "600", marginTop: 2 },
 
   /* التقييمات */
   reviewsSection: { marginHorizontal: 16, marginBottom: 16 },
@@ -584,38 +585,38 @@ const styles = StyleSheet.create({
     padding: 14,
     marginBottom: 8,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
   },
   emptyReviewsCard: {
     backgroundColor: "rgba(255, 255, 255, 0.92)",
     borderRadius: 18,
     padding: 16,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
   },
   reviewHeader: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
-  reviewAuthor: { color: "#1F1A1B", fontSize: 13, fontWeight: "800" },
+  reviewAuthor: { color: AppColors.text, fontSize: 13, fontWeight: "800" },
   reviewRatingBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#FAF6F0",
+    backgroundColor: AppColors.cream,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  reviewRatingText: { color: "#6B6264", fontSize: 11, fontWeight: "800" },
-  reviewDate: { color: "#8A8183", fontSize: 11, textAlign: "right", marginTop: 3 },
+  reviewRatingText: { color: AppColors.textMuted, fontSize: 11, fontWeight: "800" },
+  reviewDate: { color: AppColors.textSubtle, fontSize: 11, textAlign: "right", marginTop: 3 },
   reviewComment: { color: "#4B5563", fontSize: 12.5, lineHeight: 19, textAlign: "right", marginTop: 6 },
-  reviewTags: { color: "#7C313D", fontSize: 11, textAlign: "right", marginTop: 6, fontWeight: "600" },
-  emptyReviews: { color: "#8A8183", fontSize: 12, textAlign: "center" },
+  reviewTags: { color: AppColors.primary, fontSize: 11, textAlign: "right", marginTop: 6, fontWeight: "600" },
+  emptyReviews: { color: AppColors.textSubtle, fontSize: 12, textAlign: "center" },
 
   /* القوائم */
   cardSection: { marginHorizontal: 16, marginBottom: 14 },
   sectionHeaderTitle: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#6B6264",
+    color: AppColors.textMuted,
     marginBottom: 8,
     marginRight: 4,
     textAlign: "right",
@@ -625,9 +626,9 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     paddingHorizontal: 16,
     borderWidth: 1.2,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     elevation: 2,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.05,
     shadowRadius: 5,
@@ -638,7 +639,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     paddingVertical: 14,
     borderBottomWidth: 1,
-    borderBottomColor: "#F7EEF0",
+    borderBottomColor: AppColors.primarySoft,
   },
   lastMenuItem: { borderBottomWidth: 0 },
   menuItemRight: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
@@ -646,9 +647,9 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     justifyContent: "center",
     alignItems: "center",
   },
-  menuText: { fontSize: 13.5, fontWeight: "700", color: "#1F1A1B" },
+  menuText: { fontSize: 13.5, fontWeight: "700", color: AppColors.text },
 });

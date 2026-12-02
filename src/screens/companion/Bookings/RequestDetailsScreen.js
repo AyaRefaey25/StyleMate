@@ -28,17 +28,18 @@ import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
 import useMyOffers from "../../../hooks/useMyOffers";
 import { getMyOfferStatus } from "../../../utils/offerStatus";
+import { AppColors } from "../../../styles/colors";
 const C = {
-  primary: "#6B1D2F",
+  primary: AppColors.primaryDeep,
   primaryDark: "#4E1222",
-  bg: "#F5EEE6",
-  beige: "#F1E5D5",
-  mauve: "#EFE6EE",
-  card: "#FFFFFF",
-  text: "#2D2427",
-  muted: "#7A6E75",
-  border: "#EADFD3",
-  warnBg: "#FFF4E0",
+  bg: AppColors.cream,
+  beige: AppColors.beige,
+  mauve: AppColors.borderMauve,
+  card: AppColors.white,
+  text: AppColors.text,
+  muted: AppColors.textMuted,
+  border: AppColors.beige,
+  warnBg: AppColors.warningLight,
   warnText: "#8A5A00",
 };
 
@@ -112,9 +113,9 @@ const formatOfferTime = (value) => {
 function InfoCard({ icon, title, tone = "white", children }) {
   const tones = {
     white: { bg: C.card, bubble: C.beige, icon: C.primary, title: C.text },
-    beige: { bg: C.beige, bubble: "#FFFFFF", icon: C.primary, title: C.text },
-    mauve: { bg: C.mauve, bubble: "#FFFFFF", icon: C.primary, title: C.text },
-    dark: { bg: C.primaryDark, bubble: "rgba(255,255,255,0.14)", icon: "#F3E7D8", title: "#FFFFFF" },
+    beige: { bg: C.beige, bubble: AppColors.white, icon: C.primary, title: C.text },
+    mauve: { bg: C.mauve, bubble: AppColors.white, icon: C.primary, title: C.text },
+    dark: { bg: C.primaryDark, bubble: "rgba(255,255,255,0.14)", icon: AppColors.beige, title: AppColors.white },
   }[tone];
 
   return (
@@ -615,7 +616,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
                 </View>
 
                 <TouchableOpacity style={styles.mapBtn} onPress={openMeetingPlace} activeOpacity={0.88}>
-                  <Ionicons name="navigate-outline" size={19} color="#FFFFFF" />
+                  <Ionicons name="navigate-outline" size={19} color={AppColors.white} />
                   <Text style={styles.primaryBtnText}>فتح مكان اللقاء في خرائط جوجل</Text>
                 </TouchableOpacity>
 
@@ -664,10 +665,10 @@ export default function RequestDetailsScreen({ navigation, route }) {
                   activeOpacity={0.88}
                 >
                   {loading ? (
-                    <ActivityIndicator color="#FFFFFF" size="small" />
+                    <ActivityIndicator color={AppColors.white} size="small" />
                   ) : (
                     <>
-                      <Ionicons name="checkmark-circle-outline" size={19} color="#FFFFFF" />
+                      <Ionicons name="checkmark-circle-outline" size={19} color={AppColors.white} />
                       <Text style={styles.primaryBtnText}>قبول وتأكيد الموعد</Text>
                     </>
                   )}
@@ -680,7 +681,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
                 onPress={() => navigation.navigate("SendOffer", { request, requestId: reqId })}
                 disabled={!reqId}
               >
-                <Feather name="send" size={15} color="#FFFFFF" />
+                <Feather name="send" size={15} color={AppColors.white} />
                 <Text style={styles.primaryBtnText}>
                   {myOfferStatus?.canSendNew ? "تقديم عرض جديد" : "تقديم عرض"}
                 </Text>
@@ -724,7 +725,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     alignSelf: "flex-end",
     gap: 8,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1,
     borderColor: C.border,
     paddingHorizontal: 14,
@@ -741,7 +742,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
     elevation: 3,
-    shadowColor: "#30242B",
+    shadowColor: AppColors.textPlum,
     shadowOffset: { width: 0, height: 5 },
     shadowOpacity: 0.07,
     shadowRadius: 14,
@@ -872,7 +873,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     padding: 14,
   },
@@ -898,13 +899,13 @@ const styles = StyleSheet.create({
   placeNote: { fontSize: 11.5, color: C.muted, textAlign: "right", marginTop: 10, lineHeight: 18 },
 
   budgetRow: { flexDirection: "row-reverse", alignItems: "baseline", gap: 6 },
-  budgetNum: { fontSize: 34, fontWeight: "900", color: "#FFFFFF" },
-  budgetCurrency: { fontSize: 15, fontWeight: "800", color: "#F3E7D8" },
+  budgetNum: { fontSize: 34, fontWeight: "900", color: AppColors.white },
+  budgetCurrency: { fontSize: 15, fontWeight: "800", color: AppColors.beige },
 
   // مش absolute: جزء من الـ layout. marginBottom بييجي ديناميكي من الكومبوننت (footerBottomMargin)
   footer: {
     marginHorizontal: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderRadius: 22,
@@ -913,7 +914,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
     elevation: 8,
-    shadowColor: "#30242B",
+    shadowColor: AppColors.textPlum,
     shadowOffset: { width: 0, height: -3 },
     shadowOpacity: 0.1,
     shadowRadius: 10,
@@ -956,6 +957,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 14.5 },
+  primaryBtnText: { color: AppColors.white, fontWeight: "800", fontSize: 14.5 },
   btnDisabled: { opacity: 0.6 },
 });

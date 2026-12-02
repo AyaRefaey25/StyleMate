@@ -20,6 +20,7 @@ import { goToVerificationPending } from "../../../utils/verificationStatus";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 const { height: SCREEN_HEIGHT } = Dimensions.get("window");
 
 export default function CriminalRecordScreen({ navigation, route }) {
@@ -111,13 +112,13 @@ export default function CriminalRecordScreen({ navigation, route }) {
     <View style={styles.screenContainer}>
       {/* التدرج الطولي بألوان التطبيق: أطياف البورجندي المخفف على الجوانب والكريمي الهادئ في المنتصف */}
       <View style={styles.gradientColumnsContainer} pointerEvents="none">
-        <View style={[styles.gradientBar, { backgroundColor: "#EBD8DC" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F3E7EA" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F9F3F4" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#FDFBF9" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F9F3F4" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#F3E7EA" }]} />
-        <View style={[styles.gradientBar, { backgroundColor: "#EBD8DC" }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryBorderDeep }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.borderMauve }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryLight }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.background }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryLight }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.borderMauve }]} />
+        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryBorderDeep }]} />
       </View>
 
       {/* توهج ناعم بورجندي لطيف */}
@@ -149,7 +150,7 @@ export default function CriminalRecordScreen({ navigation, route }) {
             {/* رأس الكارت مع الدرع الأمني */}
             <View style={styles.cardHeader}>
               <View style={styles.shieldBadge}>
-                <MaterialCommunityIcons name="shield-check" size={22} color="#7C313D" />
+                <MaterialCommunityIcons name="shield-check" size={22} color={AppColors.primary} />
               </View>
               <View style={styles.headerTexts}>
                 <Text style={styles.cardMainTitle}>صحيفة الحالة الجنائية</Text>
@@ -163,14 +164,14 @@ export default function CriminalRecordScreen({ navigation, route }) {
                 <View style={styles.previewContainer}>
                   <Image source={{ uri: policeCert }} style={styles.documentPreviewImage} />
                   <View style={styles.retakeBadge}>
-                    <Feather name="refresh-ccw" size={13} color="#FFFFFF" />
+                    <Feather name="refresh-ccw" size={13} color={AppColors.white} />
                     <Text style={styles.retakeText}>اضغط لتغيير الصورة</Text>
                   </View>
                 </View>
               ) : (
                 <View style={styles.emptyUploadBox}>
                   <View style={styles.pulsingIconBubble}>
-                    <Feather name="plus" size={30} color="#7C313D" />
+                    <Feather name="plus" size={30} color={AppColors.primary} />
                   </View>
                   <Text style={styles.uploadPrompt}>اضغط هنا لرفع الفيش والتشبيه</Text>
                   <Text style={styles.uploadRules}>صورة واضحة كاملة الأركان وسارية المفعول</Text>
@@ -205,7 +206,7 @@ export default function CriminalRecordScreen({ navigation, route }) {
             activeOpacity={0.88}
           >
             {loading ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={AppColors.white} size="small" />
             ) : (
               <Text style={styles.claimButtonText}>
                 {policeCert ? "إرسال واعتماد التوثيق" : "إرفاق المستند أولاً"}
@@ -221,7 +222,7 @@ export default function CriminalRecordScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   screenContainer: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     position: "relative",
     overflow: "hidden",
   },
@@ -242,7 +243,7 @@ const styles = StyleSheet.create({
     width: 320,
     height: 320,
     borderRadius: 160,
-    backgroundColor: "#F5E4E8",
+    backgroundColor: AppColors.borderMauve,
     opacity: 0.6,
   },
   bottomAura: {
@@ -252,7 +253,7 @@ const styles = StyleSheet.create({
     width: 300,
     height: 300,
     borderRadius: 150,
-    backgroundColor: "#EBD8DC",
+    backgroundColor: AppColors.primaryBorderDeep,
     opacity: 0.7,
   },
   safeArea: {
@@ -278,7 +279,7 @@ const styles = StyleSheet.create({
   verticalRibbon: {
     width: 28,
     height: 46,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 3,
     borderLeftWidth: 1,
     borderRightWidth: 1,
@@ -288,14 +289,14 @@ const styles = StyleSheet.create({
     width: 48,
     height: 18,
     borderRadius: 9,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.5,
-    borderColor: "#E0CCD2",
+    borderColor: AppColors.primaryBorder,
     justifyContent: "center",
     alignItems: "center",
     marginTop: -8,
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.12,
     shadowRadius: 4,
@@ -313,11 +314,11 @@ const styles = StyleSheet.create({
     borderRadius: 26,
     backgroundColor: "rgba(255, 255, 255, 0.92)",
     borderWidth: 1.5,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     padding: 22,
     justifyContent: "space-between",
     position: "relative",
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 12 },
     shadowOpacity: 0.1,
     shadowRadius: 20,
@@ -334,13 +335,13 @@ const styles = StyleSheet.create({
   cardMainTitle: {
     fontSize: 16.5,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
   },
   cardSubTitle: {
     fontSize: 11,
     fontWeight: "600",
-    color: "#7C313D",
+    color: AppColors.primary,
     marginTop: 3,
     textAlign: "right",
   },
@@ -348,7 +349,7 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 19,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -367,22 +368,22 @@ const styles = StyleSheet.create({
     width: 66,
     height: 66,
     borderRadius: 33,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     borderWidth: 1.5,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 12,
   },
   uploadPrompt: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontSize: 14.5,
     fontWeight: "700",
     textAlign: "center",
     marginBottom: 5,
   },
   uploadRules: {
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontSize: 12,
     textAlign: "center",
     lineHeight: 18,
@@ -394,7 +395,7 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     position: "relative",
     borderWidth: 1,
-    borderColor: "#EAD7DC",
+    borderColor: AppColors.primaryBorder,
   },
   documentPreviewImage: {
     width: "100%",
@@ -414,7 +415,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   retakeText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 12,
     fontWeight: "600",
   },
@@ -423,7 +424,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     borderTopWidth: 1,
-    borderTopColor: "#F2E8EB",
+    borderTopColor: AppColors.borderMauve,
     paddingTop: 14,
   },
   footerData: {
@@ -431,13 +432,13 @@ const styles = StyleSheet.create({
   },
   metaLabel: {
     fontSize: 10.5,
-    color: "#8A8183",
+    color: AppColors.textSubtle,
     fontWeight: "600",
     textAlign: "right",
   },
   metaValue: {
     fontSize: 12,
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "800",
     marginTop: 2,
     textAlign: "right",
@@ -446,7 +447,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#F7EEF0",
+    backgroundColor: AppColors.primarySoft,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: 12,
@@ -463,7 +464,7 @@ const styles = StyleSheet.create({
   statusDotText: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#7C313D",
+    color: AppColors.primary,
   },
   footerContainer: {
     paddingHorizontal: 28,
@@ -472,11 +473,11 @@ const styles = StyleSheet.create({
   claimButton: {
     height: 52,
     borderRadius: 26,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     justifyContent: "center",
     alignItems: "center",
     elevation: 4,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.28,
     shadowRadius: 8,
@@ -485,7 +486,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   claimButtonText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 15,
     fontWeight: "800",
     letterSpacing: 0.3,

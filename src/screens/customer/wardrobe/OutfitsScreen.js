@@ -36,6 +36,7 @@ import {
 } from "../../../api/ai";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
+import { AppColors } from "../../../styles/colors";
 const STUDIO_ITEMS_STORAGE_KEY = "@murafiq_studio_items";
 
 const OUTFIT_CATEGORIES = [
@@ -90,7 +91,7 @@ function DraggableGarment({ item, onRemove }) {
         style={styles.removePieceBtn}
         onPress={() => onRemove(item._id || item.id)}
       >
-        <Ionicons name="close-circle" size={18} color="#7C313D" />
+        <Ionicons name="close-circle" size={18} color={AppColors.primary} />
       </TouchableOpacity>
     </Animated.View>
   );
@@ -410,7 +411,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
       {/* الهيدر العلوي */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.closeBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
-          <Ionicons name="close" size={20} color="#1F1A1B" />
+          <Ionicons name="close" size={20} color={AppColors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>غرفة القياس والتنسيق</Text>
         <View style={{ width: 36 }} />
@@ -451,7 +452,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
                   onPress={() => setTryOnResultImage(null)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="eye-outline" size={13} color="#7C313D" />
+                  <Ionicons name="eye-outline" size={13} color={AppColors.primary} />
                   <Text style={styles.changeAvatarText}>الرجوع للمجسم الأصلي</Text>
                 </TouchableOpacity>
               </>
@@ -459,7 +460,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
               <>
                 <Image source={{ uri: avatarImage }} style={styles.avatarPhotoFull} resizeMode="cover" />
                 <TouchableOpacity style={styles.changeAvatarBadge} onPress={handleRemoveAvatar} activeOpacity={0.8}>
-                  <Ionicons name="refresh-outline" size={13} color="#7C313D" />
+                  <Ionicons name="refresh-outline" size={13} color={AppColors.primary} />
                   <Text style={styles.changeAvatarText}>تغيير المجسم</Text>
                 </TouchableOpacity>
 
@@ -475,7 +476,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
             ) : (
               <TouchableOpacity style={styles.emptyAvatarBtn} onPress={handlePickAvatar} activeOpacity={0.8}>
                 <View style={styles.avatarIconCircle}>
-                  <Ionicons name="person-outline" size={28} color="#7C313D" />
+                  <Ionicons name="person-outline" size={28} color={AppColors.primary} />
                 </View>
                 <Text style={styles.emptyAvatarText}>إضافة مجسم الجسم (Shape Model)</Text>
                 <Text style={styles.emptyAvatarSub}>ارفعي صورتك لتجربة القطع عليها افتراضياً</Text>
@@ -486,7 +487,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
           {/* حالة رفع المجسم */}
           {uploadingAvatar && (
             <View style={styles.loaderBackdrop}>
-              <ActivityIndicator size="small" color="#7C313D" />
+              <ActivityIndicator size="small" color={AppColors.primary} />
               <Text style={styles.loaderText}>جارٍ تسجيل مجسم الجسم في السيرفر...</Text>
             </View>
           )}
@@ -494,7 +495,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
           {/* حالة توليد القياس الافتراضي بالذكاء الاصطناعي */}
           {isGeneratingTryOn && (
             <View style={styles.loaderBackdrop}>
-              <ActivityIndicator size="large" color="#7C313D" />
+              <ActivityIndicator size="large" color={AppColors.primary} />
               <Text style={[styles.loaderText, { fontWeight: "800", marginTop: 12 }]}>
                 جارٍ تركيب القطعة على مجسمك بالذكاء الاصطناعي...
               </Text>
@@ -506,7 +507,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
         <View style={styles.verticalItemsColumn}>
           {categoryItems.length === 0 ? (
             <View style={styles.emptyColumn}>
-              <Ionicons name="shirt-outline" size={24} color="#DFCEB4" />
+              <Ionicons name="shirt-outline" size={24} color={AppColors.gold} />
               <Text style={styles.emptyColumnText}>لا توجد قطع مضافة لهذا القسم</Text>
             </View>
           ) : (
@@ -537,7 +538,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
                       <Image source={{ uri: itemImg }} style={styles.pieceImg} resizeMode="contain" />
                       {isSelected && (
                         <View style={styles.wornCheckBadge}>
-                          <Ionicons name="checkmark" size={11} color="#FFFFFF" />
+                          <Ionicons name="checkmark" size={11} color={AppColors.white} />
                         </View>
                       )}
                     </TouchableOpacity>
@@ -565,7 +566,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
           onPress={handleVirtualTryOn}
           disabled={isGeneratingTryOn}
         >
-          <Ionicons name="sparkles" size={17} color="#7C313D" />
+          <Ionicons name="sparkles" size={17} color={AppColors.primary} />
           <Text style={styles.aiStyleBtnText}>بروفة ذكية </Text>
         </TouchableOpacity>
 
@@ -634,7 +635,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FBF9F7" },
+  container: { flex: 1, backgroundColor: AppColors.background },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -647,26 +648,26 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#1F1A1B" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.text },
   categoriesRow: { paddingVertical: 8 },
   categoriesScroll: { paddingHorizontal: 16, flexDirection: "row-reverse", gap: 8 },
   categoryPill: {
     paddingHorizontal: 16,
     paddingVertical: 7,
     borderRadius: 18,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
-  categoryPillActive: { backgroundColor: "#7C313D", borderColor: "#7C313D" },
-  categoryPillText: { fontSize: 12, fontWeight: "700", color: "#6B6264" },
-  categoryPillTextActive: { color: "#FFFFFF" },
+  categoryPillActive: { backgroundColor: AppColors.primary, borderColor: AppColors.primary },
+  categoryPillText: { fontSize: 12, fontWeight: "700", color: AppColors.textMuted },
+  categoryPillTextActive: { color: AppColors.white },
   splitStage: {
     flex: 1,
     flexDirection: "row-reverse",
@@ -676,10 +677,10 @@ const styles = StyleSheet.create({
   },
   avatarCard: {
     flex: 2.2,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 24,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     overflow: "hidden",
     position: "relative",
     alignItems: "center",
@@ -702,7 +703,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: -5,
     right: -5,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 10,
   },
   changeAvatarBadge: {
@@ -717,24 +718,24 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     gap: 4,
     borderWidth: 1,
-    borderColor: "#DFCEB4",
+    borderColor: AppColors.gold,
     zIndex: 30,
   },
-  changeAvatarText: { fontSize: 11, fontWeight: "700", color: "#7C313D" },
+  changeAvatarText: { fontSize: 11, fontWeight: "700", color: AppColors.primary },
   emptyAvatarBtn: { alignItems: "center", paddingHorizontal: 20 },
   avatarIconCircle: {
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 12,
     borderWidth: 1.2,
-    borderColor: "#DFCEB4",
+    borderColor: AppColors.gold,
   },
-  emptyAvatarText: { fontSize: 13.5, fontWeight: "800", color: "#1F1A1B", textAlign: "center" },
-  emptyAvatarSub: { fontSize: 11, color: "#8A8183", textAlign: "center", marginTop: 6, lineHeight: 16 },
+  emptyAvatarText: { fontSize: 13.5, fontWeight: "800", color: AppColors.text, textAlign: "center" },
+  emptyAvatarSub: { fontSize: 11, color: AppColors.textSubtle, textAlign: "center", marginTop: 6, lineHeight: 16 },
   loaderBackdrop: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(251, 249, 247, 0.9)",
@@ -743,13 +744,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     zIndex: 40,
   },
-  loaderText: { marginTop: 8, fontSize: 12, color: "#1F1A1B", fontWeight: "700", textAlign: "center" },
+  loaderText: { marginTop: 8, fontSize: 12, color: AppColors.text, fontWeight: "700", textAlign: "center" },
   verticalItemsColumn: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 24,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     padding: 8,
   },
   verticalListContent: { gap: 10, alignItems: "center" },
@@ -758,16 +759,16 @@ const styles = StyleSheet.create({
     width: 72,
     height: 84,
     borderRadius: 16,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     position: "absolute",
     top: 10,
     left: 10,
   },
-  pieceCardActive: { borderColor: "#7C313D", borderWidth: 2 },
+  pieceCardActive: { borderColor: AppColors.primary, borderWidth: 2 },
   pieceImg: { width: "85%", height: "85%" },
   wornCheckBadge: {
     position: "absolute",
@@ -776,7 +777,7 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -784,13 +785,13 @@ const styles = StyleSheet.create({
     position: "absolute",
     top: 0,
     left: 0,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 10,
     zIndex: 5,
     elevation: 5,
   },
   emptyColumn: { flex: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 6 },
-  emptyColumnText: { fontSize: 10, color: "#8A8183", textAlign: "center", marginTop: 6 },
+  emptyColumnText: { fontSize: 10, color: AppColors.textSubtle, textAlign: "center", marginTop: 6 },
   bottomActions: {
     flexDirection: "row-reverse",
     paddingHorizontal: 16,
@@ -802,26 +803,26 @@ const styles = StyleSheet.create({
     flex: 1,
     height: 50,
     borderRadius: 16,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     alignItems: "center",
     justifyContent: "center",
   },
-  saveOutfitBtnText: { color: "#1F1A1B", fontSize: 13.5, fontWeight: "800" },
+  saveOutfitBtnText: { color: AppColors.text, fontSize: 13.5, fontWeight: "800" },
   aiStyleBtn: {
     flex: 1.3,
     height: 50,
     borderRadius: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderWidth: 1.5,
-    borderColor: "#7C313D",
+    borderColor: AppColors.primary,
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
   },
-  aiStyleBtnText: { color: "#7C313D", fontSize: 13, fontWeight: "800" },
+  aiStyleBtnText: { color: AppColors.primary, fontSize: 13, fontWeight: "800" },
 
   modalBackdrop: {
     flex: 1,
@@ -833,36 +834,36 @@ const styles = StyleSheet.create({
   modalCard: {
     width: "100%",
     maxWidth: 340,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 22,
     padding: 20,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
-  modalTitle: { fontSize: 16, fontWeight: "800", color: "#1F1A1B", textAlign: "right", marginBottom: 8 },
-  modalSubLabel: { fontSize: 12, color: "#6B6264", textAlign: "right", marginBottom: 8 },
+  modalTitle: { fontSize: 16, fontWeight: "800", color: AppColors.text, textAlign: "right", marginBottom: 8 },
+  modalSubLabel: { fontSize: 12, color: AppColors.textMuted, textAlign: "right", marginBottom: 8 },
   modalPiecesRow: { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "center", gap: 8, marginVertical: 8 },
-  modalPieceBox: { width: 65, height: 75, borderRadius: 12, backgroundColor: "#FAF7F4", borderWidth: 1, borderColor: "#ECE5DE", padding: 4 },
+  modalPieceBox: { width: 65, height: 75, borderRadius: 12, backgroundColor: AppColors.surfaceSoft, borderWidth: 1, borderColor: AppColors.border, padding: 4 },
   modalBtnSchedule: {
     height: 48,
     borderRadius: 14,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
   },
-  modalBtnScheduleText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
+  modalBtnScheduleText: { color: AppColors.white, fontWeight: "800", fontSize: 13 },
   modalBtnStudioOnly: {
     height: 46,
     borderRadius: 14,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     alignItems: "center",
     justifyContent: "center",
     marginBottom: 8,
   },
-  modalBtnStudioOnlyText: { fontSize: 13, fontWeight: "700", color: "#1F1A1B" },
+  modalBtnStudioOnlyText: { fontSize: 13, fontWeight: "700", color: AppColors.text },
   modalBtnCancel: { height: 40, alignItems: "center", justifyContent: "center" },
-  modalBtnCancelText: { fontSize: 13, fontWeight: "600", color: "#8A8183" },
+  modalBtnCancelText: { fontSize: 13, fontWeight: "600", color: AppColors.textSubtle },
 });

@@ -21,6 +21,7 @@ import useVerificationGate from "../../../hooks/useVerificationGate";
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 // ارتفاع شريط التنقل العائم تقريباً (يُستخدم لو React Navigation ما بلّغ بارتفاعه)
 const TAB_BAR_FALLBACK = 84;
 
@@ -206,14 +207,14 @@ export default function SendOfferScreen({ navigation, route }) {
         {/* ملخص الطلب المستهدف */}
         <View style={styles.card}>
           <View style={styles.badgeRow}>
-            <Ionicons name="sparkles-outline" size={15} color="#7C313D" />
+            <Ionicons name="sparkles-outline" size={15} color={AppColors.primary} />
             <Text style={styles.sectionLabel}>تفاصيل طلب العميل</Text>
           </View>
           <Text style={styles.requestTitle}>
             {request?.title || "طلب مرافقة وتنسيق أزياء"}
           </Text>
           <View style={styles.budgetBox}>
-            <Ionicons name="cash-outline" size={16} color="#7C313D" />
+            <Ionicons name="cash-outline" size={16} color={AppColors.primary} />
             <Text style={styles.requestBudget}>
               الميزانية المقترحة:{" "}
               {request?.budgetRange
@@ -223,13 +224,13 @@ export default function SendOfferScreen({ navigation, route }) {
           </View>
           <View style={styles.scheduleBox}>
             <View style={styles.scheduleRow}>
-              <Ionicons name="calendar-outline" size={15} color="#7C313D" />
+              <Ionicons name="calendar-outline" size={15} color={AppColors.primary} />
               <Text style={styles.scheduleText}>
                 {requestDate} - {requestTime}
               </Text>
             </View>
             <View style={styles.scheduleRow}>
-              <Ionicons name="location-outline" size={16} color="#9E7844" />
+              <Ionicons name="location-outline" size={16} color={AppColors.goldDark} />
               <Text style={styles.scheduleText}>{requestLocation}</Text>
             </View>
             <Text style={styles.scheduleHint}>موعد ومكان العميل ثابتان ولا يمكن تعديلهما</Text>
@@ -253,7 +254,7 @@ export default function SendOfferScreen({ navigation, route }) {
               onFocus={() => setFocusedField("price")}
               onBlur={() => setFocusedField(null)}
               placeholder="مثال: 350"
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               textAlign="right"
             />
           </View>
@@ -301,7 +302,7 @@ export default function SendOfferScreen({ navigation, route }) {
               value={message}
               onChangeText={setMessage}
               placeholder="اكتب نبذة عن خطتك لمساعدة العميل في هذا الموعد..."
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               multiline
               numberOfLines={3}
               textAlign="right"
@@ -323,10 +324,10 @@ export default function SendOfferScreen({ navigation, route }) {
           activeOpacity={0.88}
         >
           {loading ? (
-            <ActivityIndicator color="#FFFFFF" size="small" />
+            <ActivityIndicator color={AppColors.white} size="small" />
           ) : (
             <View style={styles.buttonContent}>
-              <Ionicons name="paper-plane-outline" size={18} color="#FFFFFF" />
+              <Ionicons name="paper-plane-outline" size={18} color={AppColors.white} />
               <Text style={styles.submitText}>إرسال العرض</Text>
             </View>
           )}
@@ -339,7 +340,7 @@ export default function SendOfferScreen({ navigation, route }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   scrollContent: {
     paddingBottom: 100, // تُستبدل قيمتها ديناميكياً حسب ارتفاع شريط التنقل
@@ -350,11 +351,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 20,
     paddingVertical: 14,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderBottomLeftRadius: 22,
     borderBottomRightRadius: 22,
     elevation: 4,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 6,
@@ -362,16 +363,16 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: AppColors.white,
   },
   card: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     marginHorizontal: 16,
     marginTop: 14,
     padding: 16,
     borderRadius: 20,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -385,20 +386,20 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   sectionLabel: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "800",
     fontSize: 12,
   },
   requestTitle: {
     fontSize: 15.5,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
   },
   budgetBox: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 10,
@@ -407,14 +408,14 @@ const styles = StyleSheet.create({
     alignSelf: "flex-end",
   },
   requestBudget: {
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontWeight: "700",
     fontSize: 12.5,
   },
   scheduleBox: {
     marginTop: 12,
     padding: 11,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderRadius: 13,
     gap: 8,
   },
@@ -425,14 +426,14 @@ const styles = StyleSheet.create({
   },
   scheduleText: {
     flex: 1,
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontSize: 12.5,
     fontWeight: "700",
     textAlign: "right",
     lineHeight: 19,
   },
   scheduleHint: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontSize: 11,
     fontWeight: "700",
     textAlign: "right",
@@ -441,18 +442,18 @@ const styles = StyleSheet.create({
   label: {
     fontWeight: "800",
     marginBottom: 10,
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontSize: 13.5,
     textAlign: "right",
   },
   inputWrapper: {
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 14,
     paddingHorizontal: 14,
     height: 50,
     justifyContent: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
   },
   messageInputWrapper: {
     height: 96,
@@ -460,12 +461,12 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   inputWrapperFocused: {
-    borderColor: "#7C313D",
-    backgroundColor: "#FAF7F4",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.surfaceSoft,
   },
   input: {
     fontSize: 15,
-    color: "#1F1A1B",
+    color: AppColors.text,
     height: "100%",
   },
   messageInput: {
@@ -486,34 +487,34 @@ const styles = StyleSheet.create({
   },
   durationBtn: {
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 14,
     paddingVertical: 10,
     paddingHorizontal: 16,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
   },
   activeDuration: {
-    backgroundColor: "#FAF7F4",
-    borderColor: "#7C313D",
+    backgroundColor: AppColors.surfaceSoft,
+    borderColor: AppColors.primary,
   },
   durationText: {
-    color: "#6B6264",
+    color: AppColors.textMuted,
     fontSize: 13,
     fontWeight: "600",
   },
   activeDurationText: {
-    color: "#7C313D",
+    color: AppColors.primary,
     fontWeight: "800",
   },
   bottomAction: {
     position: "absolute",
     left: 0,
     right: 0,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: "#ECE5DE",
+    borderTopColor: AppColors.border,
     elevation: 10,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: -3 },
@@ -521,13 +522,13 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
   },
   submitButton: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     height: 52,
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 4,
@@ -541,7 +542,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   submitText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontWeight: "800",
     fontSize: 15,
   },

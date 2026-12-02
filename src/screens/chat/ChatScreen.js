@@ -31,19 +31,20 @@ import { signInWithCustomToken } from "firebase/auth";
 import { db, auth } from "../../config/firebase";
 import { DATE_LOCALE } from "../../utils/locale";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 
 const THEME = {
-  primary: "#7C313D",
-  primaryLight: "#FAF3F5",
-  primaryBorder: "#EAD7DC",
-  gold: "#9E7844",
-  goldLight: "#FAF6F0",
-  goldBorder: "#EFE8DE",
-  textDark: "#1F1A1B",
-  textMuted: "#6B6264",
-  border: "#ECE5DE",
-  bg: "#FAF8FC",
-  card: "#FFFFFF",
+  primary: AppColors.primary,
+  primaryLight: AppColors.primaryLight,
+  primaryBorder: AppColors.primaryBorder,
+  gold: AppColors.goldDark,
+  goldLight: AppColors.cream,
+  goldBorder: AppColors.border,
+  textDark: AppColors.text,
+  textMuted: AppColors.textMuted,
+  border: AppColors.border,
+  bg: AppColors.backgroundLavender,
+  card: AppColors.white,
 };
 
 const msgId = (m) => String(m.id || m._id || "");
@@ -520,7 +521,7 @@ export default function ChatScreen({ route, navigation }) {
             <TextInput
               style={styles.pillTextInput}
               placeholder="اكتبي رسالتك هنا..."
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               value={inputText}
               onChangeText={setInputText}
               textAlign="right"
@@ -542,7 +543,7 @@ export default function ChatScreen({ route, navigation }) {
                 <Ionicons
                   name="arrow-up"
                   size={18}
-                  color={!inputText.trim() ? "#C2B8B2" : "#FFFFFF"}
+                  color={!inputText.trim() ? AppColors.placeholder : AppColors.white}
                 />
               )}
             </TouchableOpacity>
@@ -610,7 +611,7 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.03,
     shadowRadius: 5,
   },
-  myCardBorder: { borderColor: THEME.primaryBorder, backgroundColor: "#FFFDFE" },
+  myCardBorder: { borderColor: THEME.primaryBorder, backgroundColor: AppColors.white },
   cardHeaderRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, marginBottom: 10 },
   cardAvatar: { width: 38, height: 38, borderRadius: 19 },
   cardAvatarFallback: {
@@ -625,7 +626,7 @@ const styles = StyleSheet.create({
   },
   myAvatarBg: { backgroundColor: THEME.primary },
   cardAvatarText: { fontSize: 14, fontWeight: "800", color: THEME.primary },
-  myAvatarText: { color: "#FFFFFF" },
+  myAvatarText: { color: AppColors.white },
   senderInfo: { flex: 1, alignItems: "flex-end" },
   senderName: { fontSize: 14, fontWeight: "800", color: THEME.textDark },
   cardTime: { fontSize: 11, color: THEME.textMuted, marginTop: 2 },

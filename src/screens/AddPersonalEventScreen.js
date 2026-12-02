@@ -15,10 +15,11 @@ import { DATE_LOCALE } from "../utils/locale";
 import BackButton from "../components/shared/BackButton";
 import { useAppAlert } from "../context/AlertContext";
 import LuxuryTimePickerModal, { isPastTime, to24Hour } from "../components/shared/LuxuryTimePickerModal";
+import { AppColors } from "../styles/colors";
 
 // اللون الأساسي للتطبيق (نفس لون باقي الشاشات)
-const PRIMARY = "#7C313D";
-const PRIMARY_SOFT = "#F6ECE9";
+const PRIMARY = AppColors.primary;
+const PRIMARY_SOFT = AppColors.primarySoft;
 
 // البلانر بيحفظ الوقت كنص بنظام 24 ساعة ("14:00")، وشاشة اختيار الوقت بتشتغل بنظام 12 ساعة.
 // الدالتين دول بيحوّلوا بين الاتنين.
@@ -234,7 +235,7 @@ export default function AddPersonalEventScreen({ navigation, route }) {
               <Ionicons
                 name={event.isStrict ? "lock-closed" : "ellipse-outline"}
                 size={18}
-                color={event.isStrict ? "#DC2626" : "#999"}
+                color={event.isStrict ? AppColors.danger : "#999"}
               />
               <View style={styles.flexOptionTexts}>
                 <Text
@@ -409,7 +410,7 @@ export default function AddPersonalEventScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -418,7 +419,7 @@ const styles = StyleSheet.create({
     paddingVertical: 15,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#F0EEF4",
+    borderBottomColor: AppColors.borderMauve,
   },
   headerTitle: { fontSize: 18, fontWeight: "800", color: "#222" },
   content: { padding: 20, paddingBottom: 40 },
@@ -435,7 +436,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#F0EAF1",
+    borderColor: AppColors.borderMauve,
     paddingHorizontal: 16,
     paddingVertical: 12,
     marginBottom: 15,
@@ -480,7 +481,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
     borderWidth: 1,
-    borderColor: "#F3EFF5",
+    borderColor: AppColors.borderMauve,
   },
 
   flexibilityContainer: {
@@ -490,25 +491,25 @@ const styles = StyleSheet.create({
   flexOption: {
     flexDirection: "row-reverse",
     alignItems: "flex-start",
-    backgroundColor: "#FAF9FC",
+    backgroundColor: AppColors.backgroundLavender,
     borderWidth: 1,
-    borderColor: "#EAE7EE",
+    borderColor: AppColors.borderMauve,
     borderRadius: 16,
     padding: 12,
     gap: 10,
   },
   flexOptionActive: {
     backgroundColor: PRIMARY_SOFT,
-    borderColor: "#E3C9CE",
+    borderColor: AppColors.primaryBorder,
   },
   flexOptionActiveStrict: {
-    backgroundColor: "#FEF2F2",
-    borderColor: "#FECACA",
+    backgroundColor: AppColors.dangerSoft,
+    borderColor: AppColors.dangerBorder,
   },
   flexOptionTexts: { flex: 1, alignItems: "flex-end" },
   flexOptionTitle: { fontSize: 13, fontWeight: "700", color: "#444" },
   flexOptionTitleActive: { color: PRIMARY },
-  flexOptionTitleStrict: { color: "#DC2626" },
+  flexOptionTitleStrict: { color: AppColors.danger },
   flexOptionSub: {
     fontSize: 11,
     color: "#777",
@@ -522,8 +523,8 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ECE8EF",
-    backgroundColor: "#FCFBFC",
+    borderColor: AppColors.borderMauve,
+    backgroundColor: AppColors.white,
     borderRadius: 20,
     paddingHorizontal: 14,
     marginBottom: 16,
@@ -540,12 +541,12 @@ const styles = StyleSheet.create({
   quickSlotsScroll: { marginBottom: 12 },
   quickSlotsContainer: { flexDirection: "row-reverse", gap: 8, paddingVertical: 4 },
   quickSlotChip: {
-    backgroundColor: "#FAF9FC",
+    backgroundColor: AppColors.backgroundLavender,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 20,
     borderWidth: 1,
-    borderColor: "#ECE8EF",
+    borderColor: AppColors.borderMauve,
   },
   quickSlotChipSelected: {
     backgroundColor: PRIMARY_SOFT,
@@ -570,16 +571,16 @@ const styles = StyleSheet.create({
     color: "#666",
   },
   pillInputContainer: {
-    backgroundColor: "#FAF9FC",
+    backgroundColor: AppColors.backgroundLavender,
     borderRadius: 25, // تصميم بيضاوي/مدور بالكامل
     borderWidth: 1.5,
-    borderColor: "#ECE8EF",
+    borderColor: AppColors.borderMauve,
     paddingHorizontal: 16,
     height: 48,
     justifyContent: "center",
   },
-  pillInputError: { borderColor: "#DC2626" },
-  timeErrorText: { fontSize: 11.5, color: "#DC2626", marginTop: 6, textAlign: "right", fontWeight: "600" },
+  pillInputError: { borderColor: AppColors.danger },
+  timeErrorText: { fontSize: 11.5, color: AppColors.danger, marginTop: 6, textAlign: "right", fontWeight: "600" },
   pillTimeInput: {
     fontSize: 16,
     fontWeight: "800",
@@ -597,7 +598,7 @@ const styles = StyleSheet.create({
     paddingTop: 10,
     backgroundColor: "#fff",
     borderTopWidth: 1,
-    borderTopColor: "#F0EEF4",
+    borderTopColor: AppColors.borderMauve,
   },
   saveButton: {
     backgroundColor: PRIMARY,

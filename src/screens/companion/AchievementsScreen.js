@@ -29,6 +29,7 @@ import {
 } from "../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../utils/locale";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 
 export default function AchievementsScreen({ navigation, route }) {
   const { user } = useContext(AuthContext);
@@ -129,7 +130,7 @@ export default function AchievementsScreen({ navigation, route }) {
   if (loading) {
     return (
       <SafeAreaView style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#A82D60" />
+        <ActivityIndicator size="large" color={AppColors.rose} />
       </SafeAreaView>
     );
   }
@@ -149,7 +150,7 @@ export default function AchievementsScreen({ navigation, route }) {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.content}
         refreshControl={
-          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor="#A82D60" />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={AppColors.rose} />
         }
       >
         {/* كارت ملخص السمعة الفخم */}
@@ -165,7 +166,7 @@ export default function AchievementsScreen({ navigation, route }) {
                     key={s}
                     name={getRatingStarName(stats.averageRating, s)}
                     size={16}
-                    color="#FBBF24"
+                    color={AppColors.star}
                   />
                 ))}
               </View>
@@ -183,7 +184,7 @@ export default function AchievementsScreen({ navigation, route }) {
                 return (
                   <View key={stars} style={styles.barRow}>
                     <Text style={styles.barStarNum}>{stars}</Text>
-                    <Ionicons name="star" size={10} color="#FBBF24" />
+                    <Ionicons name="star" size={10} color={AppColors.star} />
                     <View style={styles.barTrack}>
                       <View style={[styles.barFill, { width: `${percentage}%` }]} />
                     </View>
@@ -199,7 +200,7 @@ export default function AchievementsScreen({ navigation, route }) {
           <View style={styles.sectionContainer}>
             <View style={styles.sectionHeader}>
               <View style={styles.iconCircleMini}>
-                <Ionicons name="medal" size={14} color="#A82D60" />
+                <Ionicons name="medal" size={14} color={AppColors.rose} />
               </View>
               <Text style={styles.sectionTitle}>أكثر ما أشاد به العملاء</Text>
             </View>
@@ -219,7 +220,7 @@ export default function AchievementsScreen({ navigation, route }) {
         <View style={styles.sectionContainer}>
           <View style={styles.sectionHeader}>
             <View style={styles.iconCircleMini}>
-              <Ionicons name="chatbubbles" size={14} color="#A82D60" />
+              <Ionicons name="chatbubbles" size={14} color={AppColors.rose} />
             </View>
             <Text style={styles.sectionTitle}>آراء العملاء الحقيقية ({stats.totalReviews})</Text>
           </View>
@@ -227,7 +228,7 @@ export default function AchievementsScreen({ navigation, route }) {
           {!hasReviews ? (
             <View style={styles.emptyStateBox}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="sparkles-outline" size={32} color="#A82D60" />
+                <Ionicons name="sparkles-outline" size={32} color={AppColors.rose} />
               </View>
               <Text style={styles.emptyStateTitle}>بانتظار أول تقييم</Text>
               <Text style={styles.emptyStateSubtitle}>
@@ -281,7 +282,7 @@ export default function AchievementsScreen({ navigation, route }) {
                     </View>
 
                     <View style={styles.reviewStarsBadge}>
-                      <Ionicons name="star" size={13} color="#FBBF24" />
+                      <Ionicons name="star" size={13} color={AppColors.star} />
                       <Text style={styles.reviewStarsBadgeNum}>{rev.rating}</Text>
                     </View>
                   </View>
@@ -314,7 +315,7 @@ export default function AchievementsScreen({ navigation, route }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FBF9FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   loadingContainer: { flex: 1, justifyContent: "center", alignItems: "center" },
   header: {
     flexDirection: "row-reverse",
@@ -325,9 +326,9 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#F3EEF5",
+    borderBottomColor: AppColors.borderMauve,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#18181B" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.text },
   content: { padding: 16 },
 
   // كارت الإحصائيات الرئيسي
@@ -337,7 +338,7 @@ const styles = StyleSheet.create({
     padding: 20,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#EFEAF1",
+    borderColor: AppColors.borderMauve,
     elevation: 2,
     shadowColor: "#000",
     shadowOpacity: 0.04,
@@ -356,7 +357,7 @@ const styles = StyleSheet.create({
   heroScoreNum: {
     fontSize: 42,
     fontWeight: "900",
-    color: "#18181B",
+    color: AppColors.text,
     letterSpacing: -1,
   },
   heroStarsRow: {
@@ -368,7 +369,7 @@ const styles = StyleSheet.create({
   heroReviewCount: {
     fontSize: 12,
     fontWeight: "700",
-    color: "#71717A",
+    color: AppColors.gray500,
   },
   ratingBarsCol: {
     flex: 1,
@@ -383,20 +384,20 @@ const styles = StyleSheet.create({
   barStarNum: {
     fontSize: 11,
     fontWeight: "700",
-    color: "#71717A",
+    color: AppColors.gray500,
     width: 10,
     textAlign: "center",
   },
   barTrack: {
     flex: 1,
     height: 6,
-    backgroundColor: "#F4F0F6",
+    backgroundColor: AppColors.primaryLight,
     borderRadius: 3,
     overflow: "hidden",
   },
   barFill: {
     height: "100%",
-    backgroundColor: "#A82D60",
+    backgroundColor: AppColors.rose,
     borderRadius: 3,
   },
 
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
     padding: 18,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#EFEAF1",
+    borderColor: AppColors.borderMauve,
   },
   sectionHeader: {
     flexDirection: "row-reverse",
@@ -419,14 +420,14 @@ const styles = StyleSheet.create({
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: "#FDF0F5",
+    backgroundColor: AppColors.primarySoft,
     justifyContent: "center",
     alignItems: "center",
   },
   sectionTitle: {
     fontSize: 14,
     fontWeight: "800",
-    color: "#18181B",
+    color: AppColors.text,
   },
 
   // الوسوم الفخمة
@@ -439,7 +440,7 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "#EBF5F3",
+    backgroundColor: AppColors.successLight,
     borderWidth: 1,
     borderColor: "#B7E2D8",
     paddingHorizontal: 12,
@@ -454,12 +455,12 @@ const styles = StyleSheet.create({
 
   // كارت المراجعة الفردية
   reviewCard: {
-    backgroundColor: "#FCFAFD",
+    backgroundColor: AppColors.backgroundLavender,
     borderRadius: 18,
     padding: 14,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#F0EAF1",
+    borderColor: AppColors.borderMauve,
   },
   reviewCardHeader: {
     flexDirection: "row-reverse",
@@ -475,7 +476,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#FDF0F5",
+    backgroundColor: AppColors.primarySoft,
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 10,
@@ -485,7 +486,7 @@ const styles = StyleSheet.create({
   reviewerAvatarInitial: {
     fontSize: 16,
     fontWeight: "800",
-    color: "#A82D60",
+    color: AppColors.rose,
   },
   reviewerMeta: {
     flex: 1,
@@ -494,11 +495,11 @@ const styles = StyleSheet.create({
   reviewerName: {
     fontSize: 13,
     fontWeight: "800",
-    color: "#18181B",
+    color: AppColors.text,
   },
   reviewDate: {
     fontSize: 11,
-    color: "#A1A1AA",
+    color: AppColors.placeholder,
     marginTop: 2,
     fontWeight: "600",
   },
@@ -506,17 +507,17 @@ const styles = StyleSheet.create({
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "#FFFBEB",
+    backgroundColor: AppColors.warningLight,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#FDE68A",
+    borderColor: AppColors.warningBorder,
   },
   reviewStarsBadgeNum: {
     fontSize: 12,
     fontWeight: "800",
-    color: "#92400E",
+    color: AppColors.warningDark,
   },
 
   reviewMiniTagsRow: {
@@ -528,7 +529,7 @@ const styles = StyleSheet.create({
   miniTag: {
     backgroundColor: "#fff",
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: AppColors.borderMauve,
     paddingHorizontal: 8,
     paddingVertical: 3,
     borderRadius: 10,
@@ -558,7 +559,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: "#FDF0F5",
+    backgroundColor: AppColors.primarySoft,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 12,
@@ -566,12 +567,12 @@ const styles = StyleSheet.create({
   emptyStateTitle: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#18181B",
+    color: AppColors.text,
     marginBottom: 6,
   },
   emptyStateSubtitle: {
     fontSize: 12,
-    color: "#71717A",
+    color: AppColors.gray500,
     textAlign: "center",
     lineHeight: 18,
   },

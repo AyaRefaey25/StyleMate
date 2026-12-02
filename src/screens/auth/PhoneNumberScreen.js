@@ -21,6 +21,7 @@ import axiosInstance from "../../liv/axios";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 export default function PhoneNumberScreen({ navigation }) {
   const { updateUserProfile, updateProfileLocal } = useAuth();
   const { showAlert } = useAppAlert();
@@ -184,7 +185,7 @@ export default function PhoneNumberScreen({ navigation }) {
               onFocus={() => setFocusedField("phone")}
               onBlur={() => setFocusedField(null)}
               placeholder="01xxxxxxxxx"
-              placeholderTextColor="#A89F97"
+              placeholderTextColor={AppColors.placeholder}
               keyboardType="phone-pad"
               maxLength={11}
               textAlign="right"
@@ -207,10 +208,10 @@ export default function PhoneNumberScreen({ navigation }) {
             activeOpacity={0.8}
           >
             {locating ? (
-              <ActivityIndicator size="small" color="#7C313D" />
+              <ActivityIndicator size="small" color={AppColors.primary} />
             ) : (
               <>
-                <Ionicons name="navigate-circle" size={20} color="#7C313D" />
+                <Ionicons name="navigate-circle" size={20} color={AppColors.primary} />
                 <Text style={styles.autoLocationText}>
                   {coords ? "تم تحديد موقعك بالـ GPS بنجاح ✓" : "تحديد موقعي الحالي تلقائياً"}
                 </Text>
@@ -238,7 +239,7 @@ export default function PhoneNumberScreen({ navigation }) {
             onFocus={() => setFocusedField("city")}
             onBlur={() => setFocusedField(null)}
             placeholder="مثال: المعادي / الشيخ زايد / المنصورة"
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             textAlign="right"
           />
 
@@ -251,7 +252,7 @@ export default function PhoneNumberScreen({ navigation }) {
             onFocus={() => setFocusedField("address")}
             onBlur={() => setFocusedField(null)}
             placeholder="اسم الشارع، رقم المبنى، الحي"
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             textAlign="right"
             multiline
           />
@@ -267,7 +268,7 @@ export default function PhoneNumberScreen({ navigation }) {
             activeOpacity={0.85}
           >
             {saving ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={AppColors.white} size="small" />
             ) : (
               <Text style={styles.continueButtonText}>متابعة</Text>
             )}
@@ -281,7 +282,7 @@ export default function PhoneNumberScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
   },
   content: {
     paddingHorizontal: 22,
@@ -292,12 +293,12 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 24,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
   },
   subtitle: {
     fontSize: 13.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     textAlign: "right",
     marginTop: 6,
     marginBottom: 20,
@@ -306,12 +307,12 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: 18,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
   },
   subtitleSmall: {
     fontSize: 12.5,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     textAlign: "right",
     marginTop: 4,
     marginBottom: 12,
@@ -324,9 +325,9 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1.2,
-    borderColor: "#DFCEB4",
+    borderColor: AppColors.gold,
     borderRadius: 14,
     paddingVertical: 12,
     marginBottom: 16,
@@ -334,7 +335,7 @@ const styles = StyleSheet.create({
   autoLocationText: {
     fontSize: 13,
     fontWeight: "700",
-    color: "#7C313D",
+    color: AppColors.primary,
   },
   phoneRow: {
     flexDirection: "row-reverse",
@@ -343,9 +344,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   countryCode: {
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     borderRadius: 14,
     height: 50,
     paddingHorizontal: 14,
@@ -354,24 +355,24 @@ const styles = StyleSheet.create({
   },
   countryCodeText: {
     fontSize: 14.5,
-    color: "#1F1A1B",
+    color: AppColors.text,
     fontWeight: "700",
   },
   phoneInput: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 14,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     paddingHorizontal: 14,
     height: 50,
     fontSize: 14.5,
-    color: "#1F1A1B",
+    color: AppColors.text,
     outlineWidth: 0,
   },
   label: {
     fontSize: 13,
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "right",
     marginBottom: 6,
     marginTop: 4,
@@ -381,14 +382,14 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   input: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 14,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     paddingHorizontal: 14,
     height: 50,
     fontSize: 14,
-    color: "#1F1A1B",
+    color: AppColors.text,
     marginBottom: 12,
     outlineWidth: 0,
   },
@@ -400,17 +401,17 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   inputFocused: {
-    borderColor: "#7C313D",
-    backgroundColor: "#FAF7F4",
+    borderColor: AppColors.primary,
+    backgroundColor: AppColors.surfaceSoft,
   },
   continueButton: {
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderRadius: 16,
     height: 52,
     alignItems: "center",
     justifyContent: "center",
     elevation: 3,
-    shadowColor: "#7C313D",
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 5,
@@ -419,7 +420,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   continueButtonText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontWeight: "800",
     fontSize: 15.5,
   },

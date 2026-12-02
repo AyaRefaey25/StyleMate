@@ -16,18 +16,19 @@ import { useAppAlert } from "../../context/AlertContext";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 const THEME = {
-  primary: "#6B1D2F",
+  primary: AppColors.primaryDeep,
   primaryDark: "#4E1222",
-  primaryLight: "#FAF3F5",
-  primaryBorder: "#EAD7DC",
-  bg: "#FAF8FC",
-  card: "#FFFFFF",
-  text: "#1F1A1B",
-  muted: "#6B6264",
-  border: "#ECE5DE",
-  gold: "#9E7844",
-  goldSoft: "#F3E7D8",
+  primaryLight: AppColors.primaryLight,
+  primaryBorder: AppColors.primaryBorder,
+  bg: AppColors.backgroundLavender,
+  card: AppColors.white,
+  text: AppColors.text,
+  muted: AppColors.textMuted,
+  border: AppColors.border,
+  gold: AppColors.goldDark,
+  goldSoft: AppColors.beige,
 };
 
 const getPayload = (response) => response?.data?.data || response?.data || response || {};
@@ -446,7 +447,7 @@ export default function NoShowResponseScreen({ navigation, route }) {
                 <TextInput
                   style={styles.textArea}
                   placeholder="اكتب ردك بالتفصيل (مثال: كنت متواجداً في البوابة وحاولت الاتصال...)"
-                  placeholderTextColor="#A89F97"
+                  placeholderTextColor={AppColors.placeholder}
                   value={responseNotes}
                   onChangeText={setResponseNotes}
                   multiline
@@ -499,7 +500,7 @@ const styles = StyleSheet.create({
     width: "100%",
     alignItems: "center",
     gap: 12,
-    backgroundColor: "#FAF8FC",
+    backgroundColor: AppColors.backgroundLavender,
     borderRadius: 24,
     borderWidth: 1.2,
     borderColor: THEME.primaryBorder,
@@ -530,7 +531,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   backToBookingText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 13.5,
     fontWeight: "800",
     textAlign: "center",
@@ -559,7 +560,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 14,
   },
-  optionCardActive: { borderColor: THEME.primary, backgroundColor: "#FFFBFB" },
+  optionCardActive: { borderColor: THEME.primary, backgroundColor: AppColors.background },
   radioCircle: {
     width: 20,
     height: 20,

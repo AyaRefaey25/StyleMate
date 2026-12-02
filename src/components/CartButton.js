@@ -2,6 +2,7 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { colors } from '../styles/theme';
+import { AppColors } from "../styles/colors";
 
 export default function CartButton({ itemCount, onPress }) {
   return (
@@ -36,7 +37,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: -5,
     right: -5,
-    backgroundColor: '#9c8a84',
+    backgroundColor: AppColors.textSubtle,
     borderRadius: 10,
     width: 20,
     height: 20,

@@ -28,18 +28,19 @@ import {
 } from "../../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 
 // باليتة الفخامة الهادئة لعلامة مُرافق
 const LUXURY_PALETTE = {
-  primary: "#7C313D",        // Burgundy ملكي
-  primaryLight: "#FAF3F5",
-  gold: "#9E7844",           // برونزي ذهبي
-  goldLight: "#FAF6F0",
-  bg: "#FAF8FC",
-  card: "#FFFFFF",
-  text: "#1F1A1B",
-  subText: "#6B6264",
-  border: "#ECE5DE",
+  primary: AppColors.primary,        // Burgundy ملكي
+  primaryLight: AppColors.primaryLight,
+  gold: AppColors.goldDark,           // برونزي ذهبي
+  goldLight: AppColors.cream,
+  bg: AppColors.backgroundLavender,
+  card: AppColors.white,
+  text: AppColors.text,
+  subText: AppColors.textMuted,
+  border: AppColors.border,
   star: "#D4A359",
 };
 
@@ -173,7 +174,7 @@ export default function HelperProfileScreen({ route, navigation }) {
               style={styles.avatar}
             />
             <View style={styles.verifiedBadgeIcon}>
-              <Ionicons name="shield-checkmark" size={14} color="#FFFFFF" />
+              <Ionicons name="shield-checkmark" size={14} color={AppColors.white} />
             </View>
           </View>
 
@@ -192,7 +193,7 @@ export default function HelperProfileScreen({ route, navigation }) {
                 {stylistProfile.city ? `${stylistProfile.city}، ` : ""}
                 {stylistProfile.governorate || "مصر"}
               </Text>
-              <Ionicons name="location-outline" size={14} color="#DFCEB4" />
+              <Ionicons name="location-outline" size={14} color={AppColors.gold} />
             </View>
           )}
         </View>
@@ -361,7 +362,7 @@ export default function HelperProfileScreen({ route, navigation }) {
             navigation.navigate("CreateBooking", { stylist: stylistProfile });
           }}
         >
-          <MaterialCommunityIcons name="calendar-check" size={19} color="#FFFFFF" />
+          <MaterialCommunityIcons name="calendar-check" size={19} color={AppColors.white} />
           <Text style={styles.bookBtnText}>طلب حجز موعد مباشر</Text>
         </TouchableOpacity>
       </View>
@@ -378,7 +379,7 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
@@ -392,7 +393,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 14,
   },
-  backButtonSimpleText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13 },
+  backButtonSimpleText: { color: AppColors.white, fontWeight: "800", fontSize: 13 },
 
   header: {
     backgroundColor: LUXURY_PALETTE.primary,
@@ -418,7 +419,7 @@ const styles = StyleSheet.create({
     height: 102,
     borderRadius: 51,
     borderWidth: 3,
-    borderColor: "#FFFFFF",
+    borderColor: AppColors.white,
   },
   verifiedBadgeIcon: {
     position: "absolute",
@@ -431,9 +432,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 2,
-    borderColor: "#FFFFFF",
+    borderColor: AppColors.white,
   },
-  name: { fontSize: 21, fontWeight: "900", color: "#FFFFFF" },
+  name: { fontSize: 21, fontWeight: "900", color: AppColors.white },
   specialtyBadge: {
     backgroundColor: "rgba(255, 255, 255, 0.16)",
     paddingHorizontal: 14,
@@ -443,9 +444,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.2)",
   },
-  specialtyText: { color: "#FAF6F0", fontSize: 12, fontWeight: "700" },
+  specialtyText: { color: AppColors.cream, fontSize: 12, fontWeight: "700" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 8 },
-  locationText: { color: "#EADCD4", fontSize: 12, fontWeight: "600" },
+  locationText: { color: AppColors.border, fontSize: 12, fontWeight: "600" },
 
   statsContainer: {
     flexDirection: "row-reverse",
@@ -468,7 +469,7 @@ const styles = StyleSheet.create({
   averageStars: { flexDirection: "row", gap: 2 },
   statValue: { fontSize: 16.5, fontWeight: "900", color: LUXURY_PALETTE.text, marginTop: 4 },
   statLabel: { color: LUXURY_PALETTE.subText, fontSize: 11, marginTop: 2, fontWeight: "600" },
-  statDivider: { width: 1, height: 28, backgroundColor: "#ECE5DE" },
+  statDivider: { width: 1, height: 28, backgroundColor: AppColors.border },
 
   card: {
     backgroundColor: LUXURY_PALETTE.card,
@@ -491,16 +492,16 @@ const styles = StyleSheet.create({
   tag: {
     backgroundColor: LUXURY_PALETTE.goldLight,
     borderWidth: 1,
-    borderColor: "#EFE8DE",
+    borderColor: AppColors.border,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 14,
   },
   tagText: { color: LUXURY_PALETTE.gold, fontWeight: "700", fontSize: 12 },
-  langTag: { backgroundColor: LUXURY_PALETTE.primaryLight, borderColor: "#EADCD4" },
+  langTag: { backgroundColor: LUXURY_PALETTE.primaryLight, borderColor: AppColors.border },
   langTagText: { color: LUXURY_PALETTE.primary },
 
-  reviewItem: { borderTopWidth: 1, borderTopColor: "#F4EFEA", paddingTop: 12, marginTop: 12 },
+  reviewItem: { borderTopWidth: 1, borderTopColor: AppColors.cream, paddingTop: 12, marginTop: 12 },
   reviewHeader: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
   reviewAuthor: { color: LUXURY_PALETTE.text, fontSize: 13, fontWeight: "800" },
   reviewDate: { color: LUXURY_PALETTE.subText, fontSize: 11, textAlign: "right", marginTop: 3 },
@@ -533,7 +534,7 @@ const styles = StyleSheet.create({
     height: 160,
     borderRadius: 16,
     marginLeft: 10,
-    backgroundColor: "#F4EFEA",
+    backgroundColor: AppColors.cream,
   },
 
   /* الشريط السفلي للحجز */
@@ -542,7 +543,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderTopWidth: 1,
     borderTopColor: LUXURY_PALETTE.border,
     paddingHorizontal: 20,
@@ -575,5 +576,5 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.2,
     shadowRadius: 5,
   },
-  bookBtnText: { color: "#FFFFFF", fontWeight: "800", fontSize: 13.5 },
+  bookBtnText: { color: AppColors.white, fontWeight: "800", fontSize: 13.5 },
 });

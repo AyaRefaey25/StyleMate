@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { View, Text, StyleSheet, Modal, TouchableOpacity, Pressable } from "react-native";
+import { AppColors } from "../../styles/colors";
 
 /**
  * اختيار وقت بنفس شكل LuxuryDatePickerModal.
@@ -130,7 +131,7 @@ export default function LuxuryTimePickerModal({ visible, onClose, value, onConfi
   );
 }
 
-const BURGUNDY = "#7C313D";
+const BURGUNDY = AppColors.primary;
 
 const styles = StyleSheet.create({
   overlay: {
@@ -143,33 +144,33 @@ const styles = StyleSheet.create({
   card: {
     width: "100%",
     maxWidth: 350,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 24,
     padding: 20,
     borderWidth: 1.2,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     elevation: 6,
     shadowColor: "#000",
     shadowOpacity: 0.1,
     shadowRadius: 12,
   },
   title: { fontSize: 16, fontWeight: "800", color: BURGUNDY, textAlign: "center" },
-  preview: { fontSize: 26, fontWeight: "900", color: "#1F1A1B", textAlign: "center", marginVertical: 10 },
+  preview: { fontSize: 26, fontWeight: "900", color: AppColors.text, textAlign: "center", marginVertical: 10 },
   periodRow: { flexDirection: "row-reverse", gap: 10, marginBottom: 6 },
   periodBtn: {
     flex: 1,
     paddingVertical: 10,
     borderRadius: 14,
-    backgroundColor: "#FAF3F5",
+    backgroundColor: AppColors.primaryLight,
     alignItems: "center",
   },
-  sectionLabel: { fontSize: 12, fontWeight: "700", color: "#9E7844", textAlign: "right", marginTop: 12, marginBottom: 6 },
+  sectionLabel: { fontSize: 12, fontWeight: "700", color: AppColors.goldDark, textAlign: "right", marginTop: 12, marginBottom: 6 },
   grid: { flexDirection: "row-reverse", flexWrap: "wrap", justifyContent: "space-between", rowGap: 8 },
   cell: {
     width: "15%",
     aspectRatio: 1,
     borderRadius: 12,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -178,14 +179,14 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 10,
     borderRadius: 12,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     alignItems: "center",
   },
   selected: { backgroundColor: BURGUNDY },
   disabled: { opacity: 0.25 },
-  optionText: { fontSize: 14, fontWeight: "700", color: "#1F1A1B" },
-  selectedText: { color: "#FFFFFF", fontWeight: "900" },
-  pastHint: { marginTop: 12, fontSize: 12, color: "#B91C1C", textAlign: "center" },
+  optionText: { fontSize: 14, fontWeight: "700", color: AppColors.text },
+  selectedText: { color: AppColors.white, fontWeight: "900" },
+  pastHint: { marginTop: 12, fontSize: 12, color: AppColors.dangerDark, textAlign: "center" },
   confirmBtn: {
     marginTop: 16,
     backgroundColor: BURGUNDY,
@@ -194,7 +195,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   confirmDisabled: { opacity: 0.4 },
-  confirmText: { color: "#FFFFFF", fontSize: 15, fontWeight: "800" },
+  confirmText: { color: AppColors.white, fontSize: 15, fontWeight: "800" },
   closeBtn: { marginTop: 8, alignSelf: "center", paddingVertical: 6, paddingHorizontal: 24 },
-  closeText: { color: "#6B6264", fontSize: 13, fontWeight: "700" },
+  closeText: { color: AppColors.textMuted, fontSize: 13, fontWeight: "700" },
 });

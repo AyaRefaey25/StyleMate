@@ -18,18 +18,19 @@ import HelperCard from "../../../components/HelperCard";
 import { searchStylists } from "../../../api/stylists";
 import { useUserLocation } from "../../../hooks/useUserLocation";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 
 const LUXURY_PALETTE = {
-  primary: "#7C313D",
-  primaryLight: "#FAF3F5",
-  gold: "#9E7844",
-  goldLight: "#FAF6F0",
-  bg: "#FAF8FC",
-  card: "#FFFFFF",
-  text: "#1F1A1B",
-  subText: "#6B6264",
-  border: "#ECE5DE",
-  nearBg: "#F4F6F2",
+  primary: AppColors.primary,
+  primaryLight: AppColors.primaryLight,
+  gold: AppColors.goldDark,
+  goldLight: AppColors.cream,
+  bg: AppColors.backgroundLavender,
+  card: AppColors.white,
+  text: AppColors.text,
+  subText: AppColors.textMuted,
+  border: AppColors.border,
+  nearBg: AppColors.surfaceSoft,
   nearText: "#2D4436",
   nearBorder: "#D2DDD0",
 };
@@ -174,13 +175,13 @@ export default function ExploreScreen({ navigation }) {
             value={searchText}
             onChangeText={setSearchText}
             placeholder="ابحث بالاسم أو المدينة..."
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             style={styles.searchInput}
             textAlign="right"
           />
           {searchText.length > 0 && (
             <TouchableOpacity onPress={() => setSearchText("")} activeOpacity={0.7}>
-              <Ionicons name="close-circle" size={17} color="#A89F97" />
+              <Ionicons name="close-circle" size={17} color={AppColors.placeholder} />
             </TouchableOpacity>
           )}
         </View>
@@ -291,7 +292,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   headerTitleText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontSize: 16,
     fontWeight: "800",
   },
@@ -299,7 +300,7 @@ const styles = StyleSheet.create({
   searchContainer: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderRadius: 14,
     paddingHorizontal: 12,
     height: 42,
@@ -325,8 +326,8 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.2)",
   },
-  filterButtonActive: { backgroundColor: "#FFFFFF", borderColor: "#FFFFFF" },
-  filterText: { color: "#F6ECE9", fontWeight: "700", fontSize: 11.5 },
+  filterButtonActive: { backgroundColor: AppColors.white, borderColor: AppColors.white },
+  filterText: { color: AppColors.primarySoft, fontWeight: "700", fontSize: 11.5 },
   filterTextActive: { color: LUXURY_PALETTE.primary, fontWeight: "900" },
 
   titleSection: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 2 },
@@ -375,7 +376,7 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 29,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 4,
@@ -396,5 +397,5 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
     borderRadius: 10,
   },
-  retryText: { color: "#FFFFFF", fontWeight: "800", fontSize: 12.5 },
+  retryText: { color: AppColors.white, fontWeight: "800", fontSize: 12.5 },
 });

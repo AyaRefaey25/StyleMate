@@ -11,6 +11,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 
 export default function ContactUsScreen({ navigation }) {
   const handleOpenEmail = () => {
@@ -31,7 +32,7 @@ export default function ContactUsScreen({ navigation }) {
 
       <View style={styles.content}>
         <View style={styles.iconCircle}>
-          <Ionicons name="headset-outline" size={40} color="#A82D60" />
+          <Ionicons name="headset-outline" size={40} color={AppColors.rose} />
         </View>
 
         <Text style={styles.title}>فريق مرافق في خدمتك دائماً</Text>
@@ -40,7 +41,7 @@ export default function ContactUsScreen({ navigation }) {
         </Text>
 
         <TouchableOpacity style={styles.card} onPress={handleOpenEmail}>
-          <Ionicons name="mail-outline" size={22} color="#A82D60" />
+          <Ionicons name="mail-outline" size={22} color={AppColors.rose} />
           <View style={styles.cardMeta}>
             <Text style={styles.cardTitle}>البريد الإلكتروني الرسمي</Text>
             <Text style={styles.cardSub}>support@murafiq.app</Text>
@@ -60,7 +61,7 @@ export default function ContactUsScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FAF8FC" },
+  container: { flex: 1, backgroundColor: AppColors.backgroundLavender },
   header: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -70,21 +71,21 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
     backgroundColor: "#fff",
     borderBottomWidth: 1,
-    borderBottomColor: "#EFE8ED",
+    borderBottomColor: AppColors.borderMauve,
   },
-  headerTitle: { fontSize: 17, fontWeight: "800", color: "#2A1820" },
+  headerTitle: { fontSize: 17, fontWeight: "800", color: AppColors.textPlum },
   content: { padding: 24, alignItems: "center" },
   iconCircle: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: "#FDF2F8",
+    backgroundColor: AppColors.primaryLight,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 16,
   },
-  title: { fontSize: 18, fontWeight: "800", color: "#2A1820", marginBottom: 6 },
-  subtitle: { fontSize: 13, color: "#71717A", textAlign: "center", lineHeight: 20, marginBottom: 24 },
+  title: { fontSize: 18, fontWeight: "800", color: AppColors.textPlum, marginBottom: 6 },
+  subtitle: { fontSize: 13, color: AppColors.gray500, textAlign: "center", lineHeight: 20, marginBottom: 24 },
   card: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -93,11 +94,11 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: "#EFE8ED",
+    borderColor: AppColors.borderMauve,
     marginBottom: 12,
     gap: 12,
   },
   cardMeta: { flex: 1, alignItems: "flex-end" },
-  cardTitle: { fontSize: 14, fontWeight: "800", color: "#18181B" },
-  cardSub: { fontSize: 12, color: "#71717A", marginTop: 2 },
+  cardTitle: { fontSize: 14, fontWeight: "800", color: AppColors.text },
+  cardSub: { fontSize: 12, color: AppColors.gray500, marginTop: 2 },
 });

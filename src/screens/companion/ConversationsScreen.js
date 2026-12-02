@@ -14,6 +14,7 @@ import { Ionicons } from '@expo/vector-icons';
 import ChatCard from '../../components/ChatCard';
 import conversationChatData from '../../data/conversationChatData.json';
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 
 export default function ConversationsScreen({ navigation }) {
   const [searchText, setSearchText] = useState('');
@@ -39,20 +40,20 @@ export default function ConversationsScreen({ navigation }) {
           <Ionicons
             name="search-outline"
             size={18}
-            color="#7C313D"
+            color={AppColors.primary}
             style={styles.searchIcon}
           />
           <TextInput
             value={searchText}
             onChangeText={setSearchText}
             placeholder="ابحث عن محادثة أو منسق..."
-            placeholderTextColor="#A89F97"
+            placeholderTextColor={AppColors.placeholder}
             style={styles.searchInput}
             textAlign="right"
           />
           {searchText.length > 0 && (
             <TouchableOpacity onPress={() => setSearchText('')} activeOpacity={0.7}>
-              <Ionicons name="close-circle" size={18} color="#8A8183" />
+              <Ionicons name="close-circle" size={18} color={AppColors.textSubtle} />
             </TouchableOpacity>
           )}
         </View>
@@ -73,7 +74,7 @@ export default function ConversationsScreen({ navigation }) {
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <View style={styles.emptyIconCircle}>
-              <Ionicons name="chatbubbles-outline" size={28} color="#7C313D" />
+              <Ionicons name="chatbubbles-outline" size={28} color={AppColors.primary} />
             </View>
             <Text style={styles.emptyTitle}>لا توجد محادثات</Text>
             <Text style={styles.emptySubtitle}>
@@ -89,17 +90,17 @@ export default function ConversationsScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FBF9F7', // أوف وايت عاجي هادئ
+    backgroundColor: AppColors.background, // أوف وايت عاجي هادئ
   },
   header: {
-    backgroundColor: '#7C313D', // البورجندي الملكي
+    backgroundColor: AppColors.primary, // البورجندي الملكي
     paddingTop: Platform.OS === 'android' ? 36 : 16,
     paddingBottom: 20,
     paddingHorizontal: 18,
     borderBottomLeftRadius: 28,
     borderBottomRightRadius: 28,
     elevation: 4,
-    shadowColor: '#7C313D',
+    shadowColor: AppColors.primary,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.18,
     shadowRadius: 8,
@@ -113,18 +114,18 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 20,
     fontWeight: '800',
-    color: '#FFFFFF',
+    color: AppColors.white,
     textAlign: 'center',
   },
   searchContainer: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderRadius: 16,
     paddingHorizontal: 14,
     height: 48,
     borderWidth: 1,
-    borderColor: '#ECE5DE',
+    borderColor: AppColors.border,
   },
   searchIcon: {
     marginLeft: 8,
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
   searchInput: {
     flex: 1,
     fontSize: 13.5,
-    color: '#1F1A1B',
+    color: AppColors.text,
     height: '100%',
     outlineWidth: 0,
   },
@@ -149,9 +150,9 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: 30,
-    backgroundColor: '#FAF7F4',
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1,
-    borderColor: '#ECE5DE',
+    borderColor: AppColors.border,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
@@ -159,12 +160,12 @@ const styles = StyleSheet.create({
   emptyTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#1F1A1B',
+    color: AppColors.text,
     marginBottom: 4,
   },
   emptySubtitle: {
     fontSize: 12.5,
-    color: '#6B6264',
+    color: AppColors.textMuted,
     textAlign: 'center',
   },
 });

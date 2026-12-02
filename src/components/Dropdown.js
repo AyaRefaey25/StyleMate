@@ -7,6 +7,7 @@ import {
   ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { AppColors } from "../styles/colors";
 
 export default function Dropdown({
   label,
@@ -133,7 +134,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#E5DCE3",
+    borderColor: AppColors.primaryBorder,
     paddingHorizontal: 16,
     paddingVertical: 14,
   },
@@ -141,8 +142,8 @@ const styles = StyleSheet.create({
     borderColor: "#F8A9C4",
   },
   triggerDisabled: {
-    backgroundColor: "#F5F5F5",
-    borderColor: "#EBEBEB",
+    backgroundColor: AppColors.gray100,
+    borderColor: AppColors.gray100,
   },
   valueText: {
     fontSize: 15,
@@ -160,7 +161,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#fff",
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: "#F0E8ED",
+    borderColor: AppColors.borderMauve,
     marginTop: 6,
     maxHeight: 200,
     shadowColor: "#000",
@@ -180,10 +181,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 12,
     borderBottomWidth: 1,
-    borderBottomColor: "#F8F5F7",
+    borderBottomColor: AppColors.primaryLight,
   },
   optionItemSelected: {
-    backgroundColor: "#FFF5F8",
+    backgroundColor: AppColors.primaryLight,
   },
   optionText: {
     fontSize: 14,

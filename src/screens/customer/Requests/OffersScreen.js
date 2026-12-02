@@ -26,16 +26,17 @@ import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtil
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/shared/BackButton";
 import { FEATURES } from "../../../config/appMode";
+import { AppColors } from "../../../styles/colors";
 const LUXURY_PALETTE = {
-  primary: "#7C313D",
-  primaryLight: "#FAF3F5",
-  gold: "#9E7844",
-  goldLight: "#FAF6F0",
-  bg: "#FAF8FC",
-  cardBg: "#FFFFFF",
-  textMain: "#1F1A1B",
-  textMuted: "#6B6264",
-  border: "#ECE5DE",
+  primary: AppColors.primary,
+  primaryLight: AppColors.primaryLight,
+  gold: AppColors.goldDark,
+  goldLight: AppColors.cream,
+  bg: AppColors.backgroundLavender,
+  cardBg: AppColors.white,
+  textMain: AppColors.text,
+  textMuted: AppColors.textMuted,
+  border: AppColors.border,
 };
 
 const MIN_FETCH_GAP_MS = 30000;
@@ -351,7 +352,7 @@ export default function OffersScreen({ navigation, route }) {
               <Text style={styles.priceHighlight}>{finalPrice} ج.م</Text>
               {appliedDiscount > 0 && <Text style={styles.oldPrice}>{item.price} ج.م</Text>}
               <Text style={styles.specDot}>•</Text>
-              <Ionicons name="time-outline" size={13} color="#8A8183" />
+              <Ionicons name="time-outline" size={13} color={AppColors.textSubtle} />
               <Text style={styles.durationText}>{durationHours} ساعة مرافقة</Text>
             </View>
           </View>
@@ -380,7 +381,7 @@ export default function OffersScreen({ navigation, route }) {
             disabled={anyBusy}
             onPress={() => handleReject(item)}
           >
-            <Ionicons name="close-circle-outline" size={17} color="#B91C1C" />
+            <Ionicons name="close-circle-outline" size={17} color={AppColors.dangerDark} />
             <Text style={styles.rejectBtnText}>استبعاد</Text>
           </TouchableOpacity>
 
@@ -391,10 +392,10 @@ export default function OffersScreen({ navigation, route }) {
             onPress={() => handleAccept(item)}
           >
             {isBusy ? (
-              <ActivityIndicator color="#FFFFFF" size="small" />
+              <ActivityIndicator color={AppColors.white} size="small" />
             ) : (
               <>
-                <Ionicons name="shield-checkmark-outline" size={17} color="#FFFFFF" />
+                <Ionicons name="shield-checkmark-outline" size={17} color={AppColors.white} />
                 <Text style={styles.acceptBtnText}>{acceptLabel}</Text>
               </>
             )}
@@ -493,7 +494,7 @@ export default function OffersScreen({ navigation, route }) {
         <TextInput
           style={styles.couponInput}
           placeholder="كود خصم (اختياري)..."
-          placeholderTextColor="#A89F97"
+          placeholderTextColor={AppColors.placeholder}
           value={couponCode}
           onChangeText={setCouponCode}
           autoCapitalize="characters"
@@ -519,8 +520,8 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 28,
   },
   headerTop: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
-  headerTitle: { fontSize: 18, fontWeight: "800", color: "#FFFFFF" },
-  headerSub: { color: "#EADCD4", fontSize: 12.5, textAlign: "right", marginTop: 8, fontWeight: "600" },
+  headerTitle: { fontSize: 18, fontWeight: "800", color: AppColors.white },
+  headerSub: { color: AppColors.border, fontSize: 12.5, textAlign: "right", marginTop: 8, fontWeight: "600" },
   couponBar: {
     flexDirection: "row-reverse",
     paddingHorizontal: 20,
@@ -574,8 +575,8 @@ const styles = StyleSheet.create({
   sessionCount: { fontSize: 11, color: LUXURY_PALETTE.textMuted },
   specsRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, marginTop: 6 },
   priceHighlight: { fontSize: 16, fontWeight: "900", color: LUXURY_PALETTE.primary },
-  oldPrice: { fontSize: 13, color: "#8A8183", textDecorationLine: "line-through" },
-  specDot: { color: "#DFCEB4" },
+  oldPrice: { fontSize: 13, color: AppColors.textSubtle, textDecorationLine: "line-through" },
+  specDot: { color: AppColors.gold },
   durationText: { fontSize: 12, color: LUXURY_PALETTE.textMuted, fontWeight: "600" },
   messageBox: {
     backgroundColor: LUXURY_PALETTE.goldLight,
@@ -583,7 +584,7 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: "#EFE8DE",
+    borderColor: AppColors.border,
   },
   messageLabel: { fontSize: 11, fontWeight: "800", color: LUXURY_PALETTE.gold, textAlign: "right", marginBottom: 4 },
   messageContent: { fontSize: 12.5, color: LUXURY_PALETTE.textMain, textAlign: "right", lineHeight: 19 },
@@ -594,14 +595,14 @@ const styles = StyleSheet.create({
     height: 46,
     borderRadius: 14,
     borderWidth: 1.2,
-    borderColor: "#FCA5A5",
-    backgroundColor: "#FEF2F2",
+    borderColor: AppColors.dangerMuted,
+    backgroundColor: AppColors.dangerSoft,
     flexDirection: "row-reverse",
     justifyContent: "center",
     alignItems: "center",
     gap: 4,
   },
-  rejectBtnText: { color: "#B91C1C", fontSize: 12, fontWeight: "700" },
+  rejectBtnText: { color: AppColors.dangerDark, fontSize: 12, fontWeight: "700" },
   acceptBtn: {
     flex: 1,
     backgroundColor: LUXURY_PALETTE.primary,
@@ -612,7 +613,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 6,
   },
-  acceptBtnText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
+  acceptBtnText: { color: AppColors.white, fontSize: 13, fontWeight: "800" },
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   emptyContainer: {
     flex: 1,
@@ -626,9 +627,9 @@ const styles = StyleSheet.create({
     width: 64,
     height: 64,
     borderRadius: 32,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: 6,
@@ -644,5 +645,5 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  retryBtnText: { color: "#FFFFFF", fontSize: 13, fontWeight: "800" },
+  retryBtnText: { color: AppColors.white, fontSize: 13, fontWeight: "800" },
 });

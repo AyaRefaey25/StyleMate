@@ -18,19 +18,20 @@ import ClientReputationBadge from "../../../components/ClientReputationBadge";
 import { getRatingSummary } from "../../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 
 const THEME = {
-  primary: "#7C313D",
-  primaryLight: "#FAF3F5",
-  primaryBorder: "#EAD7DC",
-  gold: "#9E7844",
-  goldLight: "#FAF6F0",
-  goldBorder: "#EFE8DE",
-  textDark: "#1F1A1B",
-  textMuted: "#6B6264",
-  border: "#ECE5DE",
-  bg: "#FAF8FC",
-  card: "#FFFFFF",
+  primary: AppColors.primary,
+  primaryLight: AppColors.primaryLight,
+  primaryBorder: AppColors.primaryBorder,
+  gold: AppColors.goldDark,
+  goldLight: AppColors.cream,
+  goldBorder: AppColors.border,
+  textDark: AppColors.text,
+  textMuted: AppColors.textMuted,
+  border: AppColors.border,
+  bg: AppColors.backgroundLavender,
+  card: AppColors.white,
 };
 
 export default function BookingRequestsScreen({ navigation }) {
@@ -446,7 +447,7 @@ const styles = StyleSheet.create({
     color: THEME.textMuted,
   },
   tabTextActive: {
-    color: "#FFFFFF",
+    color: AppColors.white,
     fontWeight: "800",
   },
   listContent: { padding: 16, paddingBottom: 40 },
@@ -515,7 +516,7 @@ const styles = StyleSheet.create({
   },
   ticketTimeAgo: {
     fontSize: 11,
-    color: "#8C8285",
+    color: AppColors.textSubtle,
     fontWeight: "600",
   },
   ticketMainRow: {
@@ -601,7 +602,7 @@ const styles = StyleSheet.create({
   },
   ticketDivider: {
     height: 1,
-    backgroundColor: "#F4EDE6",
+    backgroundColor: AppColors.border,
     marginVertical: 12,
   },
   locationRow: {

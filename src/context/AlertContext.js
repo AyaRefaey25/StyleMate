@@ -9,19 +9,20 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { setOnRateLimited } from "../liv/axios";
+import { AppColors } from "../styles/colors";
 
 const C = {
-  primary: "#7C313D",
+  primary: AppColors.primary,
   primaryDark: "#54131E",
-  primaryLight: "#FAF3F5",
-  primarySoft: "#F7EEF0",
-  bg: "#FBF9F7",
-  card: "#FFFFFF",
-  text: "#1F1A1B",
-  muted: "#6B6264",
-  border: "#ECE5DE",
-  gold: "#9E7844",
-  goldBg: "#FAF6F0",
+  primaryLight: AppColors.primaryLight,
+  primarySoft: AppColors.primarySoft,
+  bg: AppColors.background,
+  card: AppColors.white,
+  text: AppColors.text,
+  muted: AppColors.textMuted,
+  border: AppColors.border,
+  gold: AppColors.goldDark,
+  goldBg: AppColors.cream,
 };
 
 const AlertContext = createContext(null);
@@ -218,7 +219,7 @@ const styles = StyleSheet.create({
     borderColor: C.border,
     ...Platform.select({
       ios: {
-        shadowColor: "#1F1A1B",
+        shadowColor: AppColors.text,
         shadowOffset: { width: 0, height: 10 },
         shadowOpacity: 0.18,
         shadowRadius: 20,
@@ -294,7 +295,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   btnPrimaryText: {
-    color: "#FFFFFF",
+    color: AppColors.white,
   },
   btnCancelText: {
     color: C.text,

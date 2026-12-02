@@ -18,6 +18,7 @@ import { Ionicons } from "@expo/vector-icons";
 
 import { colors, commonStyles } from '../../styles/theme';
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 const initialMessages = [
   { id: '1', text: 'مرحبا!هل يمكنك مساعدتي اليوم؟', sender: 'helper' },
   { id: '2', text: '  بالتأكيد ', sender: 'user' },
@@ -25,15 +26,15 @@ const initialMessages = [
 ];
 
 const COLORS = {
-  background: "#FFFFFF",
+  background: AppColors.white,
   primary:  "#E7A2C0",
   primaryLight: "#FCE7F3",
-  text: "#1A1A1A",
+  text: AppColors.text,
   textSecondary: "#9CA3AF",
-  border: "#F3F4F6",
+  border: AppColors.gray100,
   borderFocus: "#F9A8D4",   // وردي خفيف لمااضغط
-  inputBg: "#F9FAFB",
-  white: "#FFFFFF",
+  inputBg: AppColors.background,
+  white: AppColors.white,
 };
 
 export default function ConversationChatScreen({ navigation,

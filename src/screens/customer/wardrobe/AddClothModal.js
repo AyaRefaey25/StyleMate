@@ -7,6 +7,7 @@ import { Ionicons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import { useNavigation } from "@react-navigation/native";
 import { colors } from "../../../styles/theme";
+import { AppColors } from "../../../styles/colors";
 
 export default function AddClothModal({ visible, onClose }) {
   const navigation = useNavigation();
@@ -74,7 +75,7 @@ export default function AddClothModal({ visible, onClose }) {
 
           <TouchableOpacity style={styles.optionBtn} onPress={handleTakePhoto} activeOpacity={0.8}>
             <View style={styles.iconCircle}>
-              <Ionicons name="camera-outline" size={22} color="#7C313D" />
+              <Ionicons name="camera-outline" size={22} color={AppColors.primary} />
             </View>
             <View style={styles.optionTexts}>
               <Text style={styles.optionTitle}>تصوير فوري</Text>
@@ -86,7 +87,7 @@ export default function AddClothModal({ visible, onClose }) {
 
           <TouchableOpacity style={styles.optionBtn} onPress={handlePickFromGallery} activeOpacity={0.8}>
             <View style={styles.iconCircle}>
-              <Ionicons name="images-outline" size={22} color="#7C313D" />
+              <Ionicons name="images-outline" size={22} color={AppColors.primary} />
             </View>
             <View style={styles.optionTexts}>
               <Text style={styles.optionTitle}>اختيار من الاستوديو</Text>
@@ -112,7 +113,7 @@ const styles = StyleSheet.create({
     justifyContent: "flex-end",
   },
   sheetContainer: {
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     padding: 22,
@@ -121,7 +122,7 @@ const styles = StyleSheet.create({
   notch: {
     width: 44,
     height: 4,
-    backgroundColor: "#E5E7EB",
+    backgroundColor: AppColors.borderMauve,
     borderRadius: 2,
     alignSelf: "center",
     marginBottom: 16,
@@ -129,30 +130,30 @@ const styles = StyleSheet.create({
   sheetTitle: {
     fontSize: 17,
     fontWeight: "800",
-    color: "#1F1A1B",
+    color: AppColors.text,
     textAlign: "center",
     marginBottom: 18,
   },
   optionBtn: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     padding: 14,
     borderRadius: 18,
     marginBottom: 12,
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
   },
   iconCircle: {
     width: 46,
     height: 46,
     borderRadius: 23,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: AppColors.white,
     justifyContent: "center",
     alignItems: "center",
     marginLeft: 14,
     borderWidth: 1,
-    borderColor: "#EFE8E1",
+    borderColor: AppColors.border,
   },
   optionTexts: {
     flex: 1,
@@ -161,11 +162,11 @@ const styles = StyleSheet.create({
   optionTitle: {
     fontSize: 15,
     fontWeight: "700",
-    color: "#1F1A1B",
+    color: AppColors.text,
   },
   optionSub: {
     fontSize: 11,
-    color: "#6B6264",
+    color: AppColors.textMuted,
     marginTop: 2,
     textAlign: "right",
   },
@@ -177,6 +178,6 @@ const styles = StyleSheet.create({
   closeBtnText: {
     fontSize: 14,
     fontWeight: "700",
-    color: "#9B9092",
+    color: AppColors.textSubtle,
   },
 });

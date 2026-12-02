@@ -39,12 +39,13 @@ import { withGuestGuard } from '../../components/GuestPrompt';
 import OutfitBoard from '../../components/chat/OutfitBoard';
 import { DATE_LOCALE } from "../../utils/locale";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 
-const ACCENT = '#7C313D';
-const ACCENT_SOFT = '#F4EEF0';
-const BG = '#FBF9F7';
-const INK = '#1F1A1B';
-const MUTED = '#8A8183';
+const ACCENT = AppColors.primary;
+const ACCENT_SOFT = AppColors.primarySoft;
+const BG = AppColors.background;
+const INK = AppColors.text;
+const MUTED = AppColors.textSubtle;
 const DANGER = '#B04A4A';
 
 const SLOW_HINT_AFTER_MS = 10000;
@@ -248,7 +249,7 @@ function ShopItemCard({ item, onOpenLink }) {
         <Image source={{ uri: item.imageUrl }} style={styles.shopImage} resizeMode="cover" />
       ) : (
         <View style={[styles.shopImage, styles.pieceImagePlaceholder]}>
-          <Ionicons name="bag-handle-outline" size={22} color="#D8C9D2" />
+          <Ionicons name="bag-handle-outline" size={22} color={AppColors.primaryBorder} />
         </View>
       )}
       <View style={styles.shopBody}>
@@ -282,7 +283,7 @@ function FeedbackButtons({ selected, pending, onFeedback }) {
           disabled={pending}
           hitSlop={{ top: 6, bottom: 6, left: 6, right: 6 }}
         >
-          <Ionicons name={icon} size={15} color={selected === value ? '#FFFFFF' : MUTED} />
+          <Ionicons name={icon} size={15} color={selected === value ? AppColors.white : MUTED} />
         </TouchableOpacity>
       ))}
     </View>
@@ -658,7 +659,7 @@ function ChatComposer({
             placeholder={
               quotaReached ? 'انتهت رسائل باقتك' : 'اسألي عن إطلالتك...'
             }
-            placeholderTextColor="#B2A8AF"
+            placeholderTextColor={AppColors.placeholder}
             value={input}
             onChangeText={onChangeInput}
             textAlign="right"
@@ -1201,16 +1202,16 @@ const styles = StyleSheet.create({
   // ── رد الـ AI (التصميم الجديد) ──
   structuredWrap: { marginTop: 10, gap: 12 },
   outfitCard: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#EFE8E6',
+    borderColor: AppColors.border,
     padding: 12,
     gap: 10,
   },
   piecesRow: { flexDirection: 'row', gap: 8 },
   pieceTile: { width: 84, gap: 5 },
-  pieceImage: { width: 84, height: 96, borderRadius: 14, backgroundColor: '#FAF7F4' },
+  pieceImage: { width: 84, height: 96, borderRadius: 14, backgroundColor: AppColors.surfaceSoft },
   pieceImagePlaceholder: { alignItems: 'center', justifyContent: 'center' },
   pieceName: { fontSize: 11, lineHeight: 15, color: INK, textAlign: 'center' },
   rationaleText: { fontSize: 12.5, lineHeight: 19, color: MUTED },
@@ -1228,20 +1229,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderStyle: 'dashed',
     borderColor: '#D9B9C0',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     maxWidth: '100%',
   },
   missingChipText: { fontSize: 12, color: INK, flexShrink: 1 },
   shopRow: { flexDirection: 'row', gap: 8 },
   shopCard: {
     width: 140,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#EFE8E6',
+    borderColor: AppColors.border,
     overflow: 'hidden',
   },
-  shopImage: { width: '100%', height: 110, backgroundColor: '#FAF7F4' },
+  shopImage: { width: '100%', height: 110, backgroundColor: AppColors.surfaceSoft },
   shopBody: { padding: 8, gap: 3 },
   shopTitle: { fontSize: 12, lineHeight: 16, color: INK, textAlign: 'right' },
   shopMeta: { fontSize: 11, color: MUTED, textAlign: 'right' },
@@ -1293,9 +1294,9 @@ const styles = StyleSheet.create({
     marginVertical: 8,
     padding: 12,
     borderRadius: 14,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderWidth: 1,
-    borderColor: '#ECE5DE',
+    borderColor: AppColors.border,
   },
   conversationErrorText: { color: INK, fontSize: 12, lineHeight: 18, textAlign: 'right' },
 
@@ -1303,9 +1304,9 @@ const styles = StyleSheet.create({
 
   promptChipsRow: { flexDirection: 'row-reverse', alignItems: 'center', gap: 7, paddingVertical: 2 },
   promptChip: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderWidth: 1,
-    borderColor: '#E8D8DB',
+    borderColor: AppColors.primaryBorderDeep,
     paddingHorizontal: 11,
     paddingVertical: 7,
     borderRadius: 14,
@@ -1326,7 +1327,7 @@ const styles = StyleSheet.create({
   },
   bubble: { flexShrink: 1, padding: 14, borderRadius: 20 },
   aiBubble: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderTopLeftRadius: 6,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 3 },
@@ -1365,7 +1366,7 @@ const styles = StyleSheet.create({
 
   pillTabsRow: {
     flexDirection: 'row-reverse',
-    backgroundColor: '#F4EEF6',
+    backgroundColor: AppColors.borderMauve,
     borderRadius: 14,
     padding: 3,
     marginBottom: 10,
@@ -1405,7 +1406,7 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#F4EEF0',
+    backgroundColor: AppColors.primarySoft,
   },
   feedbackButtonSelected: { backgroundColor: ACCENT },
   gridCell: {
@@ -1413,7 +1414,7 @@ const styles = StyleSheet.create({
     height: 88,
     borderRadius: 16,
     overflow: 'hidden',
-    backgroundColor: '#FAF7F4',
+    backgroundColor: AppColors.surfaceSoft,
     position: 'relative',
   },
   gridImage: { width: '100%', height: '100%' },
@@ -1451,7 +1452,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     marginTop: 10,
   },
-  bookingActionText: { color: '#FFFFFF', fontSize: 12.5, fontWeight: '700' },
+  bookingActionText: { color: AppColors.white, fontSize: 12.5, fontWeight: '700' },
   followUpsWrap: {
     flexGrow: 0,
     flexShrink: 0,
@@ -1466,9 +1467,9 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   followUpChip: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderWidth: 1,
-    borderColor: '#E8D8DB',
+    borderColor: AppColors.primaryBorderDeep,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 16,
@@ -1489,7 +1490,7 @@ const styles = StyleSheet.create({
   inputBar: {
     flexDirection: 'row-reverse',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: AppColors.white,
     borderRadius: 28,
     paddingHorizontal: 8,
     paddingVertical: 8,
@@ -1514,7 +1515,7 @@ const styles = StyleSheet.create({
     marginHorizontal: 2,
   },
   berryAvailable: { backgroundColor: ACCENT },
-  berryUsed: { backgroundColor: '#E8D8DB' },
+  berryUsed: { backgroundColor: AppColors.primaryBorderDeep },
   berryQuotaText: { color: ACCENT, fontSize: 11, fontWeight: '600', marginLeft: 2 },
   inputBarLocked: { opacity: 0.6 },
   input: { flex: 1, fontSize: 14, color: INK, paddingHorizontal: 4 },

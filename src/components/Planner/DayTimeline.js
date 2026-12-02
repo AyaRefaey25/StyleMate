@@ -6,6 +6,7 @@ import {
   Text,
   StyleSheet,
 } from "react-native";
+import { AppColors } from "../../styles/colors";
 
 export default function DayTimeline( {
   selectedDay,
@@ -76,7 +77,7 @@ const styles = StyleSheet.create({
     height: 58,
     borderRadius: 15,
     marginRight: 12,
-    backgroundColor: "#F3F4F6",
+    backgroundColor: AppColors.gray100,
     justifyContent: "center",
     alignItems: "center",
   },

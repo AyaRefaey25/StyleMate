@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
+import { AppColors } from "../../styles/colors";
 
 export function IconWithBadge({ children, count = 0, showDotOnly = true }) {
   const hasBadge = count > 0;
@@ -33,7 +34,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: '#EF4444', // أحمر تنبيه صريح
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: AppColors.white,
   },
   countBadge: {
     position: 'absolute',
@@ -47,10 +48,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 3,
     borderWidth: 1.5,
-    borderColor: '#FFFFFF',
+    borderColor: AppColors.white,
   },
   countText: {
-    color: '#FFFFFF',
+    color: AppColors.white,
     fontSize: 9,
     fontWeight: '900',
   },

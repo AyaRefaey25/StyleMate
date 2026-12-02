@@ -10,6 +10,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useNavigation } from "@react-navigation/native";
 import { AuthContext } from "../context/AuthContext";
 import { useNotification } from "../context/NotificationContext";
+import { AppColors } from "../styles/colors";
 
 export default function Header({ onNotificationPress }) {
   const navigation = useNavigation();
@@ -39,7 +40,7 @@ export default function Header({ onNotificationPress }) {
             {user?.profileImage ? (
               <Image source={{ uri: user.profileImage }} style={styles.avatarImg} />
             ) : (
-              <Ionicons name="person-outline" size={18} color="#7C313D" />
+              <Ionicons name="person-outline" size={18} color={AppColors.primary} />
             )}
           </TouchableOpacity>
 
@@ -52,7 +53,7 @@ export default function Header({ onNotificationPress }) {
               else alert("لا توجد إشعارات جديدة حالياً");
             }}
           >
-            <Ionicons name="notifications-outline" size={17} color="#1F1A1B" />
+            <Ionicons name="notifications-outline" size={17} color={AppColors.text} />
             {unreadCount > 0 && <View style={styles.badgeDot} />}
           </TouchableOpacity>
 
@@ -62,7 +63,7 @@ export default function Header({ onNotificationPress }) {
             activeOpacity={0.7}
             onPress={() => navigation.navigate("PlannerStack")}
           >
-            <Ionicons name="calendar-outline" size={17} color="#1F1A1B" />
+            <Ionicons name="calendar-outline" size={17} color={AppColors.text} />
           </TouchableOpacity>
         </View>
 
@@ -82,7 +83,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   topCard: {
-    backgroundColor: "#7C313D", // بورجندي متناسق مع الهوية
+    backgroundColor: AppColors.primary, // بورجندي متناسق مع الهوية
     borderRadius: 20,
     paddingVertical: 8,
     paddingHorizontal: 12,
@@ -97,13 +98,13 @@ const styles = StyleSheet.create({
   },
   greetingText: {
     fontSize: 13,
-    color: "#E8DCC4",
+    color: AppColors.gold,
     fontWeight: "600",
   },
   userNameText: {
     fontSize: 15,
     fontWeight: "800",
-    color: "#FFFFFF",
+    color: AppColors.white,
   },
   leftIconsRow: {
     flexDirection: "row",
@@ -114,11 +115,11 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 17,
-    backgroundColor: "#FBF9F7",
+    backgroundColor: AppColors.background,
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: "#ECE5DE",
+    borderColor: AppColors.border,
     position: "relative",
   },
   avatarImg: {
@@ -133,8 +134,8 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: "#7C313D",
+    backgroundColor: AppColors.primary,
     borderWidth: 1,
-    borderColor: "#FFFFFF",
+    borderColor: AppColors.white,
   },
 });

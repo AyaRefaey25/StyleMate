@@ -28,16 +28,17 @@ import {
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
+import { AppColors } from "../../styles/colors";
 const COLORS = {
-  primary: "#7C313D",
-  primaryLight: "#FAF3F5",
-  primaryBorder: "#EAD7DC",
-  text: "#1F1A1B",
-  muted: "#6B6264",
-  border: "#ECE5DE",
-  bg: "#FAF8FC",
-  card: "#FFFFFF",
-  gold: "#9E7844",
+  primary: AppColors.primary,
+  primaryLight: AppColors.primaryLight,
+  primaryBorder: AppColors.primaryBorder,
+  text: AppColors.text,
+  muted: AppColors.textMuted,
+  border: AppColors.border,
+  bg: AppColors.backgroundLavender,
+  card: AppColors.white,
+  gold: AppColors.goldDark,
   emptyStar: "#D8CFCA",
 };
 
@@ -373,7 +374,7 @@ export default function BookingReviewsScreen({ navigation, route }) {
                   value={comment}
                   onChangeText={setComment}
                   placeholder="اكتب ملاحظاتك عن الجلسة..."
-                  placeholderTextColor="#A89F97"
+                  placeholderTextColor={AppColors.placeholder}
                   multiline
                   textAlign="right"
                   textAlignVertical="top"
@@ -384,7 +385,7 @@ export default function BookingReviewsScreen({ navigation, route }) {
                   disabled={submitting}
                 >
                   {submitting ? (
-                    <ActivityIndicator color="#FFFFFF" />
+                    <ActivityIndicator color={AppColors.white} />
                   ) : (
                     <Text style={styles.submitButtonText}>إرسال التقييم</Text>
                   )}
@@ -456,7 +457,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: COLORS.primary,
   },
-  submitButtonText: { color: "#FFFFFF", fontSize: 14, fontWeight: "800" },
+  submitButtonText: { color: AppColors.white, fontSize: 14, fontWeight: "800" },
   disabledButton: { opacity: 0.6 },
   retryButton: {
     paddingHorizontal: 20,
@@ -464,7 +465,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: COLORS.primary,
   },
-  retryText: { color: "#FFFFFF", fontWeight: "700" },
+  retryText: { color: AppColors.white, fontWeight: "700" },
   summaryCard: {
     padding: 16,
     flexDirection: "row-reverse",
