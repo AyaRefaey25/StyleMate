@@ -9,7 +9,6 @@ import {
   Image,
   ActivityIndicator,
   RefreshControl,
-  Platform,
   AppState,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -25,19 +24,25 @@ import { useAppAlert } from "../../../context/AlertContext";
 import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtils";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
-import BackButton from "../../../components/shared/BackButton";
+import { CornerBackButton, CORNER_BLOB_WIDTH } from "../../../components/shared/BackButton";
 import { FEATURES } from "../../../config/appMode";
-import { AppColors } from "../../../styles/colors";
+import { AppColors, TrialColors as C } from "../../../styles/colors";
+import { Spacing, Radius, Type } from "../../../styles/design";
+
+// طول العنوان اللي فوق (العنوان + سطر صغير تحته)، وزرار الرجوع اللي في الركن بياخد نفس الطول
+const HEADER_HEIGHT = 84;
+
+// ألوان الشاشة من التصميم الجديد (نفس الأسامي القديمة عشان الكود ما يتغيرش)
 const LUXURY_PALETTE = {
-  primary: AppColors.primary,
-  primaryLight: AppColors.primaryLight,
-  gold: AppColors.goldDark,
-  goldLight: AppColors.cream,
-  bg: AppColors.backgroundLavender,
-  cardBg: AppColors.white,
-  textMain: AppColors.text,
-  textMuted: AppColors.textMuted,
-  border: AppColors.border,
+  primary: C.lavender,
+  primaryLight: C.lavenderSoft,
+  gold: C.ink,
+  goldLight: C.card,
+  bg: C.card,
+  cardBg: C.background,
+  textMain: C.text,
+  textMuted: C.textMuted,
+  border: C.border,
 };
 
 const MIN_FETCH_GAP_MS = 30000;
@@ -408,7 +413,7 @@ export default function OffersScreen({ navigation, route }) {
               <Text style={styles.priceHighlight}>{finalPrice} ج.م</Text>
               {appliedDiscount > 0 && <Text style={styles.oldPrice}>{item.price} ج.م</Text>}
               <Text style={styles.specDot}>•</Text>
-              <Ionicons name="time-outline" size={13} color={AppColors.textSubtle} />
+              <Ionicons name="time-outline" size={13} color={C.textMuted} />
               <Text style={styles.durationText}>{durationHours} ساعة مرافقة</Text>
             </View>
           </View>
@@ -460,10 +465,10 @@ export default function OffersScreen({ navigation, route }) {
             onPress={() => handleAccept(item)}
           >
             {isBusy ? (
-              <ActivityIndicator color={AppColors.white} size="small" />
+              <ActivityIndicator color={C.onLime} size="small" />
             ) : (
               <>
-                <Ionicons name="shield-checkmark-outline" size={17} color={AppColors.white} />
+                <Ionicons name="shield-checkmark-outline" size={17} color={C.onLime} />
                 <Text style={styles.acceptBtnText}>{acceptLabel}</Text>
               </>
             )}
@@ -528,7 +533,7 @@ export default function OffersScreen({ navigation, route }) {
         ListHeaderComponent={
           allOffersExpired ? (
             <View style={styles.expiredNotice}>
-              <Ionicons name="information-circle-outline" size={18} color={AppColors.text} />
+              <Ionicons name="information-circle-outline" size={18} color={C.lavenderText} />
               <Text style={styles.expiredNoticeText}>
                 كل العروض انتهت لأن ميعاد الجلسة فات. الطلب لسه مفتوح وواخد مكانك، فألغيه من الزرار اللي تحت عشان تقدري تنشري طلب جديد بميعاد تاني.
               </Text>
@@ -550,14 +555,10 @@ export default function OffersScreen({ navigation, route }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <BackButton variant="onDark" onPress={() =>
-              navigation.canGoBack() ? navigation.goBack() : navigation.navigate("ClientRequests")} />
-          <Text style={styles.headerTitle}>عروض الأسعار المتاحة</Text>
-          <View style={{ width: 38 }} />
-        </View>
+    <SafeAreaView style={styles.container} edges={["top", "bottom"]}>
+      {/* العنوان وتحته عدد العروض، وسايب مكان على اليمين لزرار الرجوع */}
+      <View style={[styles.header, { paddingRight: CORNER_BLOB_WIDTH }]}>
+        <Text style={styles.headerTitle}>العروض</Text>
         <Text style={styles.headerSub}>
           {openOffersCount > 0 ? offersCountText(openOffersCount) : "متابعة العروض المقدمة لطلبك"}
         </Text>
@@ -572,7 +573,7 @@ export default function OffersScreen({ navigation, route }) {
           disabled={validatingCoupon}
         >
           {validatingCoupon ? (
-            <ActivityIndicator size="small" color="#fff" />
+            <ActivityIndicator size="small" color={C.onLime} />
           ) : (
             <Text style={styles.applyCouponText}>تطبيق</Text>
           )}
@@ -617,46 +618,153 @@ export default function OffersScreen({ navigation, route }) {
             onPress={() => navigation.navigate("ClientRequests")}
             activeOpacity={0.85}
           >
-            <Ionicons name="list-outline" size={17} color={LUXURY_PALETTE.primary} />
+            <Ionicons name="list-outline" size={17} color={C.text} />
             <Text style={styles.myRequestsText}>طلباتي</Text>
           </TouchableOpacity>
         </View>
       ) : null}
+
+      {/* لو جاية من إشعار ومفيش صفحة قبلها، الرجوع يوديها لـ«طلباتي» */}
+      <CornerBackButton
+        height={HEADER_HEIGHT}
+        onPress={() =>
+          navigation.canGoBack() ? navigation.goBack() : navigation.navigate("ClientRequests")
+        }
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: LUXURY_PALETTE.bg },
+  container: { flex: 1, backgroundColor: C.card },
+  header: {
+    height: HEADER_HEIGHT,
+    justifyContent: "center",
+    alignItems: "flex-end",
+    paddingHorizontal: Spacing.lg,
+  },
+  headerTitle: { ...Type.display, color: C.text, textAlign: "right" },
+  headerSub: { ...Type.caption, color: C.textMuted, textAlign: "right" },
+
+  // الكوبون (مقفول في الديمو)
+  couponBar: {
+    flexDirection: "row-reverse",
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
+    gap: Spacing.sm,
+  },
+  couponInput: {
+    flex: 1,
+    backgroundColor: C.background,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.lg,
+    height: 46,
+    ...Type.body,
+    color: C.text,
+  },
+  applyCouponBtn: {
+    backgroundColor: C.lime,
+    height: 46,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.pill,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  applyCouponText: { ...Type.label, color: C.onLime },
+
+  listContent: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, paddingBottom: Spacing.xl },
+
+  // كارت العرض: رمادي فاتح ومدور، ورسالة المرافق في مربع أبيض جواه
+  offerCard: {
+    backgroundColor: C.background,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    marginBottom: Spacing.md,
+  },
+  cardHeader: { flexDirection: "row-reverse", alignItems: "center", gap: Spacing.md, marginBottom: Spacing.md },
+  stylistAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.border },
+  avatarFallback: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: C.lavenderSoft,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  avatarFallbackText: { ...Type.title, color: C.lavenderText },
+  stylistMeta: { flex: 1, alignItems: "flex-end" },
+  stylistName: { ...Type.subtitle, color: C.text, textAlign: "right" },
+  ratingRow: { flexDirection: "row-reverse", alignItems: "center", gap: 5, marginTop: 2 },
+  ratingNum: { ...Type.label, fontSize: 12, color: C.text },
+  sessionCount: { ...Type.caption, fontSize: 11, color: C.textMuted },
+  specsRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, marginTop: Spacing.xs },
+  priceHighlight: { ...Type.title, color: C.text },
+  oldPrice: { ...Type.caption, color: C.textMuted, textDecorationLine: "line-through" },
+  specDot: { color: C.textMuted },
+  durationText: { ...Type.caption, fontSize: 12, color: C.textMuted },
+  messageBox: {
+    backgroundColor: C.card,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+  },
+  messageLabel: { ...Type.label, fontSize: 11, color: C.lavenderText, textAlign: "right", marginBottom: 2 },
+  messageContent: { ...Type.caption, fontSize: 12.5, color: C.text, textAlign: "right", lineHeight: 20 },
+
+  // الزراير: استبعاد (أبيض وكلامه أحمر) وموافقة (ليموني)
+  btnRow: { flexDirection: "row-reverse", gap: Spacing.sm },
+  btnDisabled: { opacity: 0.55 },
+  rejectBtn: {
+    paddingHorizontal: Spacing.lg,
+    height: 46,
+    borderRadius: Radius.pill,
+    backgroundColor: C.card,
+    flexDirection: "row-reverse",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 4,
+  },
+  rejectBtnText: { ...Type.label, fontSize: 12.5, color: AppColors.dangerDark },
+  acceptBtn: {
+    flex: 1,
+    backgroundColor: C.lime,
+    height: 46,
+    borderRadius: Radius.pill,
+    flexDirection: "row-reverse",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
+  },
+  acceptBtnText: { ...Type.label, color: C.onLime },
   offerStateRow: {
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    marginTop: 12,
-    paddingVertical: 10,
-    borderRadius: 12,
-    backgroundColor: AppColors.surfaceSoft,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.pill,
+    backgroundColor: C.card,
   },
-  offerStateText: { color: AppColors.textMuted, fontSize: 12.5, fontWeight: "700" },
+  offerStateText: { ...Type.label, fontSize: 12.5, color: C.textMuted },
   expiredNotice: {
     flexDirection: "row-reverse",
     alignItems: "flex-start",
-    gap: 8,
-    padding: 12,
-    marginBottom: 12,
-    borderRadius: 14,
-    backgroundColor: AppColors.cream,
+    gap: Spacing.sm,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
+    borderRadius: Radius.md,
+    backgroundColor: C.lavenderSoft,
   },
-  expiredNoticeText: { flex: 1, color: AppColors.text, fontSize: 12.5, lineHeight: 20, textAlign: "right" },
+  expiredNoticeText: { flex: 1, ...Type.caption, fontSize: 12.5, lineHeight: 20, color: C.text, textAlign: "right" },
+
+  // الشريط اللي تحت: إلغاء الطلب و«طلباتي»
   requestActions: {
     flexDirection: "row-reverse",
-    gap: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderTopWidth: 1,
-    borderTopColor: LUXURY_PALETTE.border,
-    backgroundColor: AppColors.white,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
+    paddingBottom: Spacing.md,
+    backgroundColor: C.card,
   },
   cancelRequestBtn: {
     flex: 1,
@@ -664,156 +772,52 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    height: 44,
-    borderRadius: 14,
+    height: 48,
+    borderRadius: Radius.pill,
     borderWidth: 1,
-    borderColor: AppColors.dangerDark,
+    borderColor: AppColors.dangerBorder,
+    backgroundColor: C.card,
   },
-  cancelRequestText: { color: AppColors.dangerDark, fontSize: 13, fontWeight: "800" },
+  cancelRequestText: { ...Type.label, color: AppColors.dangerDark },
   myRequestsBtn: {
     flex: 1,
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-    height: 44,
-    borderRadius: 14,
-    backgroundColor: AppColors.surfaceSoft,
+    height: 48,
+    borderRadius: Radius.pill,
+    backgroundColor: C.background,
   },
-  myRequestsText: { color: LUXURY_PALETTE.primary, fontSize: 13, fontWeight: "800" },
-  header: {
-    backgroundColor: LUXURY_PALETTE.primary,
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === "android" ? 36 : 14,
-    paddingBottom: 22,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
-  },
-  headerTop: { flexDirection: "row-reverse", alignItems: "center", justifyContent: "space-between" },
-  headerTitle: { fontSize: 18, fontWeight: "800", color: AppColors.white },
-  headerSub: { color: AppColors.border, fontSize: 12.5, textAlign: "right", marginTop: 8, fontWeight: "600" },
-  couponBar: {
-    flexDirection: "row-reverse",
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    gap: 8,
-  },
-  couponInput: {
-    flex: 1,
-    backgroundColor: "#fff",
-    borderWidth: 1.2,
-    borderColor: LUXURY_PALETTE.border,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 44,
-    fontSize: 13,
-  },
-  applyCouponBtn: {
-    backgroundColor: LUXURY_PALETTE.gold,
-    height: 44,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  applyCouponText: { color: "#fff", fontWeight: "700", fontSize: 12.5 },
-  listContent: { padding: 18, paddingBottom: 40 },
-  offerCard: {
-    backgroundColor: LUXURY_PALETTE.cardBg,
-    borderRadius: 22,
-    padding: 18,
-    marginBottom: 16,
-    borderWidth: 1.2,
-    borderColor: LUXURY_PALETTE.border,
-  },
-  cardHeader: { flexDirection: "row-reverse", alignItems: "center", marginBottom: 14 },
-  stylistAvatar: { width: 56, height: 56, borderRadius: 28, marginLeft: 14 },
-  avatarFallback: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: LUXURY_PALETTE.primaryLight,
-    justifyContent: "center",
-    alignItems: "center",
-    marginLeft: 14,
-  },
-  avatarFallbackText: { fontSize: 20, fontWeight: "800", color: LUXURY_PALETTE.primary },
-  stylistMeta: { flex: 1, alignItems: "flex-end" },
-  stylistName: { fontSize: 15.5, fontWeight: "800", color: LUXURY_PALETTE.textMain },
-  ratingRow: { flexDirection: "row-reverse", alignItems: "center", gap: 5, marginTop: 4 },
-  ratingNum: { fontSize: 12, fontWeight: "700", color: LUXURY_PALETTE.textMain },
-  sessionCount: { fontSize: 11, color: LUXURY_PALETTE.textMuted },
-  specsRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, marginTop: 6 },
-  priceHighlight: { fontSize: 16, fontWeight: "900", color: LUXURY_PALETTE.primary },
-  oldPrice: { fontSize: 13, color: AppColors.textSubtle, textDecorationLine: "line-through" },
-  specDot: { color: AppColors.gold },
-  durationText: { fontSize: 12, color: LUXURY_PALETTE.textMuted, fontWeight: "600" },
-  messageBox: {
-    backgroundColor: LUXURY_PALETTE.goldLight,
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 16,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-  },
-  messageLabel: { fontSize: 11, fontWeight: "800", color: LUXURY_PALETTE.gold, textAlign: "right", marginBottom: 4 },
-  messageContent: { fontSize: 12.5, color: LUXURY_PALETTE.textMain, textAlign: "right", lineHeight: 19 },
-  btnRow: { flexDirection: "row-reverse", gap: 8 },
-  btnDisabled: { opacity: 0.55 },
-  rejectBtn: {
-    paddingHorizontal: 12,
-    height: 46,
-    borderRadius: 14,
-    borderWidth: 1.2,
-    borderColor: AppColors.dangerMuted,
-    backgroundColor: AppColors.dangerSoft,
-    flexDirection: "row-reverse",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 4,
-  },
-  rejectBtnText: { color: AppColors.dangerDark, fontSize: 12, fontWeight: "700" },
-  acceptBtn: {
-    flex: 1,
-    backgroundColor: LUXURY_PALETTE.primary,
-    height: 46,
-    borderRadius: 14,
-    flexDirection: "row-reverse",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 6,
-  },
-  acceptBtnText: { color: AppColors.white, fontSize: 13, fontWeight: "800" },
+  myRequestsText: { ...Type.label, color: C.text },
+
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   emptyContainer: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 32,
-    marginTop: 80,
-    gap: 8,
+    paddingHorizontal: Spacing.xxl,
+    gap: Spacing.sm,
   },
   emptyIconCircle: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    backgroundColor: AppColors.surfaceSoft,
-    borderWidth: 1,
-    borderColor: AppColors.border,
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: C.lavenderSoft,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 6,
+    marginBottom: Spacing.xs,
   },
-  emptyTitle: { fontSize: 16, fontWeight: "800", color: LUXURY_PALETTE.textMain },
-  emptySub: { fontSize: 12.5, color: LUXURY_PALETTE.textMuted, textAlign: "center", lineHeight: 19 },
+  emptyTitle: { ...Type.title, color: C.text, textAlign: "center" },
+  emptySub: { ...Type.caption, color: C.textMuted, textAlign: "center", lineHeight: 22 },
   retryBtn: {
-    marginTop: 10,
-    backgroundColor: LUXURY_PALETTE.primary,
-    paddingHorizontal: 22,
-    height: 42,
-    borderRadius: 14,
+    marginTop: Spacing.sm,
+    backgroundColor: C.lime,
+    paddingHorizontal: Spacing.xl,
+    height: 46,
+    borderRadius: Radius.pill,
     justifyContent: "center",
     alignItems: "center",
   },
-  retryBtnText: { color: AppColors.white, fontSize: 13, fontWeight: "800" },
+  retryBtnText: { ...Type.label, color: C.onLime },
 });
