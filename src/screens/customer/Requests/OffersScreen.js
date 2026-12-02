@@ -18,6 +18,7 @@ import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import Ionicons from "@expo/vector-icons/Ionicons";
 
 import { getOffersForRequest, acceptOffer, rejectOffer } from "../../../api/offers";
+import { cancelClientRequest } from "../../../api/requests";
 import axiosInstance from "../../../liv/axios";
 import { useNotification } from "../../../context/NotificationContext";
 import { useAppAlert } from "../../../context/AlertContext";
@@ -43,6 +44,27 @@ const MIN_FETCH_GAP_MS = 30000;
 const OFFERS_POLL_INTERVAL_MS = 60000;
 
 const getOfferId = (offer) => String(offer?._id || offer?.id || "");
+
+// حالة العرض الحقيقية. العرض بينتهي أول ما ميعاد الجلسة ييجي، فلو لسه مكتوب PENDING
+// بس ميعاده فات، بنعتبره منتهي (السيرفر هيقول كده برده لو حاولنا نقبله)
+const getOfferState = (offer) => {
+  const status = String(offer?.status || "PENDING").toUpperCase();
+  const expiresAt = offer?.expiresAt ? new Date(offer.expiresAt).getTime() : null;
+  if (status === "PENDING" && expiresAt && expiresAt < Date.now()) return "EXPIRED";
+  return status;
+};
+
+// الكلام اللي بيظهر مكان الزراير لما العرض ميبقاش متاح
+const OFFER_STATE_TEXT = {
+  EXPIRED: { icon: "hourglass-outline", text: "انتهت صلاحية العرض لأن ميعاد الجلسة فات" },
+  ACCEPTED: { icon: "checkmark-circle-outline", text: "تم قبول العرض ده" },
+  REJECTED: { icon: "close-circle-outline", text: "استبعدتي العرض ده" },
+  WITHDRAWN: { icon: "arrow-undo-outline", text: "المرافق سحب العرض ده" },
+  CLOSED: { icon: "lock-closed-outline", text: "العرض ده اتقفل" },
+};
+
+// حالات الطلب اللي خلاص انتهى فيها (مفيش داعي لزرار إلغاء)
+const FINISHED_REQUEST_STATUSES = ["CANCELLED", "CLOSED", "FULFILLED", "DECLINED"];
 
 const isDirectRequestContext = (routeParams, offer) => {
   const reqObj = routeParams?.request || offer?.request || offer?.requestId || {};
@@ -83,6 +105,9 @@ export default function OffersScreen({ navigation, route }) {
   const [refreshing, setRefreshing] = useState(false);
   const [loadFailed, setLoadFailed] = useState(false);
   const [actionLoadingId, setActionLoadingId] = useState(null);
+  const [cancelling, setCancelling] = useState(false);
+  // حالة الطلب لو جاتلنا من الشاشة اللي قبلها (من الإشعار بتيجي من غيرها)
+  const requestStatus = String(routeParams.request?.status || "").toUpperCase();
 
   // الكوبون
   const [couponCode, setCouponCode] = useState("");
@@ -261,6 +286,36 @@ export default function OffersScreen({ navigation, route }) {
     }
   };
 
+  // إلغاء الطلب كله من هنا، من غير ما العميلة تدوّر عليه في «طلباتي»
+  const handleCancelRequest = () => {
+    if (cancelling || !requestId) return;
+    showAlert("إلغاء الطلب", "متأكدة إنك عايزة تلغي الطلب ده؟ العروض اللي عليه هتتقفل.", {
+      type: "warning",
+      buttons: [
+        { text: "رجوع", style: "cancel" },
+        {
+          text: "إلغاء الطلب",
+          onPress: async () => {
+            try {
+              setCancelling(true);
+              await cancelClientRequest(requestId);
+              showAlert("تم إلغاء الطلب", "تقدري دلوقتي تنشري طلب جديد.", {
+                type: "success",
+                onOk: () => navigation.navigate("ClientRequests"),
+              });
+            } catch (err) {
+              showAlert("تعذر إلغاء الطلب", getArabicErrorMessage(err, "حاولي تاني بعد شوية."), {
+                type: "error",
+              });
+            } finally {
+              setCancelling(false);
+            }
+          },
+        },
+      ],
+    });
+  };
+
   const goToBooking = (bookingData) => {
     const bookingId = bookingData?._id || bookingData?.id;
     if (bookingId) {
@@ -330,6 +385,7 @@ export default function OffersScreen({ navigation, route }) {
     const finalPrice = getFinalPrice(item);
     const isBusy = actionLoadingId === offerId;
     const anyBusy = Boolean(actionLoadingId);
+    const offerState = getOfferState(item);
 
     // تحديد نص الزرار: "تأكيد" للطلب المباشر، و"موافقة" للطلب العام
     const isDirectOffer = isDirectRequestContext(routeParams, item);
@@ -375,6 +431,18 @@ export default function OffersScreen({ navigation, route }) {
           </Text>
         </View>
 
+        {offerState !== "PENDING" ? (
+          <View style={styles.offerStateRow}>
+            <Ionicons
+              name={(OFFER_STATE_TEXT[offerState] || OFFER_STATE_TEXT.CLOSED).icon}
+              size={16}
+              color={AppColors.textMuted}
+            />
+            <Text style={styles.offerStateText}>
+              {(OFFER_STATE_TEXT[offerState] || OFFER_STATE_TEXT.CLOSED).text}
+            </Text>
+          </View>
+        ) : (
         <View style={styles.btnRow}>
           <TouchableOpacity
             style={[styles.rejectBtn, anyBusy && styles.btnDisabled]}
@@ -401,9 +469,17 @@ export default function OffersScreen({ navigation, route }) {
             )}
           </TouchableOpacity>
         </View>
+        )}
       </View>
     );
   };
+
+  const openOffersCount = offers.filter((o) => getOfferState(o) === "PENDING").length;
+  const hasAcceptedOffer = offers.some((o) => getOfferState(o) === "ACCEPTED");
+  const allOffersExpired = offers.length > 0 && offers.every((o) => getOfferState(o) === "EXPIRED");
+  // زرار الإلغاء يظهر طول ما الطلب مخلصش ومفيش عرض اتقبل
+  const canCancelRequest =
+    Boolean(requestId) && !hasAcceptedOffer && !FINISHED_REQUEST_STATUSES.includes(requestStatus);
 
   const renderBody = () => {
     if (loading) {
@@ -449,6 +525,16 @@ export default function OffersScreen({ navigation, route }) {
         keyExtractor={getOfferId}
         renderItem={renderOfferCard}
         extraData={{ appliedDiscount, actionLoadingId }}
+        ListHeaderComponent={
+          allOffersExpired ? (
+            <View style={styles.expiredNotice}>
+              <Ionicons name="information-circle-outline" size={18} color={AppColors.text} />
+              <Text style={styles.expiredNoticeText}>
+                كل العروض انتهت لأن ميعاد الجلسة فات. الطلب لسه مفتوح وواخد مكانك، فألغيه من الزرار اللي تحت عشان تقدري تنشري طلب جديد بميعاد تاني.
+              </Text>
+            </View>
+          ) : null
+        }
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         refreshControl={
@@ -473,7 +559,7 @@ export default function OffersScreen({ navigation, route }) {
           <View style={{ width: 38 }} />
         </View>
         <Text style={styles.headerSub}>
-          {offers.length > 0 ? offersCountText(offers.length) : "متابعة العروض المقدمة لطلبك"}
+          {openOffersCount > 0 ? offersCountText(openOffersCount) : "متابعة العروض المقدمة لطلبك"}
         </Text>
       </View>
 
@@ -505,12 +591,96 @@ export default function OffersScreen({ navigation, route }) {
       ) : null}
 
       {renderBody()}
+
+      {/* تحت: إلغاء الطلب، وطريق سريع لـ«طلباتي» */}
+      {!loading ? (
+        <View style={styles.requestActions}>
+          {canCancelRequest ? (
+            <TouchableOpacity
+              style={[styles.cancelRequestBtn, cancelling && styles.btnDisabled]}
+              onPress={handleCancelRequest}
+              disabled={cancelling}
+              activeOpacity={0.85}
+            >
+              {cancelling ? (
+                <ActivityIndicator size="small" color={AppColors.dangerDark} />
+              ) : (
+                <>
+                  <Ionicons name="close-circle-outline" size={17} color={AppColors.dangerDark} />
+                  <Text style={styles.cancelRequestText}>إلغاء الطلب</Text>
+                </>
+              )}
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            style={styles.myRequestsBtn}
+            onPress={() => navigation.navigate("ClientRequests")}
+            activeOpacity={0.85}
+          >
+            <Ionicons name="list-outline" size={17} color={LUXURY_PALETTE.primary} />
+            <Text style={styles.myRequestsText}>طلباتي</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: LUXURY_PALETTE.bg },
+  offerStateRow: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: AppColors.surfaceSoft,
+  },
+  offerStateText: { color: AppColors.textMuted, fontSize: 12.5, fontWeight: "700" },
+  expiredNotice: {
+    flexDirection: "row-reverse",
+    alignItems: "flex-start",
+    gap: 8,
+    padding: 12,
+    marginBottom: 12,
+    borderRadius: 14,
+    backgroundColor: AppColors.cream,
+  },
+  expiredNoticeText: { flex: 1, color: AppColors.text, fontSize: 12.5, lineHeight: 20, textAlign: "right" },
+  requestActions: {
+    flexDirection: "row-reverse",
+    gap: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: LUXURY_PALETTE.border,
+    backgroundColor: AppColors.white,
+  },
+  cancelRequestBtn: {
+    flex: 1,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    height: 44,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: AppColors.dangerDark,
+  },
+  cancelRequestText: { color: AppColors.dangerDark, fontSize: 13, fontWeight: "800" },
+  myRequestsBtn: {
+    flex: 1,
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: AppColors.surfaceSoft,
+  },
+  myRequestsText: { color: LUXURY_PALETTE.primary, fontSize: 13, fontWeight: "800" },
   header: {
     backgroundColor: LUXURY_PALETTE.primary,
     paddingHorizontal: 20,

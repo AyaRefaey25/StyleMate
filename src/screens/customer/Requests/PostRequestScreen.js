@@ -46,6 +46,9 @@ const toEnglishDigits = (value) =>
 
 const normalizeTimeDigits = (value) => toEnglishDigits(value).replace(/[^0-9]/g, "").slice(0, 2);
 
+// أقل مدة بين نشر الطلب وميعاد الجلسة (بالدقايق)
+const MIN_LEAD_MINUTES = 60;
+
 const DURATION_OPTIONS = [
   { hours: 1, label: "ساعة واحدة" },
   { hours: 2, label: "ساعتان" },
@@ -236,6 +239,22 @@ export default function PostRequestScreen({ navigation, route }) {
 
     const hour24 = (hourValue % 12) + (period === "PM" ? 12 : 0);
     const chosenTime = `${String(hour24).padStart(2, "0")}:${String(minuteValue).padStart(2, "0")}`;
+
+    // ميعاد الجلسة لازم يكون بعد ساعة على الأقل من دلوقتي.
+    // السبب: عرض المرافق بينتهي أول ما ميعاد الجلسة ييجي. فلو الميعاد فات أو قريب أوي،
+    // العرض بيوصل منتهي، والعميلة متلحقش تقبله، والطلب يفضل مفتوح وواخد مكانها.
+    const sessionStart = new Date(selectedDate);
+    sessionStart.setHours(hour24, minuteValue, 0, 0);
+    if (sessionStart.getTime() < Date.now() + MIN_LEAD_MINUTES * 60 * 1000) {
+      showAlert(
+        "اختاري ميعاد أبعد",
+        sessionStart.getTime() < Date.now()
+          ? "الميعاد ده فات بالفعل. اختاري يوم وساعة جايين."
+          : `الميعاد قريب أوي. اختاري ميعاد بعد ${MIN_LEAD_MINUTES} دقيقة على الأقل، عشان المرافقين يلحقوا يبعتوا عروضهم وإنتي تلحقي تختاري.`,
+        { type: "warning" }
+      );
+      return;
+    }
 
     const payload = {
       visibility: isDirectRequest ? "direct" : "broadcast",

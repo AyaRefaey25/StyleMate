@@ -37,6 +37,10 @@ const KNOWN_MESSAGES = [
   [/no longer open for offers|request is no longer open/i, "هذا الطلب لم يعد متاحاً لتقديم العروض."],
   [/maximum of 1 offer per request/i, "قدّمت عرضاً على هذا الطلب بالفعل."],
   [/offer has expired/i, "انتهت صلاحية هذا العرض."],
+  // العرض اتقفل قبل كده (انتهى أو اترفض أو المرافق سحبه)، فمينفعش نقبله أو نستبعده
+  [/offer in '?expired'? status/i, "انتهت صلاحية هذا العرض لأن موعد الجلسة فات، فلا يمكن قبوله أو استبعاده."],
+  [/offer in '?(rejected|withdrawn|closed)'? status/i, "هذا العرض لم يعد متاحاً."],
+  [/cannot (cancel|close) request in/i, "هذا الطلب انتهى بالفعل، ولا يحتاج إلغاء."],
 ];
 
 // رسايل حدود الباقة (عدد الطلبات أو العروض أو الرسائل). السيرفر بيقول فيها "Upgrade your plan"،

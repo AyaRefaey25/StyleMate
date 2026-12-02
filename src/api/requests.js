@@ -12,8 +12,10 @@ export const updateServiceRequest = async (requestId, requestData) => {
 };
 
 // 2. جلب طلبات العميل الخاص بي
-export const getMyClientRequests = async () => {
-  const response = await axiosInstance.get("/requests/mine");
+// السيرفر لو مقلناش limit بيرجّع آخر 10 طلبات بس، فطلب مفتوح قديم ممكن ميظهرش ومتعرفش تلغيه.
+// عشان كده بنطلب لحد 50 (أقصى حاجة السيرفر بيقبلها 100)
+export const getMyClientRequests = async (params = { limit: 50 }) => {
+  const response = await axiosInstance.get("/requests/mine", { params });
   return response.data;
 };
 
