@@ -50,7 +50,6 @@ const RootStack = createNativeStackNavigator();
 /* ───────────── أبعاد شريط التنقل ───────────── */
 const BAR_H = 66;         // ارتفاع الشريط الأسود
 const ACTIVE_SIZE = 56;   // قطر الدايرة الليموني
-const TOP_SPACE = 32;     // مساحة فوق الشريط، الدايرة الليموني طالعة فيها
 const NOTCH_HALF = 44;    // نص عرض الانحناءة المقطوعة (بالكتف الناعم)
 const NOTCH_DEPTH = 36;   // عمق الانحناءة: أعمق من نص الدايرة شوية، فيبان فراغ أبيض حواليها
 const CORNER = 28;        // دوران ركنين الشريط من فوق
@@ -132,9 +131,10 @@ function CustomTabBar({ state, navigation, onOpenUpload, addActive }) {
   const notchX = addActive ? centers.AddAction : activeTab ? centers[activeTab.key] : null;
 
   return (
-    <View style={[styles.tabBarContainer, { height: TOP_SPACE + BAR_H + bottomPad }]}>
+    // الشريط واخد طوله هو بس. الدايرة الليموني بتطلع فوقه على الشاشة نفسها، من غير شريط أبيض وراها
+    <View style={[styles.tabBarContainer, { height: BAR_H + bottomPad }]}>
       {/* الشريط الأسود بالانحناءة، وتحته أسود لحد آخر الشاشة */}
-      <View style={[styles.barWrap, { top: TOP_SPACE }]} pointerEvents="none">
+      <View style={[styles.barWrap, { top: 0 }]} pointerEvents="none">
         <Svg width={W} height={BAR_H}>
           <Path
             d={notchX != null ? buildBarPath(W, notchX) : buildPlainBarPath(W)}
@@ -395,22 +395,22 @@ export default function BottomTabNavigator() {
 }
 
 const styles = StyleSheet.create({
-  // المساحة اللي فوق الشريط (اللي الدايرة الليموني طالعة فيها) بيضا زي الشاشات الجديدة
-  tabBarContainer: { backgroundColor: C.card },
+  // شفاف: الانحناءة بيبان من وراها لون الصفحة
+  tabBarContainer: { backgroundColor: 'transparent' },
   barWrap: { position: 'absolute', left: 0, right: 0 },
   tabsRow: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
-    height: TOP_SPACE + BAR_H,
+    height: BAR_H,
     flexDirection: 'row-reverse',
   },
-  tabItem: { height: TOP_SPACE + BAR_H, alignItems: 'center' },
+  tabItem: { height: BAR_H, alignItems: 'center' },
   // الأيقونات العادية في نص الشريط الأسود
-  tabItemIdle: { paddingTop: TOP_SPACE, justifyContent: 'center' },
+  tabItemIdle: { justifyContent: 'center' },
   // الدايرة الليموني: نصها فوق الشريط ونصها جوه الانحناءة
-  tabItemActive: { paddingTop: TOP_SPACE - ACTIVE_SIZE / 2 },
+  tabItemActive: { justifyContent: 'flex-start', marginTop: -ACTIVE_SIZE / 2 },
   iconWrap: {
     width: 44,
     height: 44,

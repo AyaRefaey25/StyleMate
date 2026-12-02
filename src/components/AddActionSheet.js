@@ -46,19 +46,19 @@ export default function AddActionSheet({ visible, onClose, onAddPiece, onPostReq
           style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing.lg) + Spacing.sm }]}
         >
           <View style={styles.handle} />
-          <Text style={styles.title}>تحب تضيف إيه؟</Text>
+          <Text style={styles.title}>ماذا  تريد ؟   </Text>
 
           <ActionRow
             icon="shirt-outline"
             iconTone={C.lime}
-            title="أضيف قطعة لخزانتي"
+            title="اضافة قطعة للخزانة"
             subtitle="صوّر القطعة أو اختارها من الاستوديو"
             onPress={onAddPiece}
           />
           <ActionRow
             icon="bag-handle-outline"
             iconTone={C.limeSoft}
-            title="أطلب مرافق"
+            title="طلب مرافقة"
             subtitle="انشر طلبك واستقبل عروض من المرافقين"
             onPress={onPostRequest}
           />
