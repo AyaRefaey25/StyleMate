@@ -23,7 +23,12 @@ import { AuthContext } from "../../context/AuthContext";
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import { DATE_LOCALE } from "../../utils/locale";
 import BackButton from "../../components/shared/BackButton";
-import { FEATURES } from "../../config/appMode";
+import { FEATURES, IS_DEMO } from "../../config/appMode";
+
+// نصيب المرافق من سعر الجلسة:
+// - الديمو: المرافق بياخد المبلغ كله كاش من العميل، ومفيش خصم (قرار آية 2026-12-02)
+// - v1: السيرفر بياخد عمولة 20% (PLATFORM_FEE_DEFAULT_PERCENTAGE في الباك إند)
+const STYLIST_SHARE = IS_DEMO ? 1 : 0.8;
 export default function EarningsScreen({ navigation }) {
   const { user } = useContext(AuthContext);
 
@@ -96,7 +101,7 @@ export default function EarningsScreen({ navigation }) {
     bookingsList.forEach((b) => {
         const raw = b.raw || b;
         const bookingPrice = Number(raw.totalPrice || raw.price || b.totalPrice || b.price || 0);
-        const stylistShare = Math.round(bookingPrice * 0.85);
+        const stylistShare = Math.round(bookingPrice * STYLIST_SHARE);
 
         const bookStatus = String(raw.status || b.status || "").trim().toLowerCase();
         const isClientConfirmed = Boolean(raw.clientConfirmedAt || b.clientConfirmedAt);
