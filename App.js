@@ -7,6 +7,13 @@ import {
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
+// خط IBM Plex Sans Arabic (تجربة التصميم الجديد).
+// بنستورد كل وزن من فولدره لوحده، عشان التطبيق يشيل الـ 4 أوزان اللي بنستخدمها بس (مش الـ 7)
+import { useFonts } from 'expo-font';
+import { IBMPlexSansArabic_400Regular } from '@expo-google-fonts/ibm-plex-sans-arabic/400Regular';
+import { IBMPlexSansArabic_500Medium } from '@expo-google-fonts/ibm-plex-sans-arabic/500Medium';
+import { IBMPlexSansArabic_600SemiBold } from '@expo-google-fonts/ibm-plex-sans-arabic/600SemiBold';
+import { IBMPlexSansArabic_700Bold } from '@expo-google-fonts/ibm-plex-sans-arabic/700Bold';
 
 import RootNavigator from './src/navigation/RootNavigator';
 import AuthProvider, { AuthContext } from './src/context/AuthContext';
@@ -91,6 +98,16 @@ function ChatMessageBanner({ navigationRef }) {
 
 export default function App() {
   const navigationRef = useRef(createNavigationContainerRef()).current;
+  const [fontsLoaded, fontError] = useFonts({
+    IBMPlexSansArabic_400Regular,
+    IBMPlexSansArabic_500Medium,
+    IBMPlexSansArabic_600SemiBold,
+    IBMPlexSansArabic_700Bold,
+  });
+
+  // نستنى الخط يتحمّل (لحظة بسيطة) عشان الكلام ميظهرش بخط تاني وبعدين يتغير.
+  // ولو التحميل فشل، التطبيق يكمّل بالخط العادي بدل ما يفضل فاضي.
+  if (!fontsLoaded && !fontError) return null;
 
   return (
     <SafeAreaProvider>
