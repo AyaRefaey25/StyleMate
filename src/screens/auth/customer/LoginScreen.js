@@ -21,16 +21,17 @@ import { useGoogleAuth } from "../../../hooks/useGoogleAuth";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/shared/BackButton";
+import { AppColors } from "../../../styles/colors";
 const COLORS = {
-  background: "#FBF9F7",
-  primary: "#7C313D",
-  primaryLight: "#F7EEF0",
-  text: "#1F1A1B",
-  textSecondary: "#6B6264",
-  border: "#ECE5DE",
-  borderFocus: "#7C313D",
-  inputBg: "#FFFFFF",
-  white: "#FFFFFF",
+  background: AppColors.background,
+  primary: AppColors.primary,
+  primaryLight: AppColors.primarySoft,
+  text: AppColors.text,
+  textSecondary: AppColors.textMuted,
+  border: AppColors.border,
+  borderFocus: AppColors.primary,
+  inputBg: AppColors.white,
+  white: AppColors.white,
 };
 
 export default function LoginScreen({ navigation, route }) {
@@ -54,9 +55,9 @@ export default function LoginScreen({ navigation, route }) {
       await loginWithApiUser(response);
     } catch (error) {
       setLoading(false); // إيقاف التحميل فوراً عند حدوث خطأ من السيرفر
-      const status = error.response?.status;
-      const msg = getArabicErrorMessage(error, "فشل تسجيل الدخول بجوجل");
-      showAlert("خطأ في الاتصال", `Status: ${status || 'Unknown'} - ${msg}`, {
+      // رقم الخطأ للوج بس، واليوزر يشوف رسالة عربي مفهومة
+      if (__DEV__) console.log("Google login error:", error?.response?.status, error?.response?.data);
+      showAlert("تعذر تسجيل الدخول", getArabicErrorMessage(error, "فشل تسجيل الدخول بجوجل"), {
         type: "error",
       });
     }
@@ -64,7 +65,9 @@ export default function LoginScreen({ navigation, route }) {
 
   const handleGoogleError = (err) => {
     setLoading(false); // ضمان إيقاف الـ loading لو حصل إلغاء أو خطأ من الهووك
-    showAlert("تنبيه جوجل", err?.message || "تم إلغاء العملية أو حدث خطأ أثناء الاتصال بجوجل", { type: "warning" });
+    // اليوزر قفل نافذة جوجل بنفسه: مش محتاج رسالة
+    if (err?.cancelled) return;
+    showAlert("تنبيه جوجل", err?.message || "تعذر تسجيل الدخول بجوجل، حاول مرة أخرى.", { type: "warning" });
   };
 
   const { promptGoogleLogin, isRequestReady } = useGoogleAuth(
@@ -165,7 +168,7 @@ export default function LoginScreen({ navigation, route }) {
                 <TextInput
                   style={styles.input}
                   placeholder="أدخل بريدك الإلكتروني"
-                  placeholderTextColor="#A89F97"
+                  placeholderTextColor={AppColors.placeholder}
                   value={email}
                   onChangeText={setEmail}
                   onFocus={() => setFocusedField("email")}
@@ -190,7 +193,7 @@ export default function LoginScreen({ navigation, route }) {
                 <TextInput
                   style={styles.input}
                   placeholder="أدخل كلمة المرور"
-                  placeholderTextColor="#A89F97"
+                  placeholderTextColor={AppColors.placeholder}
                   value={password}
                   onChangeText={setPassword}
                   onFocus={() => setFocusedField("password")}
@@ -312,7 +315,7 @@ const styles = StyleSheet.create({
   },
   inputWrapperFocused: {
     borderColor: COLORS.borderFocus,
-    backgroundColor: "#FAF7F4",
+    backgroundColor: AppColors.surfaceSoft,
   },
   inputIcon: { marginLeft: 10 },
   input: {

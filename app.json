@@ -1,4 +1,4 @@
-﻿{
+{
   "expo": {
     "name": "Murafiq",
     "slug": "shopping-helper-app",
@@ -46,6 +46,12 @@
         "expo-location",
         {
           "locationWhenInUsePermission": "يحتاج التطبيق للوصول لموقعك لعرض المرافقين الأقرب إليك وتحديد مكان المقابلة."
+        }
+      ],
+      [
+        "@react-native-google-signin/google-signin",
+        {
+          "iosUrlScheme": "com.googleusercontent.apps.1030952622634-jmtho1ehnbhj2qvoteactve5rp3352rg"
         }
       ]
     ],
