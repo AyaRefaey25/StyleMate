@@ -22,20 +22,23 @@ import MeetingPlacePicker from "../../../components/shared/MeetingPlacePicker";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
-import BackButton from "../../../components/shared/BackButton";
-import { AppColors } from "../../../styles/colors";
+import { CornerBackButton, CORNER_BLOB_WIDTH } from "../../../components/shared/BackButton";
+import { AppColors, TrialColors as T } from "../../../styles/colors";
+import { Spacing, Radius, Type } from "../../../styles/design";
+
+// طول العنوان اللي فوق، وزرار الرجوع اللي في الركن بياخد نفس الطول
+const HEADER_HEIGHT = 70;
+
+// ألوان الشاشة من التصميم الجديد (T = ألوان التصميم الجديد، C = الأسامي القديمة اللي الكود بيستخدمها)
 const C = {
-  primary: AppColors.primaryDeep,
-  primaryDark: "#4E1222",
-  bg: AppColors.cream,
-  beige: AppColors.beige,
-  beigeDeep: AppColors.gold,
-  mauve: AppColors.borderMauve,
-  card: AppColors.white,
-  field: AppColors.surfaceSoft,
-  text: AppColors.text,
-  muted: AppColors.textMuted,
-  border: AppColors.beige,
+  primary: T.ink,
+  primaryDark: T.ink,
+  bg: T.card,
+  card: T.background,
+  field: T.card,
+  text: T.text,
+  muted: T.textMuted,
+  border: T.card,
 };
 
 const toEnglishDigits = (value) =>
@@ -58,11 +61,12 @@ const DURATION_OPTIONS = [
 ];
 
 function FormCard({ icon, title, tone = "white", children, style }) {
+  // ألوان الكارت: رمادي فاتح (العادي)، بنفسجي فاتح (المكان)، أسود (الوقت)
   const tones = {
-    white: { bg: C.card, bubble: C.beige, icon: C.primary, title: C.text },
-    beige: { bg: C.beige, bubble: AppColors.white, icon: C.primary, title: C.text },
-    mauve: { bg: C.mauve, bubble: AppColors.white, icon: C.primary, title: C.text },
-    dark: { bg: C.primaryDark, bubble: "rgba(255,255,255,0.14)", icon: AppColors.beige, title: AppColors.white },
+    white: { bg: T.background, bubble: T.card, icon: T.ink, title: T.text },
+    beige: { bg: T.background, bubble: T.card, icon: T.ink, title: T.text },
+    mauve: { bg: T.lavenderSoft, bubble: T.card, icon: T.lavenderText, title: T.text },
+    dark: { bg: T.ink, bubble: "rgba(255,255,255,0.12)", icon: T.lime, title: T.card },
   }[tone];
 
   return (
@@ -247,10 +251,10 @@ export default function PostRequestScreen({ navigation, route }) {
     sessionStart.setHours(hour24, minuteValue, 0, 0);
     if (sessionStart.getTime() < Date.now() + MIN_LEAD_MINUTES * 60 * 1000) {
       showAlert(
-        "اختاري ميعاد أبعد",
+        "اختار ميعاد أبعد",
         sessionStart.getTime() < Date.now()
-          ? "الميعاد ده فات بالفعل. اختاري يوم وساعة جايين."
-          : `الميعاد قريب أوي. اختاري ميعاد بعد ${MIN_LEAD_MINUTES} دقيقة على الأقل، عشان المرافقين يلحقوا يبعتوا عروضهم وإنتي تلحقي تختاري.`,
+          ? "الميعاد ده فات بالفعل. اختار يوم وساعة جايين."
+          : `الميعاد قريب أوي. اختار ميعاد بعد ${MIN_LEAD_MINUTES} دقيقة على الأقل، عشان المرافقين يلحقوا يبعتوا عروضهم وإنت تلحق تختار.`,
         { type: "warning" }
       );
       return;
@@ -353,8 +357,8 @@ export default function PostRequestScreen({ navigation, route }) {
 
       if (serverMessage.includes("capacity reached")) {
         showAlert(
-          "وصلتِ للحد الأقصى",
-          "لديكِ طلبات مفتوحة بالفعل وصلت للحد المسموح به في باقتك الحالية.\n\nيرجى إنهاء أحد طلباتك السابقة أولاً.",
+          "وصلت للحد الأقصى",
+          "لديك طلبات مفتوحة بالفعل وصلت للحد المسموح به في باقتك الحالية.\n\nيرجى إنهاء أحد طلباتك السابقة أولاً.",
           {
             type: "warning",
             buttons: [
@@ -387,7 +391,18 @@ export default function PostRequestScreen({ navigation, route }) {
   });
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      {/* العنوان ثابت فوق، وسايب مكان لزرار الرجوع اللي في الركن */}
+      <View style={[styles.topBar, { paddingRight: CORNER_BLOB_WIDTH }]}>
+        <Text style={styles.pageTitle} numberOfLines={1} adjustsFontSizeToFit>
+          {isEditing
+            ? "تعديل الطلب"
+            : isDirectRequest
+            ? "طلب مرافقة خاص"
+            : "طلب مرافقة جديد"}
+        </Text>
+      </View>
+
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === "ios" ? "padding" : undefined}>
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -395,18 +410,6 @@ export default function PostRequestScreen({ navigation, route }) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
         >
-          {/* الهيدر */}
-          <View style={styles.headerRow}>
-            <BackButton onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)} />
-          </View>
-
-          <Text style={styles.pageTitle}>
-            {isEditing
-              ? "تعديل الطلب"
-              : isDirectRequest
-              ? "طلب مرافقة خاص"
-              : "نشر طلب مرافقة جديد"}
-          </Text>
           <Text style={styles.pageSubtitle}>
             {isEditing
               ? "حدّث تفاصيل طلبك قبل استلام العروض"
@@ -445,7 +448,7 @@ export default function PostRequestScreen({ navigation, route }) {
             {place ? (
               <View style={styles.placeCard}>
                 <View style={styles.placeIcon}>
-                  <Ionicons name="location" size={20} color={C.primary} />
+                  <Ionicons name="location" size={20} color={T.lavenderText} />
                 </View>
                 <View style={styles.placeTextWrap}>
                   <Text style={styles.placeName} numberOfLines={2}>
@@ -639,7 +642,7 @@ export default function PostRequestScreen({ navigation, route }) {
             activeOpacity={0.88}
           >
             {loading ? (
-              <ActivityIndicator color={AppColors.white} />
+              <ActivityIndicator color={T.onLime} />
             ) : (
               <Text style={styles.buttonText}>
                 {isEditing
@@ -659,209 +662,197 @@ export default function PostRequestScreen({ navigation, route }) {
         onConfirm={handlePlaceConfirmed}
         initial={place}
       />
+
+      <CornerBackButton
+        height={HEADER_HEIGHT}
+        onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  container: { flex: 1, backgroundColor: C.bg },
-  content: { paddingHorizontal: 18, paddingTop: Platform.OS === "android" ? 30 : 8, paddingBottom: 44 },
+  container: { flex: 1, backgroundColor: T.card },
+  topBar: { height: HEADER_HEIGHT, justifyContent: "center", paddingHorizontal: Spacing.lg },
+  content: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl },
 
-  headerRow: { flexDirection: "row-reverse", marginBottom: 14 },
-  pageTitle: { fontSize: 25, fontWeight: "900", color: C.text, textAlign: "right" },
+  pageTitle: { ...Type.display, color: T.text, textAlign: "right" },
   pageSubtitle: {
-    fontSize: 13,
-    color: C.muted,
+    ...Type.caption,
+    color: T.textMuted,
     textAlign: "right",
-    marginTop: 6,
-    marginBottom: 18,
-    lineHeight: 20,
-    fontWeight: "600",
+    marginBottom: Spacing.lg,
   },
 
+  // الكارت: رمادي فاتح، مدور، من غير حدود ولا ظل (اللون بييجي من tone)
   card: {
-    borderRadius: 26,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: C.border,
-    elevation: 3,
-    shadowColor: AppColors.textPlum,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.07,
-    shadowRadius: 14,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    marginBottom: Spacing.md,
   },
-  cardDark: { borderColor: C.primaryDark },
+  cardDark: {},
   cardHeader: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    gap: 10,
-    marginBottom: 14,
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
   },
   iconBubble: {
     width: 38,
     height: 38,
-    borderRadius: 14,
+    borderRadius: 19,
     justifyContent: "center",
     alignItems: "center",
   },
-  cardTitle: { flex: 1, fontSize: 14.5, fontWeight: "800", textAlign: "right" },
+  cardTitle: { flex: 1, ...Type.subtitle, textAlign: "right" },
 
+  // الخانات: بيضا جوه الكارت الرمادي
   input: {
-    backgroundColor: C.field,
-    borderWidth: 1,
-    borderColor: C.border,
-    borderRadius: 16,
-    paddingHorizontal: 14,
+    backgroundColor: T.card,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.lg,
     paddingVertical: 13,
-    fontSize: 14,
+    ...Type.body,
     textAlign: "right",
-    color: C.text,
+    color: T.text,
   },
-  inputOnTint: { backgroundColor: AppColors.white },
+  inputOnTint: { backgroundColor: T.card },
   textArea: { minHeight: 92 },
 
   mapBtn: {
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
-    gap: 9,
-    height: 54,
-    borderRadius: 18,
-    backgroundColor: C.primary,
+    gap: Spacing.sm,
+    height: 52,
+    borderRadius: Radius.pill,
+    backgroundColor: T.ink,
   },
-  mapBtnText: { color: AppColors.white, fontSize: 14, fontWeight: "800" },
+  mapBtnText: { ...Type.label, color: T.card },
   orText: {
+    ...Type.caption,
     textAlign: "center",
-    fontSize: 11.5,
-    color: C.muted,
-    fontWeight: "700",
-    marginVertical: 11,
+    color: T.textMuted,
+    marginVertical: Spacing.sm,
   },
   placeCard: {
     flexDirection: "row-reverse",
-    gap: 12,
-    backgroundColor: AppColors.white,
-    borderRadius: 18,
-    padding: 14,
+    gap: Spacing.md,
+    backgroundColor: T.card,
+    borderRadius: Radius.md,
+    padding: Spacing.md,
   },
   placeIcon: {
     width: 44,
     height: 44,
-    borderRadius: 15,
-    backgroundColor: C.beige,
+    borderRadius: 22,
+    backgroundColor: T.lavenderSoft,
     justifyContent: "center",
     alignItems: "center",
   },
   placeTextWrap: { flex: 1, alignItems: "flex-end" },
-  placeName: { fontSize: 14.5, fontWeight: "800", color: C.text, textAlign: "right" },
-  placeAddress: { fontSize: 12, color: C.muted, marginTop: 3, textAlign: "right", lineHeight: 18 },
-  placeActions: { flexDirection: "row-reverse", alignItems: "center", gap: 8, marginTop: 10 },
-  placeActionText: { fontSize: 12, fontWeight: "800", color: C.primary },
-  placeDot: { color: "#CDBFB0", fontSize: 10 },
+  placeName: { ...Type.subtitle, color: T.text, textAlign: "right" },
+  placeAddress: { ...Type.caption, color: T.textMuted, marginTop: 2, textAlign: "right" },
+  placeActions: { flexDirection: "row-reverse", alignItems: "center", gap: Spacing.sm, marginTop: Spacing.sm },
+  placeActionText: { ...Type.label, fontSize: 12, color: T.lavenderText },
+  placeDot: { color: T.textMuted, fontSize: 10 },
 
   dateSelector: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: AppColors.white,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
+    backgroundColor: T.card,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.md,
   },
   dateTextGroup: { flex: 1, alignItems: "flex-end" },
-  dateValue: { fontSize: 14.5, fontWeight: "800", color: C.text, textAlign: "right" },
-  dateHint: { fontSize: 11.5, color: C.muted, marginTop: 3, textAlign: "right" },
+  dateValue: { ...Type.subtitle, color: T.text, textAlign: "right" },
+  dateHint: { ...Type.caption, color: T.textMuted, textAlign: "right" },
 
-  timeRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+  // كارت الوقت الأسود: الخانات شفافة، والصباحاً/مساءً المختار ليموني
+  timeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
   timeField: {
     flex: 1,
     height: 72,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.10)",
+    borderRadius: Radius.md,
   },
-  timeLabel: { color: "rgba(255,255,255,0.65)", fontSize: 10.5, fontWeight: "700" },
+  timeLabel: { ...Type.caption, fontSize: 10.5, color: T.textOnInkMuted },
   timeInput: {
     width: "100%",
     paddingVertical: 2,
-    color: AppColors.white,
+    color: T.card,
     fontSize: 24,
-    fontWeight: "800",
+    fontFamily: Type.display.fontFamily,
     writingDirection: "ltr",
   },
-  timeSeparator: { color: AppColors.beige, fontSize: 24, fontWeight: "800" },
+  timeSeparator: { color: T.lime, fontSize: 24, fontFamily: Type.display.fontFamily },
   periodGroup: {
     flex: 1.15,
     height: 72,
     padding: 4,
     gap: 4,
-    backgroundColor: "rgba(255,255,255,0.12)",
-    borderRadius: 18,
+    backgroundColor: "rgba(255,255,255,0.10)",
+    borderRadius: Radius.md,
   },
-  periodBtn: { flex: 1, borderRadius: 14, justifyContent: "center", alignItems: "center" },
-  periodBtnActive: { backgroundColor: AppColors.beige },
-  periodText: { color: "rgba(255,255,255,0.85)", fontSize: 12.5, fontWeight: "800" },
-  periodTextActive: { color: C.primaryDark },
+  periodBtn: { flex: 1, borderRadius: Radius.pill, justifyContent: "center", alignItems: "center" },
+  periodBtnActive: { backgroundColor: T.lime },
+  periodText: { ...Type.label, fontSize: 12.5, color: T.textOnInkMuted },
+  periodTextActive: { color: T.onLime },
 
   budgetWrap: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: AppColors.white,
-    borderRadius: 18,
-    paddingHorizontal: 16,
+    backgroundColor: T.card,
+    borderRadius: Radius.md,
+    paddingHorizontal: Spacing.lg,
   },
   budgetInput: {
     flex: 1,
-    paddingVertical: 14,
+    paddingVertical: Spacing.md,
     fontSize: 20,
-    fontWeight: "800",
-    color: C.text,
+    fontFamily: Type.title.fontFamily,
+    color: T.text,
     textAlign: "right",
   },
-  budgetSuffix: { fontSize: 14, fontWeight: "800", color: C.primary, marginRight: 10 },
-  budgetHint: { fontSize: 11.5, lineHeight: 18, color: C.muted, marginTop: 8, textAlign: "right" },
+  budgetSuffix: { ...Type.label, color: T.textMuted, marginRight: Spacing.sm },
+  budgetHint: { ...Type.caption, fontSize: 11.5, lineHeight: 19, color: T.textMuted, marginTop: Spacing.sm, textAlign: "right" },
 
-  chipsRow: { flexDirection: "row-reverse", gap: 8 },
-  durationChipsRow: { flexDirection: "row-reverse", gap: 8, paddingVertical: 2 },
+  // الاختيارات (المدة والجنس): بيضا، والمختار ليموني
+  chipsRow: { flexDirection: "row-reverse", gap: Spacing.sm },
+  durationChipsRow: { flexDirection: "row-reverse", gap: Spacing.sm, paddingVertical: 2 },
   durationChip: {
     minWidth: 86,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    backgroundColor: C.field,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.border,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.md,
+    backgroundColor: T.card,
+    borderRadius: Radius.pill,
     alignItems: "center",
   },
-  durationChipActive: { backgroundColor: C.primary, borderColor: C.primary },
+  durationChipActive: { backgroundColor: T.lime },
   chipBtn: {
     flex: 1,
-    paddingVertical: 13,
-    backgroundColor: C.field,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: C.border,
+    paddingVertical: Spacing.md,
+    backgroundColor: T.card,
+    borderRadius: Radius.pill,
     alignItems: "center",
   },
-  chipBtnActive: { backgroundColor: C.primary, borderColor: C.primary },
-  chipText: { fontSize: 12.5, fontWeight: "700", color: C.muted },
-  chipTextActive: { color: AppColors.white },
+  chipBtnActive: { backgroundColor: T.lime },
+  chipText: { ...Type.label, fontSize: 12.5, color: T.textMuted },
+  chipTextActive: { color: T.onLime },
 
+  // زرار النشر: ليموني
   button: {
-    height: 58,
-    backgroundColor: C.primary,
-    borderRadius: 22,
+    height: 56,
+    backgroundColor: T.lime,
+    borderRadius: Radius.pill,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 8,
-    elevation: 5,
-    shadowColor: C.primary,
-    shadowOffset: { width: 0, height: 5 },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
+    marginTop: Spacing.sm,
   },
   buttonDisabled: { opacity: 0.7 },
-  buttonText: { color: AppColors.white, fontSize: 15.5, fontWeight: "800" },
+  buttonText: { ...Type.subtitle, color: T.onLime },
 });
