@@ -8,7 +8,6 @@ import {
   Image,
   ActivityIndicator,
   RefreshControl,
-  Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,8 +16,12 @@ import useFocusRefresh from "../../hooks/useFocusRefresh";
 import { AuthContext } from "../../context/AuthContext";
 import { fetchBookingsList } from "../../api/bookings";
 import { DATE_LOCALE } from "../../utils/locale";
-import BackButton from "../../components/shared/BackButton";
-import { AppColors } from "../../styles/colors";
+import { CornerBackButton, CORNER_BLOB_WIDTH } from "../../components/shared/BackButton";
+import { TrialColors as C } from "../../styles/colors";
+import { Spacing, Radius, Type } from "../../styles/design";
+
+// طول الجزء اللي فوق (العنوان): زرار الرجوع اللي في الركن بياخد نفس الطول
+const HEADER_HEIGHT = 70;
 
 export default function ConversationsListScreen({ navigation }) {
   const safeAreaEdges = useScreenSafeAreaEdges();
@@ -124,16 +127,25 @@ export default function ConversationsListScreen({ navigation }) {
     }
   };
 
+  const canGoBack = navigation.canGoBack();
+  const isStylistUser =
+    user?.role === "stylist" || user?.role === "companion" || user?.role === "helper";
+
   return (
     <SafeAreaView style={styles.container} edges={safeAreaEdges}>
-      <View style={styles.header}>
-        <BackButton />
+      {/* العنوان. ولو فيه صفحة نرجعلها، بيسيب مكان لزرار الرجوع اللي في الركن */}
+      <View style={[styles.header, canGoBack && { paddingRight: CORNER_BLOB_WIDTH }]}>
         <Text style={styles.headerTitle}>محادثاتك</Text>
+        {!loading && conversations.length > 0 ? (
+          <View style={styles.countChip}>
+            <Text style={styles.countChipText}>{conversations.length}</Text>
+          </View>
+        ) : null}
       </View>
 
       {loading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={AppColors.rose} />
+          <ActivityIndicator size="large" color={C.lavender} />
         </View>
       ) : (
         <FlatList
@@ -145,146 +157,157 @@ export default function ConversationsListScreen({ navigation }) {
           ]}
           showsVerticalScrollIndicator={false}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={AppColors.rose} />
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={onRefresh}
+              tintColor={C.lavender}
+              colors={[C.lavender]}
+            />
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
               <View style={styles.emptyIconCircle}>
-                <Ionicons name="chatbubbles-outline" size={36} color={AppColors.rose} />
+                <Ionicons name="chatbubbles-outline" size={32} color={C.lavender} />
               </View>
               <Text style={styles.emptyTitle}>لا توجد محادثات نشطة حالياً</Text>
               <Text style={styles.emptySubText}>
-                {user?.role === "stylist" || user?.role === "companion" || user?.role === "helper"
+                {isStylistUser
                   ? "ستظهر محادثاتك هنا تلقائياً بمجرد تأكيد مواعيد الجلسات مع العملاء."
                   : "ستظهر محادثاتك هنا مع مرافق المظهر فور قبولك لأحد العروض المقدمة وتأكيد الموعد."}
               </Text>
             </View>
           }
           renderItem={({ item }) => (
+            // كارت المحادثة: الصورة دايرة على اليمين، والاسم والوصف في النص، والتاريخ والسهم على الشمال
             <TouchableOpacity
               style={styles.chatCard}
               onPress={() => handleOpenChat(item)}
               activeOpacity={0.85}
             >
-              <View style={styles.cardTopRow}>
-                <Text style={styles.cardTime}>{item.time}</Text>
-                <View style={styles.serviceBadge}>
-                  <Text style={styles.serviceBadgeText}>🛍️ {item.serviceType}</Text>
+              {item.avatar ? (
+                <Image source={{ uri: item.avatar }} style={styles.avatar} />
+              ) : (
+                <View style={styles.avatarFallback}>
+                  <Text style={styles.avatarLetter}>{item.name.charAt(0).toUpperCase()}</Text>
+                </View>
+              )}
+
+              <View style={styles.info}>
+                <Text style={styles.name} numberOfLines={1}>
+                  {item.name}
+                </Text>
+                <Text style={styles.lastMessage} numberOfLines={1}>
+                  {item.lastMessage}
+                </Text>
+                <View style={styles.serviceChip}>
+                  <Ionicons name="bag-handle-outline" size={12} color={C.lavenderText} />
+                  <Text style={styles.serviceChipText} numberOfLines={1}>
+                    {item.serviceType}
+                  </Text>
                 </View>
               </View>
 
-              <View style={styles.cardBodyRow}>
-                <View style={styles.cardInfoCol}>
-                  <Text style={styles.clientName}>{item.name}</Text>
-                  <Text style={styles.clientLastMsg} numberOfLines={1}>
-                    {item.lastMessage}
-                  </Text>
+              <View style={styles.side}>
+                <Text style={styles.time}>{item.time}</Text>
+                <View style={styles.openCircle}>
+                  <Ionicons name="chevron-back" size={16} color={C.onLime} />
                 </View>
-
-                {item.avatar ? (
-                  <Image source={{ uri: item.avatar }} style={styles.clientAvatar} />
-                ) : (
-                  <View style={styles.clientAvatarFallback}>
-                    <Text style={styles.clientAvatarLetter}>
-                      {item.name.charAt(0).toUpperCase()}
-                    </Text>
-                  </View>
-                )}
               </View>
             </TouchableOpacity>
           )}
         />
       )}
+
+      {canGoBack ? <CornerBackButton height={HEADER_HEIGHT} /> : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: AppColors.primaryLight },
+  container: { flex: 1, backgroundColor: C.card },
   center: { flex: 1, justifyContent: "center", alignItems: "center" },
   header: {
+    height: HEADER_HEIGHT,
     flexDirection: "row-reverse",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === "android" ? 34 : 12,
-    paddingBottom: 14,
-    backgroundColor: AppColors.primaryLight,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
   },
-  headerTitle: { fontSize: 24, fontWeight: "900", color: AppColors.textPlum },
-  listContent: { paddingHorizontal: 16, paddingTop: 8, paddingBottom: 30 },
-  listContentEmpty: {
-    flexGrow: 1,
+  headerTitle: { ...Type.display, color: C.text },
+  countChip: {
+    minWidth: 28,
+    height: 28,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.pill,
+    backgroundColor: C.lime,
     justifyContent: "center",
     alignItems: "center",
   },
+  countChipText: { ...Type.label, color: C.onLime },
+  listContent: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, paddingBottom: Spacing.xxl },
+  listContentEmpty: { flexGrow: 1, justifyContent: "center", alignItems: "center" },
+
   chatCard: {
-    backgroundColor: AppColors.white,
-    borderRadius: 20,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#FCE7F3",
-    elevation: 2,
-  },
-  cardTopRow: {
     flexDirection: "row-reverse",
-    justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 10,
+    gap: Spacing.md,
+    backgroundColor: C.background,
+    borderRadius: Radius.lg,
+    padding: Spacing.md,
+    marginBottom: Spacing.md,
   },
-  serviceBadge: {
-    backgroundColor: AppColors.primarySoft,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 10,
-  },
-  serviceBadgeText: { fontSize: 11, fontWeight: "700", color: AppColors.textSubtle },
-  cardTime: { fontSize: 11, color: AppColors.placeholder, fontWeight: "600" },
-  cardBodyRow: { flexDirection: "row-reverse", alignItems: "center", gap: 12 },
-  clientAvatar: { width: 48, height: 48, borderRadius: 16 },
-  clientAvatarFallback: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: AppColors.primaryLight,
+  avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.border },
+  avatarFallback: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: C.lavenderSoft,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1.5,
-    borderColor: "#FCE7F3",
   },
-  clientAvatarLetter: { fontSize: 18, fontWeight: "800", color: AppColors.rose },
-  cardInfoCol: { flex: 1, alignItems: "flex-end" },
-  clientName: { fontSize: 15, fontWeight: "800", color: AppColors.textPlum, marginBottom: 4 },
-  clientLastMsg: { fontSize: 13, color: AppColors.textMuted, textAlign: "right" },
+  avatarLetter: { ...Type.title, color: C.lavenderText },
+  info: { flex: 1, alignItems: "flex-end" },
+  name: { ...Type.subtitle, color: C.text, textAlign: "right" },
+  lastMessage: { ...Type.caption, color: C.textMuted, textAlign: "right" },
+  serviceChip: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+    marginTop: Spacing.xs,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 2,
+    borderRadius: Radius.pill,
+    backgroundColor: C.lavenderSoft,
+    maxWidth: "100%",
+  },
+  serviceChipText: { ...Type.caption, fontSize: 11, lineHeight: 16, color: C.lavenderText },
+  side: { alignItems: "center", gap: Spacing.sm },
+  time: { ...Type.caption, fontSize: 11, color: C.textMuted },
+  openCircle: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: C.lime,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+
   emptyContainer: {
     alignItems: "center",
     justifyContent: "center",
-    paddingHorizontal: 32,
-    gap: 10,
+    paddingHorizontal: Spacing.xxl,
+    gap: Spacing.sm,
     marginTop: -40,
   },
   emptyIconCircle: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: AppColors.primaryLight,
+    backgroundColor: C.lavenderSoft,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 8,
-    borderWidth: 1.5,
-    borderColor: "#FCE7F3",
+    marginBottom: Spacing.sm,
   },
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: AppColors.textPlum,
-    textAlign: "center",
-  },
-  emptySubText: {
-    fontSize: 13,
-    color: AppColors.textSubtle,
-    textAlign: "center",
-    lineHeight: 22,
-  },
+  emptyTitle: { ...Type.title, color: C.text, textAlign: "center" },
+  emptySubText: { ...Type.caption, color: C.textMuted, textAlign: "center", lineHeight: 22 },
 });
