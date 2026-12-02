@@ -23,7 +23,8 @@ import { getOutfitsLocal } from "../../../utils/outfitStorage";
 import useWardrobeCategories from "../../../hooks/useWardrobeCategories";
 import { FEATURES } from "../../../config/features";
 import { useAppAlert } from "../../../context/AlertContext";
-import { AppColors } from "../../../styles/colors";
+import { AppColors, TrialColors as C } from "../../../styles/colors";
+import { Spacing, Radius, Type } from "../../../styles/design";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const PAGE_SIZE = 20;
@@ -355,7 +356,7 @@ export default function GallaryScreen({ navigation }) {
           <Image source={{ uri: getItemImage(item) }} style={styles.garmentImage} resizeMode="contain" />
           {isDeleting && (
             <View style={styles.garmentDeletingOverlay}>
-              <ActivityIndicator size="small" color={AppColors.primary} />
+              <ActivityIndicator size="small" color={C.lavender} />
             </View>
           )}
         </TouchableOpacity>
@@ -389,7 +390,7 @@ export default function GallaryScreen({ navigation }) {
           <Image source={{ uri: getItemImage(item) }} style={styles.gridCardImage} resizeMode="contain" />
           {isDeleting && (
             <View style={styles.garmentDeletingOverlay}>
-              <ActivityIndicator size="small" color={AppColors.primary} />
+              <ActivityIndicator size="small" color={C.lavender} />
             </View>
           )}
         </TouchableOpacity>
@@ -407,7 +408,7 @@ export default function GallaryScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* الهيدر العلوي */}
         <View style={styles.pageHeader}>
@@ -418,7 +419,7 @@ export default function GallaryScreen({ navigation }) {
           <>
             <View style={styles.capacityCard}>
               <View style={styles.capacityHeader}>
-                <Ionicons name="archive-outline" size={18} color={AppColors.primary} />
+                <Ionicons name="archive-outline" size={18} color={C.lavender} />
                 <Text style={styles.capacityText}>
                   {wardrobeCapacity
                     ? `${wardrobeCapacity.used} / ${wardrobeCapacity.limit} قطع مستخدمة`
@@ -448,13 +449,13 @@ export default function GallaryScreen({ navigation }) {
               onPress={() => navigation.navigate("AIChatScreen")}
             >
               <View style={styles.aiChatIcon}>
-                <Ionicons name="sparkles" size={20} color={AppColors.white} />
+                <Ionicons name="sparkles" size={20} color={C.onLime} />
               </View>
               <View style={styles.aiChatCopy}>
                 <Text style={styles.aiChatTitle}>استشيري خبير المظهر الذكي</Text>
                 <Text style={styles.aiChatSubtitle}>AI Stylist</Text>
               </View>
-              <Ionicons name="chevron-back" size={18} color={AppColors.primary} />
+              <Ionicons name="chevron-back" size={18} color={C.lime} />
             </TouchableOpacity>
           </>
         )}
@@ -468,7 +469,7 @@ export default function GallaryScreen({ navigation }) {
               <View style={styles.horizontalList}>
                 <View style={styles.emptyMoodCard}>
                   <View style={styles.emptyMoodInner}>
-                    <Ionicons name="sparkles-outline" size={24} color={AppColors.gold} />
+                    <Ionicons name="sparkles-outline" size={24} color={C.lavender} />
                     <Text style={styles.emptyHintText}>نسّقي إطلالتك الأولى الآن</Text>
                   </View>
                 </View>
@@ -517,7 +518,7 @@ export default function GallaryScreen({ navigation }) {
           <>
             <View style={styles.sectionRow}>
               <View style={{ flexDirection: "row-reverse", alignItems: "center", gap: 6 }}>
-                <Ionicons name="sparkles" size={16} color={AppColors.primary} />
+                <Ionicons name="sparkles" size={16} color={C.lavender} />
                 <Text style={styles.sectionTitle}>اقتراحات المساعد الذكي</Text>
               </View>
               {wardrobe.length >= 2 && (
@@ -531,7 +532,7 @@ export default function GallaryScreen({ navigation }) {
 
             {loadingAi ? (
               <View style={styles.aiLoadingBox}>
-                <ActivityIndicator size="small" color={AppColors.primary} />
+                <ActivityIndicator size="small" color={C.lavender} />
                 <Text style={styles.aiLoadingText}>مساعدك الذكي يقوم بتحليل وتنسيق قطعك...</Text>
               </View>
             ) : aiSuggestions.length > 0 ? (
@@ -552,7 +553,7 @@ export default function GallaryScreen({ navigation }) {
               </ScrollView>
             ) : (
               <View style={styles.emptyAiBox}>
-                <Ionicons name="bulb-outline" size={24} color={AppColors.gold} />
+                <Ionicons name="bulb-outline" size={24} color={C.lavender} />
                 <Text style={styles.emptyCategoryText}>
                   {wardrobe.length < 2
                     ? "أضيفي قطعتين على الأقل ليقوم المساعد الذكي باقتراح إطلالاتك"
@@ -614,10 +615,10 @@ export default function GallaryScreen({ navigation }) {
         </ScrollView>
 
         {loading ? (
-          <ActivityIndicator size="small" color={AppColors.primary} style={{ marginVertical: 30 }} />
+          <ActivityIndicator size="small" color={C.lavender} style={{ marginVertical: 30 }} />
         ) : gridItems.length === 0 ? (
           <View style={styles.emptyCategoryBox}>
-            <Ionicons name="shirt-outline" size={24} color={AppColors.gold} />
+            <Ionicons name="shirt-outline" size={24} color={C.lavender} />
             <Text style={styles.emptyCategoryText}>لا توجد قطع مسجلة في هذا القسم بعد</Text>
           </View>
         ) : (
@@ -634,7 +635,7 @@ export default function GallaryScreen({ navigation }) {
                 disabled={loadingMore}
               >
                 {loadingMore ? (
-                  <ActivityIndicator size="small" color={AppColors.primary} />
+                  <ActivityIndicator size="small" color={C.lavender} />
                 ) : (
                   <Text style={styles.loadMoreText}>عرض المزيد</Text>
                 )}
@@ -745,89 +746,85 @@ export default function GallaryScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: AppColors.background },
-  scrollContent: { paddingHorizontal: 18, paddingTop: 14, paddingBottom: 40 },
-  pageHeader: { marginBottom: 14 },
-  pageTitle: { fontSize: 22, fontWeight: "800", color: AppColors.text, textAlign: "right" },
+  container: { flex: 1, backgroundColor: C.card },
+  scrollContent: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.md, paddingBottom: Spacing.xxl },
+  pageHeader: { marginBottom: Spacing.lg },
+  pageTitle: { ...Type.display, color: C.text, textAlign: "right" },
+
+  // سعة الخزانة: كارت بنفسجي فاتح وشريط ليموني
   capacityCard: {
-    backgroundColor: AppColors.white,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    marginBottom: 10,
+    backgroundColor: C.lavenderSoft,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    marginBottom: Spacing.md,
   },
   capacityHeader: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    gap: 8,
-    marginBottom: 9,
+    gap: Spacing.sm,
+    marginBottom: Spacing.md,
   },
-  capacityText: { flex: 1, color: AppColors.text, fontSize: 12, fontWeight: "700", textAlign: "right" },
+  capacityText: { flex: 1, ...Type.label, color: C.text, textAlign: "right" },
   capacityTrack: {
-    height: 5,
-    backgroundColor: AppColors.border,
-    borderRadius: 3,
+    height: 8,
+    backgroundColor: C.card,
+    borderRadius: Radius.pill,
     overflow: "hidden",
   },
   capacityProgress: {
     height: "100%",
-    backgroundColor: AppColors.primary,
-    borderRadius: 3,
+    backgroundColor: C.lime,
+    borderRadius: Radius.pill,
   },
+
+  // بانر المساعد الذكي: أسود، ودايرة ليموني، وسهم ليموني
   aiChatBanner: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: AppColors.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: AppColors.border,
-    padding: 12,
-    marginBottom: 4,
+    backgroundColor: C.ink,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    gap: Spacing.md,
   },
   aiChatIcon: {
-    width: 40,
-    height: 40,
-    borderRadius: 14,
-    backgroundColor: AppColors.primary,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    backgroundColor: C.lime,
     alignItems: "center",
     justifyContent: "center",
-    marginLeft: 11,
   },
   aiChatCopy: { flex: 1, alignItems: "flex-end" },
-  aiChatTitle: { color: AppColors.text, fontSize: 13, fontWeight: "800", textAlign: "right" },
-  aiChatSubtitle: { color: AppColors.textSubtle, fontSize: 11, marginTop: 3 },
+  aiChatTitle: { ...Type.subtitle, color: C.card, textAlign: "right" },
+  aiChatSubtitle: { ...Type.caption, color: C.textOnInkMuted },
+
   sectionRow: {
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "space-between",
-    marginBottom: 10,
-    marginTop: 18,
+    marginBottom: Spacing.md,
+    marginTop: Spacing.xl,
   },
-  sectionTitle: { fontSize: 15, fontWeight: "800", color: AppColors.text, textAlign: "right" },
-  sectionSubtitle: { fontSize: 11, color: AppColors.textSubtle },
-  refreshAiLink: { fontSize: 12, fontWeight: "800", color: AppColors.primary },
-  clearAllLink: { fontSize: 12, fontWeight: "700", color: "#B04A4A" },
+  sectionTitle: { ...Type.title, color: C.text, textAlign: "right" },
+  sectionSubtitle: { ...Type.caption, color: C.textMuted },
+  refreshAiLink: { ...Type.label, color: C.lavenderText },
+  clearAllLink: { ...Type.label, color: AppColors.dangerDark },
   categoriesHeaderRow: {
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 26,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: AppColors.border,
+    marginTop: Spacing.xl,
   },
-  categoriesHeaderTitle: { fontSize: 17, fontWeight: "800", color: AppColors.text, textAlign: "right" },
-  horizontalList: { flexDirection: "row-reverse", gap: 10, paddingVertical: 2 },
-  garmentCardWrapper: { width: 90, height: 100, position: "relative" },
+  categoriesHeaderTitle: { ...Type.title, color: C.text, textAlign: "right" },
+  horizontalList: { flexDirection: "row-reverse", gap: Spacing.md, paddingVertical: 2 },
+
+  // القطع الصغيرة (في الصفوف اللي بتتحرك)
+  garmentCardWrapper: { width: 96, height: 108, position: "relative" },
   garmentCard: {
-    width: 90,
-    height: 100,
-    borderRadius: 16,
-    backgroundColor: AppColors.white,
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
+    width: 96,
+    height: 108,
+    borderRadius: Radius.md,
+    backgroundColor: C.background,
     alignItems: "center",
     justifyContent: "center",
     position: "relative",
@@ -836,53 +833,50 @@ const styles = StyleSheet.create({
   garmentDeletingOverlay: {
     ...StyleSheet.absoluteFillObject,
     backgroundColor: "rgba(255, 255, 255, 0.8)",
-    borderRadius: 16,
+    borderRadius: Radius.md,
     alignItems: "center",
     justifyContent: "center",
   },
+  // زرار مسح القطعة: دايرة بيضا صغيرة في الركن
   garmentDeleteBtn: {
     position: "absolute",
-    top: -6,
-    left: -6,
-    backgroundColor: AppColors.white,
-    borderRadius: 10,
+    top: Spacing.xs,
+    left: Spacing.xs,
+    backgroundColor: C.card,
+    borderRadius: Radius.pill,
     zIndex: 5,
   },
   emptyCategoryBox: {
-    height: 110,
-    borderRadius: 18,
-    backgroundColor: AppColors.white,
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
+    height: 120,
+    borderRadius: Radius.lg,
+    backgroundColor: C.background,
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    marginVertical: 6,
+    gap: Spacing.sm,
+    marginVertical: Spacing.xs,
   },
-  emptyCategoryText: { fontSize: 12, color: AppColors.textSubtle, textAlign: "center" },
+  emptyCategoryText: { ...Type.caption, color: C.textMuted, textAlign: "center" },
   emptyMoodCard: {
-    width: 145,
-    height: 180,
-    backgroundColor: AppColors.white,
-    borderRadius: 20,
-    padding: 8,
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
+    width: 150,
+    height: 188,
+    backgroundColor: C.background,
+    borderRadius: Radius.lg,
+    padding: Spacing.sm,
   },
   emptyMoodInner: {
     flex: 1,
-    borderRadius: 14,
-    backgroundColor: AppColors.surfaceSoft,
+    borderRadius: Radius.md,
+    backgroundColor: C.card,
     justifyContent: "center",
     alignItems: "center",
-    gap: 6,
+    gap: Spacing.xs,
   },
-  emptyHintText: { fontSize: 11, color: AppColors.textSubtle, fontWeight: "600" },
+  emptyHintText: { ...Type.caption, color: C.textMuted },
   outfitCollageWrap: {
     flex: 1,
-    backgroundColor: AppColors.surfaceSoft,
-    borderRadius: 14,
-    padding: 6,
+    backgroundColor: C.card,
+    borderRadius: Radius.md,
+    padding: Spacing.xs,
     justifyContent: "center",
     alignItems: "center",
   },
@@ -894,195 +888,169 @@ const styles = StyleSheet.create({
     justifyContent: "space-around",
     alignItems: "center",
   },
-  outfitTitleText: {
-    fontSize: 11.5,
-    fontWeight: "700",
-    color: AppColors.text,
-    textAlign: "center",
-    marginTop: 5,
-  },
+  outfitTitleText: { ...Type.label, color: C.text, textAlign: "center", marginTop: Spacing.xs },
   aiLoadingBox: {
-    paddingVertical: 24,
+    paddingVertical: Spacing.xl,
     alignItems: "center",
-    gap: 8,
-    backgroundColor: AppColors.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: AppColors.border,
+    gap: Spacing.sm,
+    backgroundColor: C.background,
+    borderRadius: Radius.lg,
   },
-  aiLoadingText: { fontSize: 12, color: AppColors.textMuted, fontWeight: "600" },
+  aiLoadingText: { ...Type.caption, color: C.textMuted },
   emptyAiBox: {
-    height: 95,
-    backgroundColor: AppColors.white,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: AppColors.border,
+    height: 100,
+    backgroundColor: C.background,
+    borderRadius: Radius.lg,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 20,
-    gap: 6,
+    paddingHorizontal: Spacing.xl,
+    gap: Spacing.xs,
   },
+
+  // نوافذ خيارات القطعة والمعاينة
   modalBackdrop: {
     flex: 1,
-    backgroundColor: "rgba(31, 26, 27, 0.55)",
+    backgroundColor: "rgba(20, 20, 22, 0.5)",
     alignItems: "center",
     justifyContent: "center",
-    padding: 20,
+    padding: Spacing.xl,
   },
   actionModalCard: {
     width: "100%",
     maxWidth: 340,
-    backgroundColor: AppColors.white,
-    borderRadius: 22,
-    padding: 20,
+    backgroundColor: C.card,
+    borderRadius: Radius.xl,
+    padding: Spacing.xl,
     alignItems: "center",
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
   },
-  actionModalTitle: { fontSize: 16.5, fontWeight: "800", color: AppColors.text, marginBottom: 6 },
-  actionModalSubtitle: { fontSize: 12, color: AppColors.textMuted, marginBottom: 18, textAlign: "center" },
+  actionModalTitle: { ...Type.title, color: C.text, marginBottom: Spacing.xs },
+  actionModalSubtitle: { ...Type.caption, color: C.textMuted, marginBottom: Spacing.lg, textAlign: "center" },
   modalActionBtnAi: {
     width: "100%",
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: AppColors.primary,
+    height: 50,
+    borderRadius: Radius.pill,
+    backgroundColor: C.ink,
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    marginBottom: 10,
-    elevation: 2,
-    shadowColor: AppColors.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
   },
-  modalActionBtnAiText: { color: AppColors.white, fontSize: 13, fontWeight: "800" },
+  modalActionBtnAiText: { ...Type.label, color: C.card },
+  // الزرار الأساسي: ليموني
   modalActionBtnPrimary: {
     width: "100%",
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: AppColors.surfaceSoft,
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
+    height: 50,
+    borderRadius: Radius.pill,
+    backgroundColor: C.lime,
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    marginBottom: 10,
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
   },
-  modalActionBtnPrimaryText: { color: AppColors.text, fontSize: 13, fontWeight: "700" },
+  modalActionBtnPrimaryText: { ...Type.label, color: C.onLime },
   modalActionBtnSecondary: {
     width: "100%",
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: AppColors.white,
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
+    height: 50,
+    borderRadius: Radius.pill,
+    backgroundColor: C.background,
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    marginBottom: 10,
+    gap: Spacing.sm,
+    marginBottom: Spacing.sm,
   },
-  modalActionBtnSecondaryText: { color: AppColors.text, fontSize: 13, fontWeight: "700" },
-  modalActionBtnCancel: { paddingVertical: 8, alignItems: "center" },
-  modalActionBtnCancelText: { color: AppColors.textSubtle, fontSize: 13, fontWeight: "600" },
+  modalActionBtnSecondaryText: { ...Type.label, color: C.text },
+  modalActionBtnCancel: { paddingVertical: Spacing.sm, alignItems: "center" },
+  modalActionBtnCancelText: { ...Type.label, color: C.textMuted },
   previewCard: {
     width: "100%",
     maxWidth: 360,
-    backgroundColor: AppColors.white,
-    borderRadius: 24,
-    padding: 18,
+    backgroundColor: C.card,
+    borderRadius: Radius.xl,
+    padding: Spacing.lg,
     alignItems: "center",
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
   },
   closePreviewBtn: {
     alignSelf: "flex-start",
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: AppColors.surfaceSoft,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: C.background,
     alignItems: "center",
     justifyContent: "center",
   },
   fullPreviewImage: {
     width: SCREEN_WIDTH * 0.72,
     height: SCREEN_WIDTH * 0.72,
-    marginVertical: 16,
+    marginVertical: Spacing.lg,
   },
+
+  // فلتر الأقسام: المختار ليموني، والباقي أبيض بحرف رفيع
   pillsRow: {
     flexDirection: "row-reverse",
-    gap: 8,
-    paddingVertical: 4,
-    marginTop: 14,
-    marginBottom: 16,
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    marginTop: Spacing.md,
+    marginBottom: Spacing.lg,
   },
   pill: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    gap: 6,
-    backgroundColor: AppColors.white,
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
-    borderRadius: 18,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+    gap: Spacing.sm,
+    backgroundColor: C.card,
+    borderWidth: 1,
+    borderColor: C.border,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
   },
-  pillActive: {
-    backgroundColor: AppColors.primary,
-    borderColor: AppColors.primary,
-  },
-  pillText: { fontSize: 12.5, fontWeight: "700", color: AppColors.text },
-  pillTextActive: { color: AppColors.white },
+  pillActive: { backgroundColor: C.lime, borderColor: C.lime },
+  pillText: { ...Type.label, color: C.text },
+  pillTextActive: { color: C.onLime, fontFamily: Type.title.fontFamily },
   pillCount: {
-    fontSize: 10.5,
-    fontWeight: "700",
-    color: AppColors.textMuted,
-    backgroundColor: AppColors.surfaceSoft,
-    borderRadius: 8,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
+    ...Type.caption,
+    fontSize: 11,
+    lineHeight: 16,
+    color: C.textMuted,
+    backgroundColor: C.background,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.sm,
     overflow: "hidden",
   },
-  pillCountActive: {
-    color: AppColors.primary,
-    backgroundColor: AppColors.white,
-  },
+  pillCountActive: { color: C.onLime, backgroundColor: C.card },
+
+  // شبكة القطع: 3 في الصف، خلفية رمادي فاتح من غير حدود
   gridWrap: {
     flexDirection: "row-reverse",
     flexWrap: "wrap",
-    gap: 10,
+    gap: Spacing.md,
     justifyContent: "flex-start",
   },
   gridCardWrapper: {
     width: "31%",
-    aspectRatio: 0.9,
+    aspectRatio: 0.85,
     position: "relative",
   },
   gridCard: {
     flex: 1,
-    borderRadius: 16,
-    backgroundColor: AppColors.white,
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
+    borderRadius: Radius.lg,
+    backgroundColor: C.background,
     alignItems: "center",
     justifyContent: "center",
   },
-  gridCardImage: { width: "78%", height: "78%" },
+  gridCardImage: { width: "80%", height: "80%" },
   loadMoreBtn: {
     alignSelf: "center",
-    marginTop: 16,
-    height: 42,
-    minWidth: 140,
-    paddingHorizontal: 22,
-    borderRadius: 16,
-    backgroundColor: AppColors.white,
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
+    marginTop: Spacing.lg,
+    height: 44,
+    minWidth: 150,
+    paddingHorizontal: Spacing.xl,
+    borderRadius: Radius.pill,
+    backgroundColor: C.lime,
     alignItems: "center",
     justifyContent: "center",
   },
-  loadMoreText: { fontSize: 12.5, fontWeight: "700", color: AppColors.primary },
+  loadMoreText: { ...Type.label, color: C.onLime },
 });
