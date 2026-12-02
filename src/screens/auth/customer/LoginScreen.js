@@ -41,20 +41,24 @@ export default function LoginScreen({ navigation, route }) {
   const [email, setEmail] = useState(route?.params?.email || "");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
+  // كل زرار ليه حالة تحميل لوحده، عشان كلام "جاري..." يظهر على الزرار اللي اتداس بس
+  const [loading, setLoading] = useState(false); // الدخول بالإيميل
+  const [googleLoading, setGoogleLoading] = useState(false); // الدخول بجوجل
+  // وطول ما أي واحد فيهم شغال، الزرارين مقفولين (عشان محدش يدوس الاتنين مع بعض)
+  const busy = loading || googleLoading;
   const [focusedField, setFocusedField] = useState(null);
 
   const { loginWithApiUser } = useContext(AuthContext);
   const { showAlert } = useAppAlert();
 
   const handleGoogleSuccess = async (idToken) => {
-    if (loading && !idToken) return;
+    if (!idToken) return;
 
     try {
       const response = await googleAuth(idToken, isCompanion ? "stylist" : "client");
       await loginWithApiUser(response);
     } catch (error) {
-      setLoading(false); // إيقاف التحميل فوراً عند حدوث خطأ من السيرفر
+      setGoogleLoading(false); // إيقاف التحميل فوراً عند حدوث خطأ من السيرفر
       // رقم الخطأ للوج بس، واليوزر يشوف رسالة عربي مفهومة
       if (__DEV__) console.log("Google login error:", error?.response?.status, error?.response?.data);
       showAlert("تعذر تسجيل الدخول", getArabicErrorMessage(error, "فشل تسجيل الدخول بجوجل"), {
@@ -64,7 +68,7 @@ export default function LoginScreen({ navigation, route }) {
   };
 
   const handleGoogleError = (err) => {
-    setLoading(false); // ضمان إيقاف الـ loading لو حصل إلغاء أو خطأ من الهووك
+    setGoogleLoading(false); // ضمان إيقاف التحميل لو حصل إلغاء أو خطأ من الهووك
     // اليوزر قفل نافذة جوجل بنفسه: مش محتاج رسالة
     if (err?.cancelled) return;
     showAlert("تنبيه جوجل", err?.message || "تعذر تسجيل الدخول بجوجل، حاول مرة أخرى.", { type: "warning" });
@@ -85,7 +89,7 @@ export default function LoginScreen({ navigation, route }) {
       return;
     }
 
-    if (loading) return;
+    if (busy) return;
 
     setLoading(true);
     try {
@@ -227,9 +231,9 @@ export default function LoginScreen({ navigation, route }) {
           </View>
 
           <TouchableOpacity
-            style={[styles.loginButton, loading && styles.loginButtonDisabled]}
+            style={[styles.loginButton, busy && styles.loginButtonDisabled]}
             onPress={handleLogin}
-            disabled={loading}
+            disabled={busy}
             activeOpacity={0.85}
           >
             <Text style={styles.loginButtonText}>
@@ -244,19 +248,19 @@ export default function LoginScreen({ navigation, route }) {
           </View>
 
           <TouchableOpacity
-            style={[styles.googleButton, (!isRequestReady || loading) && { opacity: 0.6 }]}
+            style={[styles.googleButton, (!isRequestReady || busy) && { opacity: 0.6 }]}
             activeOpacity={0.8}
             onPress={() => {
-              if (!loading && isRequestReady) {
-                setLoading(true);
+              if (!busy && isRequestReady) {
+                setGoogleLoading(true);
                 promptGoogleLogin();
               }
             }}
-            disabled={!isRequestReady || loading}
+            disabled={!isRequestReady || busy}
           >
             <AntDesign name="google" size={20} color={COLORS.text} />
             <Text style={styles.googleButtonText}>
-              {loading ? "جاري الاتصال بجوجل..." : "المتابعة باستخدام Google"}
+              {googleLoading ? "جاري الاتصال بجوجل..." : "المتابعة باستخدام Google"}
             </Text>
           </TouchableOpacity>
 
