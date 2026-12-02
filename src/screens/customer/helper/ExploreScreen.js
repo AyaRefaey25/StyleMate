@@ -1,44 +1,37 @@
-import React, { useState, useCallback, useMemo, useRef } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import {
   View,
   Text,
   StyleSheet,
   FlatList,
+  ScrollView,
   TouchableOpacity,
   TextInput,
   ActivityIndicator,
   RefreshControl,
-  Platform,
+  Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import { Ionicons } from "@expo/vector-icons";
 
-import HelperCard from "../../../components/HelperCard";
+import useFocusRefresh from "../../../hooks/useFocusRefresh";
 import { searchStylists } from "../../../api/stylists";
 import { useUserLocation } from "../../../hooks/useUserLocation";
-import BackButton from "../../../components/shared/BackButton";
-import { AppColors } from "../../../styles/colors";
+import { formatAverageRating } from "../../../utils/reviewUtils";
+import { TrialColors as C } from "../../../styles/colors";
+import { Spacing, Radius, Type } from "../../../styles/design";
+import { CornerBackButton, CORNER_BLOB_WIDTH } from "../../../components/shared/BackButton";
 
-const LUXURY_PALETTE = {
-  primary: AppColors.primary,
-  primaryLight: AppColors.primaryLight,
-  gold: AppColors.goldDark,
-  goldLight: AppColors.cream,
-  bg: AppColors.backgroundLavender,
-  card: AppColors.white,
-  text: AppColors.text,
-  subText: AppColors.textMuted,
-  border: AppColors.border,
-  nearBg: AppColors.surfaceSoft,
-  nearText: "#2D4436",
-  nearBorder: "#D2DDD0",
-};
+// طول الجزء اللي فوق (خانة البحث بالمسافات): زرار الركن بياخد نفس الطول بالظبط
+const TOP_BAR_HEIGHT = 70;
 
+const DEFAULT_AVATAR = "https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=600";
+
+// التصنيفات: كل واحد ليه أيقونة، والمختار بيبقى كبسولة ليموني (زي "Nail Salon" في التصميم)
 const filters = [
-  { key: "All", label: "الكل" },
-  { key: "stylist", label: "ستايلست" },
-  { key: "personal_shopper", label: "مرافق تسوق" },
+  { key: "All", label: "الكل", icon: "grid-outline" },
+  { key: "stylist", label: "ستايلست", icon: "color-palette-outline" },
+  { key: "personal_shopper", label: "مرافق تسوق", icon: "bag-handle-outline" },
 ];
 
 const extractList = (res) => {
@@ -50,28 +43,63 @@ const extractList = (res) => {
   return [];
 };
 
+// السيرفر بيقول هل فيه صفحة كمان ولا لأ، وعدد المرافقين كلهم
+const extractMeta = (res) => res?.meta ?? res?.data?.meta ?? {};
+
 const getId = (item) => String(item?.id || item?._id || "");
 
-function calculateDistanceKm(lat1, lon1, lat2, lon2) {
-  if (!lat1 || !lon1 || !lat2 || !lon2) return null;
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return Math.round(R * c * 10) / 10;
+// كام مرافق نجيب في المرة الواحدة (السيرفر بيرتّبهم ويبعتهم صفحات)
+const PAGE_SIZE = 20;
+// لما يبقى عندنا مكان المستخدم، السيرفر بيرتّب بالأقرب، بس بيشيل اللي برّه النطاق ده.
+// 2000 كم بتغطي مصر كلها، فمحدش هيختفي عشان بعيد
+const SEARCH_RADIUS_KM = 2000;
+
+// صورة المرافق، والتقييم بكل أسماء الحقول اللي السيرفر ممكن يبعتها
+const getPhoto = (item) => item?.profileImage || item?.avatar || DEFAULT_AVATAR;
+const getRating = (item) =>
+  item?.averageRating ?? item?.avgRating ?? item?.rating ?? item?.ratingsAverage ?? 0;
+
+// ===== كارت المرافق: صورة طويلة مدوّرة، وعليها التقييم فوق والاسم في مربع أبيض تحت =====
+function ExploreCard({ helper, onPress }) {
+  const isShopper = helper.specialty === "personal_shopper";
+  const detail =
+    helper.distanceKm != null
+      ? helper.distanceKm < 1
+        ? "قريب منك جداً" // بدل "0 كم منك"
+        : `${Math.round(helper.distanceKm * 10) / 10} كم منك`
+      : helper.city || helper.governorate || (isShopper ? "مرافق تسوق" : "ستايلست");
+
+  return (
+    <TouchableOpacity style={styles.card} onPress={onPress} activeOpacity={0.88}>
+      <Image source={{ uri: getPhoto(helper) }} style={styles.cardPhoto} />
+
+      <View style={styles.ratingBadge}>
+        <Ionicons name="star" size={11} color={C.star} />
+        <Text style={styles.ratingText}>{formatAverageRating(getRating(helper))}</Text>
+      </View>
+
+      <View style={styles.cardLabel}>
+        <Text style={styles.cardName} numberOfLines={1}>
+          {helper.name || "مرافق معتمد"}
+        </Text>
+        <Text style={styles.cardDetail} numberOfLines={1}>
+          {detail}
+        </Text>
+      </View>
+    </TouchableOpacity>
+  );
 }
 
 export default function ExploreScreen({ navigation }) {
   const [searchText, setSearchText] = useState("");
+  const [searchQuery, setSearchQuery] = useState(""); // الكلمة اللي بتتبعت للسيرفر فعلاً
   const [activeFilter, setActiveFilter] = useState("All");
   const [stylists, setStylists] = useState([]);
+  const [total, setTotal] = useState(0); // عدد المرافقين كلهم (مش اللي اتحمّلوا بس)
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
 
@@ -80,322 +108,420 @@ export default function ExploreScreen({ navigation }) {
   const lng = location?.lng;
   const requestSeq = useRef(0);
 
-  const fetchStylists = useCallback(async () => {
-    const seq = ++requestSeq.current;
-    setError(null);
+  // البحث: بنستنى المستخدم يبطّل كتابة نص ثانية، وبعدين نبعت الكلمة للسيرفر.
+  // كده مش بنبعت طلب مع كل حرف
+  useEffect(() => {
+    const timer = setTimeout(() => setSearchQuery(searchText.trim()), 500);
+    return () => clearTimeout(timer);
+  }, [searchText]);
 
-    try {
-      const queryParams = { limit: 50 };
+  // بيجيب صفحة واحدة من السيرفر. الصفحة 1 بتبدأ القايمة من الأول، والباقي بيتضاف تحتها
+  const fetchPage = useCallback(
+    async (pageNumber) => {
+      const seq = ++requestSeq.current;
+      setError(null);
 
-      if (activeFilter !== "All") {
-        queryParams.specialty = activeFilter;
+      try {
+        const queryParams = { page: pageNumber, limit: PAGE_SIZE };
+
+        if (activeFilter !== "All") queryParams.specialty = activeFilter;
+        if (searchQuery) queryParams.search = searchQuery;
+
+        if (lat && lng) {
+          // السيرفر يرتّب بالأقرب ويحسب المسافة بنفسه
+          queryParams.lat = lat;
+          queryParams.lng = lng;
+          queryParams.radiusKm = SEARCH_RADIUS_KM;
+          queryParams.sort = "distance";
+        } else {
+          // من غير مكان: الأعلى تقييم الأول
+          queryParams.sort = "rating:desc";
+        }
+
+        const response = await searchStylists(queryParams);
+        const list = extractList(response);
+        const meta = extractMeta(response);
+
+        if (seq !== requestSeq.current) return; // جه رد أحدث منه، نتجاهل ده
+
+        setStylists((previous) => {
+          if (pageNumber === 1) return list;
+          // منضيفش مرافق موجود قبل كده (لو حد جديد اتسجّل والصفحات اتزحزحت)
+          const seen = new Set(previous.map(getId));
+          return [...previous, ...list.filter((item) => !seen.has(getId(item)))];
+        });
+        setPage(pageNumber);
+        setHasMore(Boolean(meta.hasNextPage));
+        setTotal(meta.total ?? list.length);
+      } catch (err) {
+        console.log("خطأ في جلب المرافقين:", err?.response?.data?.message || err?.message);
+        if (seq === requestSeq.current) {
+          setError("تعذر تحميل قائمة الخبراء، تأكد من الاتصال بالإنترنت");
+        }
+      } finally {
+        if (seq === requestSeq.current) {
+          setLoading(false);
+          setLoadingMore(false);
+          setRefreshing(false);
+        }
       }
+    },
+    [activeFilter, searchQuery, lat, lng]
+  );
 
-      const response = await searchStylists(queryParams);
-      const list = extractList(response);
-
-      if (seq === requestSeq.current) {
-        setStylists(list);
-      }
-    } catch (err) {
-      console.log("خطأ في جلب المرافقين:", err?.response?.data?.message || err?.message);
-      if (seq === requestSeq.current) {
-        setError("تعذر تحميل قائمة الخبراء، تأكد من الاتصال بالإنترنت");
-      }
-    } finally {
-      if (seq === requestSeq.current) {
-        setLoading(false);
-        setRefreshing(false);
-      }
-    }
-  }, [activeFilter]);
-
+  // أول ما الشاشة تتفتح، أو التصنيف أو البحث أو المكان يتغير: نبدأ من الصفحة 1
   useFocusRefresh(() => {
-      setLoading(true);
-      fetchStylists();
-      return () => {
-        requestSeq.current += 1;
-      };
-  }, [fetchStylists]);
+    setLoading(true);
+    fetchPage(1);
+    return () => {
+      requestSeq.current += 1;
+    };
+  }, [fetchPage]);
 
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    fetchStylists();
-  }, [fetchStylists]);
+    fetchPage(1);
+  }, [fetchPage]);
 
   const handleRetry = useCallback(() => {
     setLoading(true);
-    fetchStylists();
-  }, [fetchStylists]);
+    fetchPage(1);
+  }, [fetchPage]);
 
-  const filteredAndSortedHelpers = useMemo(() => {
-    const query = searchText.trim().toLowerCase();
+  // لما المستخدم يوصل قرب آخر الكروت: نجيب الصفحة اللي بعدها
+  const loadMore = useCallback(() => {
+    if (!hasMore || loading || loadingMore || refreshing || error) return;
+    setLoadingMore(true);
+    fetchPage(page + 1);
+  }, [hasMore, loading, loadingMore, refreshing, error, page, fetchPage]);
 
-    let list = stylists.filter(
-      (item) =>
-        query.length === 0 ||
-        item.name?.toLowerCase().includes(query) ||
-        item.bio?.toLowerCase().includes(query) ||
-        item.city?.toLowerCase().includes(query) ||
-        item.governorate?.toLowerCase().includes(query)
-    );
+  // ===== الجزء اللي فوق الكروت: البانر والتصنيفات والعنوان (بيتحرك مع السكرول) =====
+  const listHeader = (
+    <View>
+      {/* البانر البنفسجي (زي بانر العرض في التصميم)، وعليه صور أول 3 مرافقين */}
+      <View style={styles.banner}>
+        <View style={styles.bannerText}>
+          <Text style={styles.bannerTitle}>مرافقك لحد باب المحل</Text>
+          <Text style={styles.bannerSubtitle}>
+            {loading ? "جارٍ التحديث..." : `${total} خبير ومرافق موثّق`}
+          </Text>
+          <View style={styles.bannerPill}>
+            <Ionicons name={lat && lng ? "navigate" : "checkmark-circle"} size={14} color={C.onLime} />
+            <Text style={styles.bannerPillText}>{lat && lng ? "الأقرب ليك الأول" : "كلهم موثّقين"}</Text>
+          </View>
+        </View>
+        <View style={styles.bannerAvatars}>
+          {stylists.slice(0, 3).map((item, index) => (
+            <Image
+              key={getId(item) || index}
+              source={{ uri: getPhoto(item) }}
+              style={[styles.bannerAvatar, { marginTop: index === 0 ? 0 : -18 }]}
+            />
+          ))}
+        </View>
+      </View>
 
-    if (lat && lng) {
-      list = list.map((item) => {
-        const coords = item.location?.coordinates;
-        const itemLat = Array.isArray(coords) ? coords[1] : item.lat || item.latitude;
-        const itemLng = Array.isArray(coords) ? coords[0] : item.lng || item.longitude;
-        return { ...item, distanceKm: calculateDistanceKm(lat, lng, itemLat, itemLng) };
-      });
+      {/* التصنيفات: المختار ليموني، والباقي أبيض بحرف رفيع */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filtersRow}
+        style={styles.filtersScroll}
+      >
+        {filters.map((item) => {
+          const isActive = activeFilter === item.key;
+          return (
+            <TouchableOpacity
+              key={item.key}
+              style={[styles.filterPill, isActive && styles.filterPillActive]}
+              activeOpacity={0.8}
+              onPress={() => setActiveFilter(item.key)}
+            >
+              <View style={[styles.filterIcon, isActive && styles.filterIconActive]}>
+                <Ionicons name={item.icon} size={15} color={isActive ? C.onLime : C.lavender} />
+              </View>
+              <Text style={[styles.filterText, isActive && styles.filterTextActive]}>{item.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
 
-      list.sort((a, b) => {
-        if (a.distanceKm !== null && b.distanceKm !== null) return a.distanceKm - b.distanceKm;
-        if (a.distanceKm !== null) return -1;
-        if (b.distanceKm !== null) return 1;
-        return 0;
-      });
-    }
+      <View style={styles.sectionRow}>
+        <Text style={styles.sectionTitle}>الخبراء المتاحين</Text>
+        {!loading ? (
+          <Text style={styles.sectionCount}>{total} نتيجة</Text>
+        ) : null}
+      </View>
+    </View>
+  );
 
-    return list;
-  }, [stylists, searchText, lat, lng]);
+  // ===== لو مفيش كروت: تحميل، أو خطأ، أو مفيش نتايج =====
+  const listEmpty = loading ? (
+    <View style={styles.centered}>
+      <ActivityIndicator size="large" color={C.lavender} />
+    </View>
+  ) : error ? (
+    <View style={styles.centered}>
+      <View style={styles.emptyIcon}>
+        <Ionicons name="cloud-offline-outline" size={28} color={C.lavender} />
+      </View>
+      <Text style={styles.emptyText}>{error}</Text>
+      <TouchableOpacity style={styles.retryBtn} onPress={handleRetry} activeOpacity={0.85}>
+        <Text style={styles.retryText}>إعادة المحاولة</Text>
+      </TouchableOpacity>
+    </View>
+  ) : (
+    <View style={styles.centered}>
+      <View style={styles.emptyIcon}>
+        <Ionicons name="people-outline" size={28} color={C.lavender} />
+      </View>
+      <Text style={styles.emptyTitle}>لا يوجد خبراء مطابقون لبحثك</Text>
+      <Text style={styles.emptyText}>جرّب تغيير كلمات البحث أو اختيار تصنيف آخر</Text>
+    </View>
+  );
+
+  // تحت آخر كارت: علامة تحميل وإحنا بنجيب الصفحة اللي بعدها، أو زرار لو التحميل فشل
+  const listFooter =
+    stylists.length === 0 ? null : loadingMore ? (
+      <ActivityIndicator style={styles.footer} color={C.lavender} />
+    ) : error ? (
+      <TouchableOpacity
+        style={styles.footer}
+        onPress={() => {
+          setLoadingMore(true);
+          fetchPage(page + 1);
+        }}
+        activeOpacity={0.7}
+      >
+        <Text style={styles.footerRetry}>تعذّر تحميل المزيد، اضغط للمحاولة تاني</Text>
+      </TouchableOpacity>
+    ) : null;
+
+  const canGoBack = navigation.canGoBack();
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
-      {/* الهيدر المدمج والمرتب */}
-      <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <BackButton variant="onDark" onPress={() => (navigation.canGoBack() ? navigation.goBack() : null)} />
-          <Text style={styles.headerTitleText}>اختر مرافقك</Text>
-          <View style={{ width: 38 }} />
-        </View>
-
-        <View style={styles.searchContainer}>
-          <Ionicons name="search-outline" size={18} color={LUXURY_PALETTE.gold} />
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      {/* ===== فوق: خانة بحث كبسولة. ولو فيه صفحة نرجعلها، بتسيب مكان لزرار الرجوع اللي في الركن ===== */}
+      <View style={[styles.topBar, canGoBack && { paddingRight: CORNER_BLOB_WIDTH }]}>
+        <View style={styles.searchPill}>
+          <Ionicons name="search-outline" size={18} color={C.textMuted} />
           <TextInput
             value={searchText}
             onChangeText={setSearchText}
-            placeholder="ابحث بالاسم أو المدينة..."
-            placeholderTextColor={AppColors.placeholder}
+            placeholder="ابحث بالاسم أو الخدمة..."
+            placeholderTextColor={C.textMuted}
             style={styles.searchInput}
             textAlign="right"
           />
           {searchText.length > 0 && (
             <TouchableOpacity onPress={() => setSearchText("")} activeOpacity={0.7}>
-              <Ionicons name="close-circle" size={17} color={AppColors.placeholder} />
+              <Ionicons name="close-circle" size={18} color={C.textMuted} />
             </TouchableOpacity>
           )}
         </View>
-
-        <View style={styles.filtersRow}>
-          {filters.map((item) => {
-            const isActive = activeFilter === item.key;
-            return (
-              <TouchableOpacity
-                key={item.key}
-                style={[styles.filterButton, isActive && styles.filterButtonActive]}
-                activeOpacity={0.8}
-                onPress={() => setActiveFilter(item.key)}
-              >
-                <Text style={[styles.filterText, isActive && styles.filterTextActive]}>
-                  {item.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
       </View>
 
-      {/* عنوان القسم */}
-      <View style={styles.titleSection}>
-        <View style={styles.titleRow}>
-          <Text style={styles.title}>الخبراء المتاحون</Text>
-          {lat && lng ? (
-            <View style={styles.nearBadge}>
-              <Ionicons name="navigate-outline" size={12} color={LUXURY_PALETTE.nearText} />
-              <Text style={styles.nearBadgeText}>مرتبون حسب الأقرب إليك</Text>
-            </View>
-          ) : null}
-        </View>
-        <Text style={styles.subtitle}>
-          {loading ? "جارٍ التحديث..." : `${filteredAndSortedHelpers.length} خبير ومرافق معتمد وموثق`}
-        </Text>
-      </View>
+      {/* ===== الكروت: عمودين جنب بعض ===== */}
+      <FlatList
+        data={loading ? [] : stylists}
+        keyExtractor={getId}
+        numColumns={2}
+        columnWrapperStyle={styles.gridRow}
+        renderItem={({ item }) => (
+          <ExploreCard
+            helper={item}
+            onPress={() => navigation.navigate("HelperProfile", { helper: item, id: item.id || item._id })}
+          />
+        )}
+        ListHeaderComponent={listHeader}
+        ListEmptyComponent={listEmpty}
+        ListFooterComponent={listFooter}
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        contentContainerStyle={styles.listContent}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={onRefresh}
+            tintColor={C.lavender}
+            colors={[C.lavender]}
+          />
+        }
+      />
 
-      {/* المحتوى */}
-      {loading ? (
-        <View style={styles.centered}>
-          <ActivityIndicator size="large" color={LUXURY_PALETTE.primary} />
-        </View>
-      ) : error && stylists.length === 0 ? (
-        <View style={styles.centered}>
-          <Ionicons name="alert-circle-outline" size={44} color={LUXURY_PALETTE.border} />
-          <Text style={styles.emptyText}>{error}</Text>
-          <TouchableOpacity style={styles.retryBtn} onPress={handleRetry} activeOpacity={0.85}>
-            <Text style={styles.retryText}>إعادة المحاولة</Text>
-          </TouchableOpacity>
-        </View>
-      ) : filteredAndSortedHelpers.length === 0 ? (
-        <View style={styles.centered}>
-          <View style={styles.emptyIconCircle}>
-            <Ionicons name="people-outline" size={30} color={LUXURY_PALETTE.primary} />
-          </View>
-          <Text style={styles.emptyTitle}>لا يوجد خبراء مطابقون لبحثك</Text>
-          <Text style={styles.emptyText}>جرّب تغيير كلمات البحث أو اختيار تصنيف آخر</Text>
-        </View>
-      ) : (
-        <FlatList
-          data={filteredAndSortedHelpers}
-          keyExtractor={getId}
-          renderItem={({ item }) => (
-            <HelperCard
-              helper={item}
-              onPress={() =>
-                navigation.navigate("HelperProfile", { helper: item, id: item.id || item._id })
-              }
-            />
-          )}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              tintColor={LUXURY_PALETTE.primary}
-              colors={[LUXURY_PALETTE.primary]}
-            />
-          }
-        />
-      )}
+      {/* زرار الرجوع في الركن (زي التصميم وزي بروفايل المرافق): شكل أسود منحني وجواه دايرة ليموني */}
+      {canGoBack ? <CornerBackButton height={TOP_BAR_HEIGHT} /> : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: LUXURY_PALETTE.bg },
+  container: { flex: 1, backgroundColor: C.card },
 
-  header: {
-    backgroundColor: LUXURY_PALETTE.primary,
-    paddingTop: 8,
-    paddingBottom: 12,
-    paddingHorizontal: 16,
-    borderBottomLeftRadius: 22,
-    borderBottomRightRadius: 22,
-    elevation: 3,
-    shadowColor: LUXURY_PALETTE.primary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.18,
-    shadowRadius: 6,
-  },
-  headerTop: {
+  // البحث
+  topBar: {
+    height: TOP_BAR_HEIGHT,
     flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
+    alignItems: "flex-start",
+    paddingHorizontal: Spacing.lg,
+    paddingTop: 6, // نفس مستوى الدايرة الليموني اللي في الركن
   },
-  headerTitleText: {
-    color: AppColors.white,
-    fontSize: 16,
-    fontWeight: "800",
-  },
-
-  searchContainer: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    backgroundColor: AppColors.white,
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    height: 42,
-    marginTop: 10,
-    gap: 8,
-  },
-  searchInput: {
+  searchPill: {
     flex: 1,
-    fontSize: 13,
-    color: LUXURY_PALETTE.text,
-  },
-
-  filtersRow: {
     flexDirection: "row-reverse",
-    gap: 6,
-    marginTop: 10,
-  },
-  filterButton: {
-    backgroundColor: "rgba(255, 255, 255, 0.14)",
-    borderRadius: 12,
-    paddingVertical: 6,
-    paddingHorizontal: 14,
+    alignItems: "center",
+    gap: Spacing.sm,
+    height: 46,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.pill,
     borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
+    borderColor: C.border,
+    backgroundColor: C.card,
   },
-  filterButtonActive: { backgroundColor: AppColors.white, borderColor: AppColors.white },
-  filterText: { color: AppColors.primarySoft, fontWeight: "700", fontSize: 11.5 },
-  filterTextActive: { color: LUXURY_PALETTE.primary, fontWeight: "900" },
+  searchInput: { flex: 1, ...Type.body, color: C.text, paddingVertical: 0 },
 
-  titleSection: { paddingHorizontal: 18, paddingTop: 12, paddingBottom: 2 },
-  titleRow: {
+  listContent: { paddingHorizontal: Spacing.lg, paddingBottom: 110, flexGrow: 1 },
+
+  // البانر
+  banner: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    backgroundColor: C.lavenderSoft,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    gap: Spacing.md,
+  },
+  bannerText: { flex: 1, alignItems: "flex-end" },
+  bannerTitle: { ...Type.title, fontSize: 18, color: C.text, textAlign: "right" },
+  bannerSubtitle: { ...Type.caption, color: C.textMuted, textAlign: "right", marginBottom: Spacing.md },
+  bannerPill: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: Spacing.xs,
+    backgroundColor: C.lime,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.pill,
+  },
+  bannerPillText: { ...Type.label, color: C.onLime },
+  bannerAvatars: { alignItems: "center" },
+  bannerAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 2,
+    borderColor: C.card,
+    backgroundColor: C.border,
+  },
+
+  // التصنيفات
+  filtersScroll: { marginTop: Spacing.lg, marginHorizontal: -Spacing.lg },
+  filtersRow: { flexDirection: "row-reverse", gap: Spacing.sm, paddingHorizontal: Spacing.lg },
+  filterPill: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: Spacing.sm,
+    paddingVertical: Spacing.xs,
+    paddingLeft: Spacing.lg,
+    paddingRight: Spacing.xs,
+    borderRadius: Radius.pill,
+    borderWidth: 1,
+    borderColor: C.border,
+    backgroundColor: C.card,
+  },
+  filterPillActive: { backgroundColor: C.lime, borderColor: C.lime },
+  filterIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: C.lavenderSoft,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  filterIconActive: { backgroundColor: C.card },
+  filterText: { ...Type.label, color: C.text },
+  filterTextActive: { fontFamily: Type.title.fontFamily, color: C.onLime },
+
+  // عنوان القسم
+  sectionRow: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
+    marginTop: Spacing.xl,
+    marginBottom: Spacing.md,
   },
-  title: {
-    fontSize: 16.5,
-    fontWeight: "800",
-    color: LUXURY_PALETTE.text,
-    textAlign: "right",
+  sectionTitle: { ...Type.title, color: C.text },
+  sectionCount: { ...Type.caption, color: C.textMuted },
+
+  // الكروت
+  gridRow: { flexDirection: "row-reverse", gap: Spacing.md, marginBottom: Spacing.md },
+  card: {
+    flex: 1,
+    maxWidth: "50%",
+    height: 230,
+    borderRadius: Radius.lg,
+    overflow: "hidden",
+    backgroundColor: C.lavenderSoft,
   },
-  nearBadge: {
+  cardPhoto: { width: "100%", height: "100%" },
+  ratingBadge: {
+    position: "absolute",
+    top: Spacing.sm,
+    right: Spacing.sm,
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: LUXURY_PALETTE.nearBg,
-    paddingHorizontal: 8,
-    paddingVertical: 3.5,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: LUXURY_PALETTE.nearBorder,
-    gap: 4,
+    gap: 3,
+    backgroundColor: C.card,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 3,
+    borderRadius: Radius.pill,
   },
-  nearBadgeText: { fontSize: 10.5, fontWeight: "700", color: LUXURY_PALETTE.nearText },
-  subtitle: {
-    fontSize: 11.5,
-    color: LUXURY_PALETTE.subText,
-    textAlign: "right",
-    marginTop: 3,
-    marginBottom: 4,
-    fontWeight: "600",
+  ratingText: { ...Type.caption, fontFamily: Type.label.fontFamily, color: C.text },
+  cardLabel: {
+    position: "absolute",
+    left: Spacing.sm,
+    right: Spacing.sm,
+    bottom: Spacing.sm,
+    backgroundColor: "rgba(255, 255, 255, 0.92)",
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: Spacing.xs + 2,
   },
+  cardName: { ...Type.label, fontFamily: Type.title.fontFamily, color: C.text, textAlign: "right" },
+  cardDetail: { ...Type.caption, fontSize: 11, lineHeight: 16, color: C.textMuted, textAlign: "right" },
 
-  listContent: { paddingHorizontal: 16, paddingBottom: 30, paddingTop: 4 },
+  // تحت آخر كارت
+  footer: { paddingVertical: Spacing.lg, alignItems: "center" },
+  footerRetry: { ...Type.label, color: C.lavenderText },
 
+  // الحالات الفاضية
   centered: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: 30,
-    gap: 6,
+    paddingHorizontal: Spacing.xxl,
+    paddingVertical: Spacing.xxl,
+    gap: Spacing.sm,
   },
-  emptyIconCircle: {
-    width: 58,
-    height: 58,
-    borderRadius: 29,
-    backgroundColor: AppColors.surfaceSoft,
+  emptyIcon: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: C.lavenderSoft,
     justifyContent: "center",
     alignItems: "center",
-    marginBottom: 4,
-    borderWidth: 1,
-    borderColor: LUXURY_PALETTE.border,
+    marginBottom: Spacing.xs,
   },
-  emptyTitle: { fontSize: 14.5, fontWeight: "800", color: LUXURY_PALETTE.text },
-  emptyText: {
-    fontSize: 12,
-    color: LUXURY_PALETTE.subText,
-    textAlign: "center",
-    lineHeight: 17,
-  },
+  emptyTitle: { ...Type.subtitle, color: C.text, textAlign: "center" },
+  emptyText: { ...Type.caption, color: C.textMuted, textAlign: "center" },
   retryBtn: {
-    marginTop: 8,
-    backgroundColor: LUXURY_PALETTE.primary,
-    paddingHorizontal: 18,
-    paddingVertical: 8,
-    borderRadius: 10,
+    marginTop: Spacing.sm,
+    backgroundColor: C.lime,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.sm + 2,
+    borderRadius: Radius.pill,
   },
-  retryText: { color: AppColors.white, fontWeight: "800", fontSize: 12.5 },
+  retryText: { ...Type.label, color: C.onLime },
 });
