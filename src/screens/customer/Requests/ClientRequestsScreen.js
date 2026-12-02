@@ -8,7 +8,6 @@ import {
   ActivityIndicator,
   RefreshControl,
   Image,
-  Platform,
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Ionicons from "@expo/vector-icons/Ionicons";
@@ -22,29 +21,30 @@ import { useAppAlert } from "../../../context/AlertContext";
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import { DATE_LOCALE } from "../../../utils/locale";
-import BackButton from "../../../components/shared/BackButton";
-import { AppColors } from "../../../styles/colors";
+import { CornerBackButton, CORNER_BLOB_WIDTH } from "../../../components/shared/BackButton";
+import { AppColors, TrialColors as C } from "../../../styles/colors";
+import { Spacing, Radius, Type } from "../../../styles/design";
+
+// طول العنوان اللي فوق، وزرار الرجوع اللي في الركن بياخد نفس الطول
+const HEADER_HEIGHT = 70;
+
+// ألوان الشاشة، بقت من ألوان التصميم الجديد (نفس الأسامي القديمة عشان الكود اللي تحت ما يتغيرش)
 const THEME = {
-  primary: AppColors.primary,
-  primaryLight: AppColors.primaryLight,
-  primaryBorder: AppColors.primaryBorder,
-  gold: AppColors.goldDark,
-  goldLight: AppColors.cream,
-  goldBorder: AppColors.border,
+  primary: C.lavenderText,
+  primaryLight: C.lavenderSoft,
+  primaryBorder: C.lavenderSoft,
+  gold: C.text,
+  goldLight: C.limeSoft,
+  goldBorder: C.limeSoft,
   success: "#15803D",
-  successLight: AppColors.successLight,
-  successBorder: AppColors.successBorder,
   danger: AppColors.danger,
   dangerLight: AppColors.dangerSoft,
-  dangerBorder: AppColors.dangerBorder,
-  slate: "#475569",
-  slateLight: AppColors.gray100,
-  slateBorder: "#CBD5E1",
-  textDark: AppColors.text,
-  textMuted: AppColors.textMuted,
-  border: AppColors.border,
-  bg: AppColors.backgroundLavender,
-  card: AppColors.white,
+  slate: C.textMuted,
+  textDark: C.text,
+  textMuted: C.textMuted,
+  border: C.border,
+  bg: C.card,
+  card: C.background,
 };
 
 const extractOffers = (response) => {
@@ -595,6 +595,7 @@ export default function ClientRequestsScreen({ navigation }) {
                 >
                   {isDirect ? "تأكيد الحجز" : "العروض"}
                 </Text>
+                <Ionicons name="chevron-back" size={14} color={C.onLime} />
               </TouchableOpacity>
             </>
           ) : isWaitingForOffers ? (
@@ -671,20 +672,26 @@ export default function ClientRequestsScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <BackButton />
-        <Text style={styles.headerTitle}>طلبات الحجز الخاصة بي</Text>
-        <View style={{ width: 38 }} />
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      {/* العنوان، وسايب مكان على اليمين لزرار الرجوع اللي في الركن */}
+      <View style={[styles.header, { paddingRight: CORNER_BLOB_WIDTH }]}>
+        <Text style={styles.headerTitle}>طلباتي</Text>
+        {!loading && requests.length > 0 ? (
+          <View style={styles.countChip}>
+            <Text style={styles.countChipText}>{requests.length}</Text>
+          </View>
+        ) : null}
       </View>
 
       {loading ? (
         <View style={styles.centered}>
-          <ActivityIndicator size="large" color={THEME.primary} />
+          <ActivityIndicator size="large" color={C.lavender} />
         </View>
       ) : requests.length === 0 ? (
         <View style={styles.centered}>
-          <Ionicons name="calendar-outline" size={54} color={THEME.border} />
+          <View style={styles.emptyIconCircle}>
+            <Ionicons name="calendar-outline" size={32} color={C.lavender} />
+          </View>
           <Text style={styles.emptyTitle}>لا توجد لديكِ طلبات حالية</Text>
           <Text style={styles.emptySubtitle}>
             عندما تقومين بحجز موعد خاص أو نشر طلب عام ستتمكنين من متابعة حالة العروض هنا.
@@ -704,243 +711,183 @@ export default function ClientRequestsScreen({ navigation }) {
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              tintColor={THEME.primary}
+              tintColor={C.lavender}
+              colors={[C.lavender]}
             />
           }
         />
       )}
+
+      <CornerBackButton height={HEADER_HEIGHT} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: THEME.bg },
+  container: { flex: 1, backgroundColor: C.card },
   header: {
+    height: HEADER_HEIGHT,
     flexDirection: "row-reverse",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === "android" ? 36 : 14,
-    paddingBottom: 16,
-    backgroundColor: THEME.card,
-    borderBottomWidth: 1,
-    borderBottomColor: THEME.border,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
   },
-  headerTitle: { fontSize: 18, fontWeight: "800", color: THEME.textDark },
-  listContent: { padding: 16 },
+  headerTitle: { ...Type.display, color: C.text },
+  countChip: {
+    minWidth: 28,
+    height: 28,
+    paddingHorizontal: Spacing.sm,
+    borderRadius: Radius.pill,
+    backgroundColor: C.lime,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  countChipText: { ...Type.label, color: C.onLime },
+  listContent: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm },
+
+  // كارت الطلب: رمادي فاتح، أركانه مدورة، من غير حدود ولا ظل
   card: {
-    backgroundColor: THEME.card,
-    borderRadius: 20,
-    padding: 16,
-    marginBottom: 14,
-    borderWidth: 1.2,
-    borderColor: THEME.border,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOpacity: 0.03,
-    shadowRadius: 6,
+    backgroundColor: C.background,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+    marginBottom: Spacing.md,
   },
-  cardRejected: { opacity: 0.88, borderColor: AppColors.dangerSoft },
+  cardRejected: { opacity: 0.6 },
   cardTopHeader: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 12,
-    paddingBottom: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: THEME.border,
+    marginBottom: Spacing.md,
   },
   typeBadge: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,
-    paddingHorizontal: 10,
+    paddingHorizontal: Spacing.md,
     paddingVertical: 4,
-    borderRadius: 8,
+    borderRadius: Radius.pill,
   },
-  typeBadgeBroadcast: { backgroundColor: THEME.goldLight, borderWidth: 1, borderColor: THEME.goldBorder },
-  typeBadgeDirect: { backgroundColor: THEME.primaryLight, borderWidth: 1, borderColor: THEME.primaryBorder },
-  typeBadgeText: { fontSize: 11, fontWeight: "800" },
+  typeBadgeBroadcast: { backgroundColor: C.lime },
+  typeBadgeDirect: { backgroundColor: C.lavenderSoft },
+  typeBadgeText: { ...Type.caption, fontSize: 11, lineHeight: 16, fontFamily: Type.label.fontFamily },
   priceBadge: { flexDirection: "row-reverse", alignItems: "baseline", gap: 3 },
-  priceNum: { fontSize: 17, fontWeight: "900", color: THEME.primary },
-  priceCurrency: { fontSize: 11, fontWeight: "800", color: THEME.primary },
-  cardBody: { flexDirection: "row-reverse", alignItems: "center" },
+  priceNum: { ...Type.title, color: C.text },
+  priceCurrency: { ...Type.caption, color: C.textMuted },
+  cardBody: { flexDirection: "row-reverse", alignItems: "center", gap: Spacing.md },
   cardMeta: { flex: 1, alignItems: "flex-end" },
-  requestTitle: { fontSize: 15, fontWeight: "800", color: THEME.textDark, textAlign: "right" },
-  stylistSubName: { fontSize: 12, color: THEME.textMuted, marginTop: 3 },
-  boldName: { color: THEME.textDark, fontWeight: "700" },
-  dateRow: { flexDirection: "row-reverse", alignItems: "center", gap: 4, marginTop: 6 },
-  dateText: { fontSize: 11.5, color: THEME.textMuted },
-  dot: { color: "#CBD5E1", fontSize: 10 },
+  requestTitle: { ...Type.subtitle, color: C.text, textAlign: "right" },
+  stylistSubName: { ...Type.caption, color: C.textMuted, marginTop: 2 },
+  boldName: { color: C.text, fontFamily: Type.label.fontFamily },
+  dateRow: { flexDirection: "row-reverse", alignItems: "center", gap: 4, marginTop: Spacing.xs },
+  dateText: { ...Type.caption, fontSize: 11.5, color: C.textMuted },
+  dot: { color: C.textMuted, fontSize: 10 },
   avatarCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    marginLeft: 12,
-    backgroundColor: THEME.primaryLight,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: C.lavenderSoft,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1.5,
-    borderColor: THEME.primaryBorder,
   },
-  avatarImg: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    marginLeft: 12,
-    borderWidth: 1,
-    borderColor: THEME.border,
-  },
+  avatarImg: { width: 52, height: 52, borderRadius: 26, backgroundColor: C.border },
   broadcastIconCircle: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    marginLeft: 12,
-    backgroundColor: THEME.primaryLight,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: C.card,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: THEME.primaryBorder,
   },
-  avatarInitial: { fontSize: 18, fontWeight: "800", color: THEME.primary },
+  avatarInitial: { ...Type.title, color: C.lavenderText },
+
+  // سطر الحالة: خط رفيع فوقه، وعلى الشمال زرار العروض
   actionRow: {
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 14,
-    paddingTop: 12,
+    marginTop: Spacing.md,
+    paddingTop: Spacing.md,
     borderTopWidth: 1,
-    borderTopColor: AppColors.border,
+    borderTopColor: C.border,
   },
-  statusInfoWrap: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 6,
-  },
-  statusDotLive: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: THEME.gold,
-  },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-  },
-  statusTextLive: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: THEME.textDark,
-  },
-  statusTextWaiting: {
-    fontSize: 12,
-    fontWeight: "600",
-    color: THEME.gold,
-  },
-  statusTextRejected: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: THEME.danger,
-  },
-  statusTextClosed: {
-    fontSize: 12,
-    fontWeight: "700",
-    color: THEME.slate,
-  },
-  statusTextBooked: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: THEME.gold,
-  },
-  statusTextCompleted: {
-    fontSize: 12,
-    fontWeight: "800",
-    color: THEME.success,
-  },
+  statusInfoWrap: { flexDirection: "row-reverse", alignItems: "center", gap: 6, flexShrink: 1 },
+  statusDotLive: { width: 8, height: 8, borderRadius: 4, backgroundColor: C.lavender },
+  statusDot: { width: 8, height: 8, borderRadius: 4 },
+  statusTextLive: { ...Type.label, fontSize: 12, color: C.text },
+  statusTextWaiting: { ...Type.caption, fontSize: 12, color: C.textMuted },
+  statusTextRejected: { ...Type.label, fontSize: 12, color: AppColors.danger },
+  statusTextClosed: { ...Type.label, fontSize: 12, color: C.textMuted },
+  statusTextBooked: { ...Type.label, fontSize: 12, color: C.text },
+  statusTextCompleted: { ...Type.label, fontSize: 12, color: "#15803D" },
+
+  // أزرار الإدارة (تعديل / إعادة تفعيل / إلغاء / إغلاق): حبوب بيضا صغيرة
   manageButtonsRow: {
     flexDirection: "row-reverse",
     flexWrap: "wrap",
     alignItems: "center",
-    gap: 8,
-    marginTop: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: AppColors.cream,
+    gap: Spacing.sm,
+    marginTop: Spacing.md,
   },
   secondaryBtn: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,
-    paddingHorizontal: 10,
+    paddingHorizontal: Spacing.md,
     paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: THEME.primaryBorder,
-    backgroundColor: THEME.primaryLight,
+    borderRadius: Radius.pill,
+    backgroundColor: C.card,
   },
-  secondaryBtnText: { color: THEME.primary, fontSize: 11.5, fontWeight: "800" },
+  secondaryBtnText: { ...Type.label, fontSize: 12, color: C.lavenderText },
   dangerBtn: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,
-    paddingHorizontal: 10,
+    paddingHorizontal: Spacing.md,
     paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: THEME.dangerBorder,
-    backgroundColor: THEME.dangerLight,
+    borderRadius: Radius.pill,
+    backgroundColor: C.card,
   },
-  dangerBtnText: { color: THEME.danger, fontSize: 11.5, fontWeight: "800" },
+  dangerBtnText: { ...Type.label, fontSize: 12, color: AppColors.danger },
   closeBtn: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 4,
-    paddingHorizontal: 10,
+    paddingHorizontal: Spacing.md,
     paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: THEME.slateBorder,
-    backgroundColor: THEME.slateLight,
+    borderRadius: Radius.pill,
+    backgroundColor: C.card,
   },
-  closeBtnText: { color: THEME.slate, fontSize: 11.5, fontWeight: "800" },
+  closeBtnText: { ...Type.label, fontSize: 12, color: C.textMuted },
+
+  // زرار العروض / تأكيد الحجز: ليموني
   confirmActionButton: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: THEME.primary,
+    backgroundColor: C.lime,
     paddingVertical: 7,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    gap: 6,
-    elevation: 2,
-    shadowColor: THEME.primary,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 4,
+    paddingHorizontal: Spacing.lg,
+    borderRadius: Radius.pill,
+    gap: 4,
   },
-  confirmActionButtonText: {
-    color: AppColors.white,
-    fontSize: 12.5,
-    fontWeight: "800",
+  confirmActionButtonText: { ...Type.label, fontSize: 12.5, color: C.onLime },
+  viewOffersButton: {},
+  viewOffersButtonText: {},
+
+  centered: { flex: 1, justifyContent: "center", alignItems: "center", padding: Spacing.xl },
+  emptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: C.lavenderSoft,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  viewOffersButton: {
-    backgroundColor: THEME.goldLight,
-    borderWidth: 1.2,
-    borderColor: THEME.goldBorder,
-    shadowOpacity: 0,
-    elevation: 0,
-  },
-  viewOffersButtonText: {
-    color: THEME.gold,
-    fontWeight: "800",
-  },
-  centered: { flex: 1, justifyContent: "center", alignItems: "center", padding: 20 },
-  emptyTitle: { fontSize: 16, fontWeight: "800", color: THEME.textDark, marginTop: 14 },
+  emptyTitle: { ...Type.title, color: C.text, marginTop: Spacing.md, textAlign: "center" },
   emptySubtitle: {
-    fontSize: 13,
-    color: THEME.textMuted,
+    ...Type.caption,
+    color: C.textMuted,
     textAlign: "center",
-    marginTop: 6,
-    lineHeight: 20,
+    marginTop: Spacing.xs,
+    lineHeight: 22,
   },
 });
