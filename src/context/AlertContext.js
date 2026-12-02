@@ -101,7 +101,7 @@ export function AlertProvider({ children }) {
           : {
               visible: true,
               title: "طلبات كثيرة",
-              message: "تم إرسال طلبات كثيرة خلال وقت قصير، من فضلك انتظري قليلاً ثم حاولي مرة أخرى.",
+              message: "تم إرسال طلبات كثيرة خلال وقت قصير، من فضلك انتظر قليلاً ثم حاول مرة أخرى.",
               type: "warning",
               buttons: [{ text: "حسناً" }],
             }

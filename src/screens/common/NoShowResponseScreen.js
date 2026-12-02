@@ -402,7 +402,7 @@ export default function NoShowResponseScreen({ navigation, route }) {
               <Ionicons name="shield-outline" size={26} color={THEME.primary} />
               <Text style={styles.alertTitle}>تم الإبلاغ عن عدم حضورك للجلسة</Text>
               <Text style={styles.alertDesc}>
-                سجّل الطرف الآخر أنك لم تحضر في موعد ومكان الجلسة المحدد. يمكنكِ الرد الآن وتوضيح موقفك تجنباً لاحتساب أي غرامات تقصير.
+                سجّل الطرف الآخر أنك لم تحضر في موعد ومكان الجلسة المحدد. يمكنك الرد الآن وتوضيح موقفك تجنباً لاحتساب أي غرامات تقصير.
               </Text>
             </View>
 

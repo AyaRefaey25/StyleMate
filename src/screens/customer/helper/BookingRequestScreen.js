@@ -436,9 +436,9 @@ export default function BookingRequestScreen({ navigation, route }) {
               <>
                 <TouchableOpacity style={styles.mapBtn} onPress={() => setShowMap(true)} activeOpacity={0.88}>
                   <Ionicons name="map-outline" size={20} color={AppColors.white} />
-                  <Text style={styles.mapBtnText}>اختاري مكان اللقاء من الخريطة</Text>
+                  <Text style={styles.mapBtnText}>اختار مكان اللقاء من الخريطة</Text>
                 </TouchableOpacity>
-                <Text style={styles.orText}>أو اكتبي العنوان يدوياً</Text>
+                <Text style={styles.orText}>أو اكتب العنوان يدوياً</Text>
                 <TextInput
                   placeholder="مثال: مول مصر، أمام بوابة 3، أو التجمع الخامس"
                   placeholderTextColor={C.muted}

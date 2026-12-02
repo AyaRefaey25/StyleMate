@@ -272,7 +272,7 @@ export default function GallaryScreen({ navigation }) {
       refreshCategories();
     } catch (err) {
       console.log("Delete item error:", err?.message);
-      showAlert("خطأ", "تعذر حذف القطعة، حاولي مرة أخرى.", { type: "error" });
+      showAlert("خطأ", "تعذر حذف القطعة، حاول مرة أخرى.", { type: "error" });
     } finally {
       setDeletingId(null);
     }
@@ -283,7 +283,7 @@ export default function GallaryScreen({ navigation }) {
 
     showAlert(
       "تفريغ الخزانة",
-      "هل أنتِ متأكدة من حذف جميع القطع من خزانتك؟ لا يمكن التراجع عن هذا الإجراء.",
+      "هل أنت متأكد من حذف جميع القطع من خزانتك؟ لا يمكن التراجع عن هذا الإجراء.",
       {
         type: "warning",
         buttons: [
@@ -556,7 +556,7 @@ export default function GallaryScreen({ navigation }) {
                 <Ionicons name="bulb-outline" size={24} color={C.lavender} />
                 <Text style={styles.emptyCategoryText}>
                   {wardrobe.length < 2
-                    ? "أضيفي قطعتين على الأقل ليقوم المساعد الذكي باقتراح إطلالاتك"
+                    ? "أضف قطعتين على الأقل ليقوم المساعد الذكي باقتراح إطلالاتك"
                     : "انقري على 'اقتراح جديد' لتوليد أطقم منسقة من خزانتك"}
                 </Text>
               </View>
@@ -566,7 +566,7 @@ export default function GallaryScreen({ navigation }) {
               <>
                 <View style={styles.sectionRow}>
                   <Text style={styles.sectionTitle}>قطع لم تُنسّق بعد</Text>
-                  <Text style={styles.sectionSubtitle}>جربي تنسيقها في إطلالة جديدة</Text>
+                  <Text style={styles.sectionSubtitle}>جرّب تنسيقها في إطلالة جديدة</Text>
                 </View>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalList}>
                   {unwornItems.map((item) => renderGarmentCard(item, { withDelete: false }))}
@@ -655,7 +655,7 @@ export default function GallaryScreen({ navigation }) {
         <View style={styles.modalBackdrop}>
           <View style={styles.actionModalCard}>
             <Text style={styles.actionModalTitle}>خيارات القطعة</Text>
-            <Text style={styles.actionModalSubtitle}>حددي الإجراء المطلوب لهذه القطعة</Text>
+            <Text style={styles.actionModalSubtitle}>حدد الإجراء المطلوب لهذه القطعة</Text>
 
             {FEATURES.ENABLE_VIRTUAL_TRY_ON && (
               <TouchableOpacity

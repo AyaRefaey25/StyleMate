@@ -54,7 +54,7 @@ function translateNotification(title = "", message = "") {
     // استخراج أي رقم موجود في الرسالة (مثلاً 1000 أو 600 أو 500)
     const priceMatch = cleanMsg.match(/\d+/);
     if (priceMatch) {
-      translatedMessage = `قدّم لكِ المنسق عرض سعر بقيمة ${priceMatch[0]} ج.م على طلبك.`;
+      translatedMessage = `قدّم لك المنسق عرض سعر بقيمة ${priceMatch[0]} ج.م على طلبك.`;
     } else {
       translatedMessage = "وصلك عرض سعر جديد من أحد المنسقين على طلبك.";
     }

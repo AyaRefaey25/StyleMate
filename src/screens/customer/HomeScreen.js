@@ -206,7 +206,7 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.banner}>
           <View style={styles.bannerText}>
             <Text style={styles.bannerTitle}>المساعد الذكي</Text>
-            <Text style={styles.bannerSubtitle}>نصايح فورية لتنسيق إطلالتك ومناسباتك الجاية</Text>
+            <Text style={styles.bannerSubtitle}>نصايح فورية لتنسيق إطلالتك ومناسباتك القادمة</Text>
             <TouchableOpacity style={styles.limePill} onPress={handleChatWithAI} activeOpacity={0.85}>
               <Ionicons name="sparkles" size={14} color={C.onLime} />
               <Text style={styles.limePillText}>اسأل المساعد</Text>
@@ -229,7 +229,7 @@ export default function HomeScreen({ navigation }) {
         ) : stylists.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons name="people-outline" size={24} color={C.lavender} />
-            <Text style={styles.emptyText}>مفيش مرافقين متاحين في منطقتك دلوقتي</Text>
+            <Text style={styles.emptyText}>مفيش مرافقين متاحين في منطقتك الان</Text>
           </View>
         ) : (
           <FlatList
@@ -250,8 +250,8 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.requestBanner}>
           <Image source={{ uri: REQUEST_BANNER_PHOTO }} style={styles.requestPhoto} />
           <View style={styles.requestText}>
-            <Text style={styles.requestTitle}>محتاجة مرافق؟</Text>
-            <Text style={styles.requestSubtitle}>انشري طلبك واستقبلي عروض من المرافقين مجاناً</Text>
+            <Text style={styles.requestTitle}>محتاج مرافق؟</Text>
+            <Text style={styles.requestSubtitle}>انشر طلبك واستقبل عروض من المرافقين مجاناً</Text>
             <TouchableOpacity style={styles.limePill} onPress={handlePostRequest} activeOpacity={0.85}>
               <Ionicons name="add" size={16} color={C.onLime} />
               <Text style={styles.limePillText}>انشر طلب</Text>

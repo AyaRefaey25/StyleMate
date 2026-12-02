@@ -63,7 +63,7 @@ const getOfferState = (offer) => {
 const OFFER_STATE_TEXT = {
   EXPIRED: { icon: "hourglass-outline", text: "انتهت صلاحية العرض لأن ميعاد الجلسة فات" },
   ACCEPTED: { icon: "checkmark-circle-outline", text: "تم قبول العرض ده" },
-  REJECTED: { icon: "close-circle-outline", text: "استبعدتي العرض ده" },
+  REJECTED: { icon: "close-circle-outline", text: "استبعدت العرض ده" },
   WITHDRAWN: { icon: "arrow-undo-outline", text: "المرافق سحب العرض ده" },
   CLOSED: { icon: "lock-closed-outline", text: "العرض ده اتقفل" },
 };
@@ -294,7 +294,7 @@ export default function OffersScreen({ navigation, route }) {
   // إلغاء الطلب كله من هنا، من غير ما العميلة تدوّر عليه في «طلباتي»
   const handleCancelRequest = () => {
     if (cancelling || !requestId) return;
-    showAlert("إلغاء الطلب", "متأكدة إنك عايزة تلغي الطلب ده؟ العروض اللي عليه هتتقفل.", {
+    showAlert("إلغاء الطلب", "متأكد إنك عايز تلغي الطلب ده؟ العروض اللي عليه هتتقفل.", {
       type: "warning",
       buttons: [
         { text: "رجوع", style: "cancel" },
@@ -304,12 +304,12 @@ export default function OffersScreen({ navigation, route }) {
             try {
               setCancelling(true);
               await cancelClientRequest(requestId);
-              showAlert("تم إلغاء الطلب", "تقدري دلوقتي تنشري طلب جديد.", {
+              showAlert("تم إلغاء الطلب", "تقدر دلوقتي تنشر طلب جديد.", {
                 type: "success",
                 onOk: () => navigation.navigate("ClientRequests"),
               });
             } catch (err) {
-              showAlert("تعذر إلغاء الطلب", getArabicErrorMessage(err, "حاولي تاني بعد شوية."), {
+              showAlert("تعذر إلغاء الطلب", getArabicErrorMessage(err, "حاول تاني بعد شوية."), {
                 type: "error",
               });
             } finally {
@@ -535,7 +535,7 @@ export default function OffersScreen({ navigation, route }) {
             <View style={styles.expiredNotice}>
               <Ionicons name="information-circle-outline" size={18} color={C.lavenderText} />
               <Text style={styles.expiredNoticeText}>
-                كل العروض انتهت لأن ميعاد الجلسة فات. الطلب لسه مفتوح وواخد مكانك، فألغيه من الزرار اللي تحت عشان تقدري تنشري طلب جديد بميعاد تاني.
+                كل العروض انتهت لأن ميعاد الجلسة فات. الطلب لسه مفتوح وواخد مكانك، فألغِه من الزرار اللي تحت عشان تقدر تنشر طلب جديد بميعاد تاني.
               </Text>
             </View>
           ) : null

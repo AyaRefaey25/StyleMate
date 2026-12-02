@@ -57,10 +57,10 @@ export const normalizeError = (err) => {
   const serverMessage = data?.message || data?.error?.message;
 
   if (status === 429) {
-    return new StylistError('quota', serverMessage || 'وصلتِ للحد الأقصى المتاح لباقتك.', status, data);
+    return new StylistError('quota', serverMessage || 'وصلت للحد الأقصى المتاح لباقتك.', status, data);
   }
   if (status === 401) {
-    return new StylistError('auth', 'انتهت الجلسة، من فضلك سجّلي الدخول مرة أخرى.', status, data);
+    return new StylistError('auth', 'انتهت الجلسة، من فضلك سجّل الدخول مرة أخرى.', status, data);
   }
   if (status === 403) {
     return new StylistError('forbidden', serverMessage || 'هذه الميزة غير متاحة في باقتك الحالية.', status, data);
@@ -69,13 +69,13 @@ export const normalizeError = (err) => {
     return new StylistError('not_found', serverMessage || 'لم يتم العثور على الطلب أو المحادثة.', status, data);
   }
   if (err?.code === 'ECONNABORTED') {
-    return new StylistError('timeout', 'استغرق الطلب وقتاً أطول من المتوقع. حاولي مرة أخرى.', status, data);
+    return new StylistError('timeout', 'استغرق الطلب وقتاً أطول من المتوقع. حاول مرة أخرى.', status, data);
   }
   if (!err?.response) {
-    return new StylistError('network', 'تعذر الاتصال بالخادم. تأكدي من الإنترنت وحاولي مرة أخرى.');
+    return new StylistError('network', 'تعذر الاتصال بالخادم. تأكد من الإنترنت وحاول مرة أخرى.');
   }
   if (status >= 500) {
-    return new StylistError('server', 'حدث خطأ في الخادم. حاولي مرة أخرى بعد قليل.', status, data);
+    return new StylistError('server', 'حدث خطأ في الخادم. حاول مرة أخرى بعد قليل.', status, data);
   }
   return new StylistError('unknown', serverMessage || 'حدث خطأ غير متوقع.', status, data);
 };
@@ -139,7 +139,7 @@ export const pollStylistRequest = async (requestId, { signal } = {}) => {
     await sleep(delay, signal);
 
     if (Date.now() - startedAt > POLL_MAX_MS) {
-      throw new StylistError('timeout', 'استغرق تجهيز الاقتراحات وقتاً أطول من المتوقع. حاولي مرة أخرى.');
+      throw new StylistError('timeout', 'استغرق تجهيز الاقتراحات وقتاً أطول من المتوقع. حاول مرة أخرى.');
     }
 
     try {

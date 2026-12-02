@@ -307,7 +307,7 @@ export default function ClientRequestsScreen({ navigation }) {
   const handleCancelRequest = (item) => {
     showAlert(
       "إلغاء الطلب",
-      "هل أنتِ متأكدة من إلغاء هذا الطلب؟",
+      "هل أنت متأكد من إلغاء هذا الطلب؟",
       {
         type: "warning",
         buttons: [
@@ -326,7 +326,7 @@ export default function ClientRequestsScreen({ navigation }) {
   const handleReactivateRequest = (item) => {
     showAlert(
       "إعادة تفعيل الطلب",
-      "هل ترغبين في إعادة تفعيل هذا الطلب واستقبال العروض مرة أخرى؟ (الحد الأقصى 3 مرات)",
+      "هل ترغب في إعادة تفعيل هذا الطلب واستقبال العروض مرة أخرى؟ (الحد الأقصى 3 مرات)",
       {
         type: "info",
         buttons: [
@@ -344,7 +344,7 @@ export default function ClientRequestsScreen({ navigation }) {
   const handleCloseRequest = (item) => {
     showAlert(
       "إغلاق الطلب نهائياً",
-      "سيتم إغلاق هذا الطلب نهائياً ولن يستقبل عروضاً جديدة. هل تريدين المتابعة؟",
+      "سيتم إغلاق هذا الطلب نهائياً ولن يستقبل عروضاً جديدة. هل تريد المتابعة؟",
       {
         type: "warning",
         buttons: [
@@ -692,9 +692,9 @@ export default function ClientRequestsScreen({ navigation }) {
           <View style={styles.emptyIconCircle}>
             <Ionicons name="calendar-outline" size={32} color={C.lavender} />
           </View>
-          <Text style={styles.emptyTitle}>لا توجد لديكِ طلبات حالية</Text>
+          <Text style={styles.emptyTitle}>لا توجد لديك طلبات حالية</Text>
           <Text style={styles.emptySubtitle}>
-            عندما تقومين بحجز موعد خاص أو نشر طلب عام ستتمكنين من متابعة حالة العروض هنا.
+            عندما تقوم بحجز موعد خاص أو نشر طلب عام ستتمكن من متابعة حالة العروض هنا.
           </Text>
         </View>
       ) : (

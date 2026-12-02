@@ -421,7 +421,7 @@ export default function CompanionHomeScreen({ navigation }) {
           >
             <Ionicons name="location-outline" size={18} color={AppColors.primary} />
             <Text style={styles.locationBannerText}>
-              فعّلي إذن الموقع ليظهر ملفك للعملاء القريبين منك
+              فعّل إذن الموقع ليظهر ملفك للعملاء القريبين منك
             </Text>
             {enablingLocation ? (
               <ActivityIndicator size="small" color={AppColors.primary} />

@@ -280,7 +280,7 @@ const [shapeModelId, setShapeModelId] = useState(null);
     }
 
     if (activeCanvasItems.length === 0) {
-      Alert.alert("اختاري قطعة", "حددي قطعة ملابس واحدة على الأقل من القائمة لتجربتها.");
+      Alert.alert("اختر قطعة", "حدد قطعة ملابس واحدة على الأقل من القائمة لتجربتها.");
       return;
     }
 
@@ -479,7 +479,7 @@ console.log("TRY-ON DATA CONTENT:", JSON.stringify(checkRes?.data, null, 2));
                   <Ionicons name="person-outline" size={28} color={AppColors.primary} />
                 </View>
                 <Text style={styles.emptyAvatarText}>إضافة مجسم الجسم (Shape Model)</Text>
-                <Text style={styles.emptyAvatarSub}>ارفعي صورتك لتجربة القطع عليها افتراضياً</Text>
+                <Text style={styles.emptyAvatarSub}>ارفع صورتك لتجربة القطع عليها افتراضياً</Text>
               </TouchableOpacity>
             )}
           </View>

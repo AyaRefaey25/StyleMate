@@ -92,7 +92,7 @@ export default function AddClothModal({ visible, onClose }) {
             <View style={styles.optionTexts}>
               <Text style={styles.optionTitle}>اختيار من الاستوديو</Text>
               <Text style={styles.optionSub}>
-                ارفعي صورة من ألبوم هاتفك لقطعتك المفضلة
+                ارفع صورة من ألبوم هاتفك لقطعتك المفضلة
               </Text>
             </View>
           </TouchableOpacity>

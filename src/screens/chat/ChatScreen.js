@@ -176,7 +176,7 @@ export default function ChatScreen({ route, navigation }) {
     setLoading(Boolean(activeBookingId));
 
     if (!activeBookingId) {
-      setChatError("تعذر تحديد المحادثة. أغلقي الشاشة وافتحيها من تفاصيل الحجز مرة أخرى.");
+      setChatError("تعذر تحديد المحادثة. أغلق الشاشة وافتحها من تفاصيل الحجز مرة أخرى.");
       setLoading(false);
     }
   }, [activeBookingId]);
@@ -520,7 +520,7 @@ export default function ChatScreen({ route, navigation }) {
 
             <TextInput
               style={styles.pillTextInput}
-              placeholder="اكتبي رسالتك هنا..."
+              placeholder="اكتب رسالتك هنا..."
               placeholderTextColor={AppColors.placeholder}
               value={inputText}
               onChangeText={setInputText}

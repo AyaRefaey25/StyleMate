@@ -413,7 +413,7 @@ export default function RequestDetailsScreen({ navigation, route }) {
       }
     };
 
-    showAlert("تأكيد الاعتذار", "هل ترغبين في الاعتذار عن هذا الموعد واستبعاده؟", {
+    showAlert("تأكيد الاعتذار", "هل ترغب في الاعتذار عن هذا الموعد واستبعاده؟", {
       type: "warning",
       buttons: [
         { text: "إلغاء", style: "cancel" },

@@ -657,7 +657,7 @@ function ChatComposer({
           <TextInput
             style={styles.input}
             placeholder={
-              quotaReached ? 'انتهت رسائل باقتك' : 'اسألي عن إطلالتك...'
+              quotaReached ? 'انتهت رسائل باقتك' : 'اسأل عن إطلالتك...'
             }
             placeholderTextColor={AppColors.placeholder}
             value={input}
@@ -817,7 +817,7 @@ function AIChatScreen({ navigation, route }) {
       setPendingImage({ previewUri: uri, uploadRef });
     } catch (err) {
       console.log('Error attaching image:', err?.message);
-      Alert.alert('خطأ', 'تعذر رفع الصورة، حاولي مرة أخرى.');
+      Alert.alert('خطأ', 'تعذر رفع الصورة، حاول مرة أخرى.');
     } finally {
       setIsUploadingImage(false);
     }
@@ -911,7 +911,7 @@ function AIChatScreen({ navigation, route }) {
     sendInFlightRef.current = true;
 
     const userMsgId = `${Date.now()}-user`;
-    const text = trimmed || 'قيّمي هذه القطعة من فضلك';
+    const text = trimmed || 'قيّم هذه القطعة من فضلك';
     const imageRef = pendingImage?.uploadRef || null;
 
     setOptimisticQuotaUsage((count) => count + 1);
@@ -959,7 +959,7 @@ function AIChatScreen({ navigation, route }) {
       Alert.alert('تم الحفظ', 'تم حفظ القطعة في خزانتك بنجاح.');
     } catch (err) {
       console.log('Error saving item from chat:', err?.response?.data || err?.message);
-      Alert.alert('خطأ', 'تعذر حفظ القطعة في الخزانة، حاولي مرة أخرى.');
+      Alert.alert('خطأ', 'تعذر حفظ القطعة في الخزانة، حاول مرة أخرى.');
     } finally {
       setSavingItemId(null);
     }
@@ -1014,7 +1014,7 @@ function AIChatScreen({ navigation, route }) {
           setMessages([buildWelcomeMessage()]);
           setConversationError(true);
         } else {
-          Alert.alert('خطأ', 'تعذر حذف المحادثة الحالية. حاولي مرة أخرى.');
+          Alert.alert('خطأ', 'تعذر حذف المحادثة الحالية. حاول مرة أخرى.');
         }
       } finally {
         setIsInitializing(false);
@@ -1045,7 +1045,7 @@ function AIChatScreen({ navigation, route }) {
         else delete next[key];
         return next;
       });
-      Alert.alert('خطأ', 'تعذر إرسال تقييمك. حاولي مرة أخرى.');
+      Alert.alert('خطأ', 'تعذر إرسال تقييمك. حاول مرة أخرى.');
     } finally {
       setFeedbackPendingByOutfitId((current) => {
         const next = { ...current };
@@ -1123,7 +1123,7 @@ function AIChatScreen({ navigation, route }) {
         {conversationError && (
           <View style={styles.conversationError}>
             <Text style={styles.conversationErrorText}>
-              تعذر تحميل المحادثة. اضغطي على زر التحديث للمحاولة مجدداً.
+              تعذر تحميل المحادثة. اضغط على زر التحديث للمحاولة مجدداً.
             </Text>
           </View>
         )}

@@ -363,7 +363,7 @@ export default function BookingRequestsScreen({ navigation }) {
           <View style={styles.centered}>
             <Ionicons name="mail-open-outline" size={48} color={THEME.border} />
             <Text style={styles.emptyTitle}>لا توجد طلبات جديدة حالياً</Text>
-            <Text style={styles.emptySub}>عندما يطلب أحد العملاء موعداً خاصاً معكِ سيظهر هنا.</Text>
+            <Text style={styles.emptySub}>عندما يطلب أحد العملاء موعداً خاصاً معك سيظهر هنا.</Text>
           </View>
         ) : (
           <FlatList

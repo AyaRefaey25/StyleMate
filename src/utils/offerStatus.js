@@ -17,7 +17,7 @@ const STATUS_INFO = {
   pending: { label: "عرضك في انتظار رد العميل", color: AppColors.warning, bg: AppColors.warningSoft, icon: "time-outline" },
   accepted: { label: "تم قبول عرضك", color: "#166534", bg: AppColors.successSoft, icon: "checkmark-circle-outline" },
   rejected: { label: "رفض العميل عرضك", color: AppColors.dangerDark, bg: AppColors.dangerSoft, icon: "close-circle-outline" },
-  withdrawn: { label: "سحبتِ عرضك", color: AppColors.gray500, bg: AppColors.gray100, icon: "arrow-undo-outline" },
+  withdrawn: { label: "سحبت عرضك", color: AppColors.gray500, bg: AppColors.gray100, icon: "arrow-undo-outline" },
   expired: { label: "انتهت صلاحية عرضك", color: AppColors.gray500, bg: AppColors.gray100, icon: "hourglass-outline" },
   closedOther: { label: "تم قبول عرض مرافق آخر", color: AppColors.gray500, bg: AppColors.gray100, icon: "lock-closed-outline" },
   closedCancelled: { label: "ألغى العميل هذا الطلب", color: AppColors.gray500, bg: AppColors.gray100, icon: "ban-outline" },

@@ -58,7 +58,7 @@ export default function ProcessClothScreen({ route, navigation }) {
   const showWardrobeLimitAlert = () => {
     const title = "سعة خزانتك اكتملت";
     const message =
-      "لقد وصلتِ للحد الأقصى في باقتك الحالية. يمكنكِ حذف بعض القطع لتفريغ مساحة، أو الاطلاع على الباقات المتاحة لزيادة سعة الخزانة.";
+      "لقد وصلت للحد الأقصى في باقتك الحالية. يمكنك حذف بعض القطع لتفريغ مساحة، أو الاطلاع على الباقات المتاحة لزيادة سعة الخزانة.";
     const openPlans = () => navigation.navigate("SubscriptionPlans");
 
     if (Platform.OS === "web") {
@@ -102,7 +102,7 @@ const uploadRef = await uploadImageToCloudinary(processedUri, "wardrobe");
       }
 
       const serverMessage =
-        getArabicErrorMessage(error, "تعذر حفظ القطعة، تأكدي من الاتصال بالخادم.");
+        getArabicErrorMessage(error, "تعذر حفظ القطعة، تأكد من الاتصال بالخادم.");
       showAlert("تعذر الحفظ", serverMessage);
     } finally {
       setIsSaving(false);
@@ -145,7 +145,7 @@ const uploadRef = await uploadImageToCloudinary(processedUri, "wardrobe");
 
         {!isProcessing && (
           <View style={styles.actionSection}>
-            <Text style={styles.sectionLabel}>حددي قسم القطعة في الخزانة:</Text>
+            <Text style={styles.sectionLabel}>حدد قسم القطعة في الخزانة:</Text>
             <View style={styles.categoryChipsGrid}>
               {CATEGORIES.map((cat) => {
                 const isSelected = selectedCategory === cat.id;

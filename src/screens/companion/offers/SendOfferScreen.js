@@ -172,7 +172,7 @@ export default function SendOfferScreen({ navigation, route }) {
       if (status === 400 && /maximum/i.test(serverMsg || "")) {
         showAlert(
           "العرض مرسل مسبقاً",
-          "أنتِ أرسلتِ عرضاً على هذا الطلب بالفعل.",
+          "لقد أرسلت عرضاً على هذا الطلب بالفعل.",
           {
             type: "warning",
             onOk: () => navigation.goBack(),
