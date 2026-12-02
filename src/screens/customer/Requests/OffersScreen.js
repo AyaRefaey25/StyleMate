@@ -25,6 +25,7 @@ import { formatAverageRating, getRatingSummary } from "../../../utils/reviewUtil
 
 import { getArabicErrorMessage } from "../../../utils/errorMessages";
 import BackButton from "../../../components/shared/BackButton";
+import { FEATURES } from "../../../config/appMode";
 const LUXURY_PALETTE = {
   primary: "#7C313D",
   primaryLight: "#FAF3F5",
@@ -475,6 +476,8 @@ export default function OffersScreen({ navigation, route }) {
         </Text>
       </View>
 
+      {/* أكواد الخصم موجودة في v1 بس (في الديمو الدفع كاش ومفيش /coupons) */}
+      {FEATURES.coupons ? (
       <View style={styles.couponBar}>
         <TouchableOpacity
           style={styles.applyCouponBtn}
@@ -498,6 +501,7 @@ export default function OffersScreen({ navigation, route }) {
           textAlign="right"
         />
       </View>
+      ) : null}
 
       {renderBody()}
     </SafeAreaView>

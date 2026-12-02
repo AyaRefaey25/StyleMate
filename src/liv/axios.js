@@ -1,9 +1,7 @@
 import axios from "axios";
 import { getAccessToken, getRefreshToken, saveTokens, clearTokens } from "./tokenStorage";
-
-const API_BASE_URL =
-  process.env.EXPO_PUBLIC_API_URL ||
-  "https://api.murafiq-app.tech/api/demo";
+// عنوان السيرفر وأنهي روتات موجودة بيتحددوا من نسخة التطبيق (demo أو v1)
+import { API_BASE_URL, APP_MODE, isRouteAvailable } from "../config/appMode";
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -31,6 +29,16 @@ const withOwnConfig = (sharedResult, config) =>
   Object.assign(Object.create(Object.getPrototypeOf(sharedResult)), sharedResult, { config });
 
 axiosInstance.defaults.adapter = (config) => {
+  // روت مش موجود في النسخة دي (مثلاً الدفع الأونلاين في الديمو): منبعتش الطلب أصلاً.
+  // الخطأ ده getArabicErrorMessage بتحوّله لـ "الميزة دي مش متاحة في النسخة التجريبية".
+  if (!isRouteAvailable(config.url)) {
+    if (__DEV__) console.warn(`[API] ✋ ${config.url} غير موجود في نسخة ${APP_MODE}، الطلب ما اتبعتش`);
+    const error = new Error(`Route not available in ${APP_MODE} mode`);
+    error.code = "NOT_IN_APP_MODE";
+    error.config = config;
+    return Promise.reject(error);
+  }
+
   const canShare =
     String(config.method || "get").toLowerCase() === "get" &&
     !config.signal &&
@@ -90,6 +98,9 @@ const notifyRateLimited = (error) => {
   const url = error?.config?.url || "";
   // شاشات المساعد الذكي والدخول بتعرض رسالة الحصة/الخطأ بنفسها
   if (url.includes("/ai/") || url.includes("/auth/")) return;
+  // السيرفر بيرجّع 429 كمان لما اليوزر يخلّص حد باقته (زي عدد الطلبات في اليوم).
+  // ده مش "طلبات كتير"، والشاشة بتعرض رسالته الصح بنفسها (getArabicErrorMessage)
+  if (/quota|exceeded for/i.test(error?.response?.data?.message || "")) return;
   const now = Date.now();
   if (now - lastRateLimitNoticeAt < RATE_LIMIT_NOTICE_MS) return;
   lastRateLimitNoticeAt = now;

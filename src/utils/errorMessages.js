@@ -6,6 +6,7 @@
  *   catch (err) { showAlert("فشل إرسال الطلب", getArabicErrorMessage(err, "تعذر إرسال الطلب.")); }
  *   الرسالة التانية (fallback) بتظهر لو مفيش رسالة أدق منها.
  */
+import { IS_DEMO } from "../config/appMode";
 
 // رسايل السيرفر الإنجليزي اللي اليوزر ممكن يشوفها، وترجمتها.
 // بندوّر بجزء من الجملة (مش الجملة كلها)، عشان لو السيرفر غيّر كلمة صغيرة تفضل الترجمة شغالة.
@@ -30,7 +31,58 @@ const KNOWN_MESSAGES = [
   [/reviews can only be submitted for completed/i, "يمكن التقييم بعد اكتمال الحجز فقط."],
   [/14-day window/i, "انتهت مدة التقييم (14 يوماً من الحجز)."],
   [/already submitted a review/i, "قيّمت هذا الحجز من قبل."],
+  // الطلبات والعروض
+  [/target stylist is not identity-verified/i, "هذا المرافق لم يوثّق هويته بعد، لذلك لا يمكن حجزه حالياً."],
+  [/target stylist has not completed onboarding/i, "هذا المرافق لم يُكمل ملفه بعد، لذلك لا يمكن حجزه حالياً."],
+  [/no longer open for offers|request is no longer open/i, "هذا الطلب لم يعد متاحاً لتقديم العروض."],
+  [/maximum of 1 offer per request/i, "قدّمت عرضاً على هذا الطلب بالفعل."],
+  [/offer has expired/i, "انتهت صلاحية هذا العرض."],
 ];
+
+// رسايل حدود الباقة (عدد الطلبات أو العروض أو الرسائل). السيرفر بيقول فيها "Upgrade your plan"،
+// بس في الديمو مفيش ترقية، فمنقولش لليوزر يرقّي حاجة مش موجودة.
+const UPGRADE_HINT = IS_DEMO ? "" : " يمكنك ترقية باقتك من صفحة الباقات.";
+
+// بيطلّع الرقم من رسالة السيرفر: "capacity reached (1)" أو "Your limit is 5/day"
+const getLimit = (message) => {
+  const match = String(message).match(/\((\d+)\)|limit is (\d+)/i);
+  return match ? Number(match[1] || match[2]) : null;
+};
+
+function getPlanLimitMessage(serverMessage = "") {
+  const limit = getLimit(serverMessage);
+  const limitText = limit ? ` (${limit})` : "";
+
+  if (/active request capacity reached/i.test(serverMessage)) {
+    return (
+      `وصلت للحد الأقصى من الطلبات النشطة في نفس الوقت${limitText}. ` +
+      "انتظر رد المرافق على طلبك الحالي، أو ألغِه من «طلباتي» ثم أرسل الطلب الجديد." +
+      UPGRADE_HINT
+    );
+  }
+  if (/active offer capacity reached/i.test(serverMessage)) {
+    return (
+      `وصلت للحد الأقصى من العروض المعلّقة${limitText}. انتظر رد العملاء أو اسحب عرضاً قديماً من «عروضي».` +
+      UPGRADE_HINT
+    );
+  }
+  if (/exceeded for requests\.daily/i.test(serverMessage)) {
+    return `وصلت للحد اليومي لنشر الطلبات في باقتك${limitText}. يمكنك المحاولة غداً.` + UPGRADE_HINT;
+  }
+  if (/exceeded for offers\.daily/i.test(serverMessage)) {
+    return `وصلت للحد اليومي لإرسال العروض في باقتك${limitText}. يمكنك المحاولة غداً.` + UPGRADE_HINT;
+  }
+  if (/exceeded for ai\.messages|ai message quota/i.test(serverMessage)) {
+    return "انتهت رسائل المنسق الذكي المتاحة في باقتك." + UPGRADE_HINT;
+  }
+  if (/exceeded for wardrobe/i.test(serverMessage)) {
+    return `وصلت للحد الأقصى لقطع الخزانة في باقتك${limitText}.` + UPGRADE_HINT;
+  }
+  if (/quota|exceeded for/i.test(serverMessage)) {
+    return "وصلت للحد المسموح به في باقتك." + UPGRADE_HINT;
+  }
+  return null;
+}
 
 // رسالة لكل رقم خطأ (status code) معروف
 const STATUS_MESSAGES = {
@@ -44,11 +96,15 @@ const STATUS_MESSAGES = {
 const SERVER_ERROR = "الخادم يواجه مشكلة مؤقتة، حاول مرة أخرى بعد قليل.";
 const NETWORK_ERROR = "تعذر الاتصال بالإنترنت، تأكد من الاتصال وحاول مرة أخرى.";
 const DEFAULT_ERROR = "حدث خطأ غير متوقع، حاول مرة أخرى.";
+const NOT_IN_DEMO = "هذه الميزة غير متاحة في النسخة التجريبية الحالية.";
 
 // هل النص فيه حروف عربي؟ (عشان نعرض رسالة السيرفر لو هي أصلاً عربي)
 const isArabic = (text) => typeof text === "string" && /[؀-ۿ]/.test(text);
 
 export function getArabicErrorMessage(err, fallback = DEFAULT_ERROR) {
+  // ميزة مش موجودة في النسخة دي (التطبيق نفسه وقّف الطلب، شوفي config/appMode.js)
+  if (err?.code === "NOT_IN_APP_MODE") return NOT_IN_DEMO;
+
   // الطلب اتبعت ومفيش رد = مشكلة إنترنت
   if (!err?.response) {
     return err?.request || err?.message === "Network Error" ? NETWORK_ERROR : fallback;
@@ -56,6 +112,10 @@ export function getArabicErrorMessage(err, fallback = DEFAULT_ERROR) {
 
   const status = err.response.status;
   const serverMessage = err.response.data?.message;
+
+  // حد الباقة (السيرفر بيرجّعه 403 أو 429): رسالة توضّح الحد وإيه اللي اليوزر يقدر يعمله
+  const planLimit = getPlanLimitMessage(serverMessage);
+  if (planLimit) return planLimit;
 
   // 429 دايماً رسالتنا احنا، حتى لو السيرفر بعت حاجة (رسالته فيها IP)
   if (status === 429) return STATUS_MESSAGES[429];

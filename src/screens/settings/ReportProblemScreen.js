@@ -36,8 +36,6 @@ export default function ReportProblemScreen({ navigation, route }) {
 
   // حقول الإلغاء
   const [cancelReason, setCancelReason] = useState("");
-  const [quoteLoading, setQuoteLoading] = useState(false);
-  const [cancellationQuote, setCancellationQuote] = useState(null);
 
   // حقول النزاع / البلاغ العام والأدلة
   const [description, setDescription] = useState("");
@@ -99,21 +97,7 @@ export default function ReportProblemScreen({ navigation, route }) {
     if (bookingId) fetchDispute();
   }, [bookingId]);
 
-  // 1. حساب غرامة واسترداد الإلغاء (Swagger: GET /bookings/{id}/cancellation-quote)
-  const handleGetCancellationQuote = async () => {
-    setQuoteLoading(true);
-    try {
-      const res = await axiosInstance.get(`/bookings/${bookingId}/cancellation-quote`);
-      const data = res?.data?.data || res?.data;
-      setCancellationQuote(data);
-    } catch (err) {
-      showAlert("تنبيه", getArabicErrorMessage(err, "تعذر احتساب الرسوم حالياً"));
-    } finally {
-      setQuoteLoading(false);
-    }
-  };
-
-  // 2. تأكيد الإلغاء (Swagger: PATCH /bookings/{id}/cancel)
+  // تأكيد الإلغاء (PATCH /bookings/{id}/cancel). مفيش رسوم إلغاء: الدفع كاش وقت المقابلة
   const handleConfirmCancel = async () => {
     if (!cancelReason.trim()) {
       showAlert("تنبيه", "يرجى كتابة سبب الإلغاء بوضوح");
@@ -124,7 +108,7 @@ export default function ReportProblemScreen({ navigation, route }) {
       await axiosInstance.patch(`/bookings/${bookingId}/cancel`, {
         reason: cancelReason.trim(),
       });
-      showAlert("تم الإلغاء", "تم إلغاء الحجز وتطبيق بنود الاسترداد المعتمدة.", () => {
+      showAlert("تم الإلغاء", "تم إلغاء الحجز بنجاح.", () => {
         navigation.navigate("Home");
       });
     } catch (err) {
@@ -346,32 +330,12 @@ export default function ReportProblemScreen({ navigation, route }) {
         {/* ================= تبويب الإلغاء ================= */}
         {activeTab === "cancel" && (
           <View style={styles.card}>
-            <TouchableOpacity
-              style={styles.quoteBtn}
-              onPress={handleGetCancellationQuote}
-              disabled={quoteLoading}
-            >
-              {quoteLoading ? (
-                <ActivityIndicator size="small" color="#7C313D" />
-              ) : (
-                <>
-                  <Ionicons name="calculator-outline" size={18} color="#7C313D" />
-                  <Text style={styles.quoteBtnText}>عرض نسبة الاسترداد والغرامة المتوقعة</Text>
-                </>
-              )}
-            </TouchableOpacity>
-
-            {cancellationQuote && (
-              <View style={styles.quoteBox}>
-                <Text style={styles.quoteTitle}>تقرير احتساب رسوم الإلغاء:</Text>
-                <Text style={styles.quoteRow}>
-                  • قيمة الغرامة: {cancellationQuote?.penaltyFee || cancellationQuote?.fee || 0} ج.م
-                </Text>
-                <Text style={styles.quoteRow}>
-                  • المسترد إليك: {cancellationQuote?.refundAmount || cancellationQuote?.refund || 0} ج.م
-                </Text>
-              </View>
-            )}
+            {/* الإلغاء بدون رسوم (الدفع كاش وقت المقابلة)، فمفيش حساب غرامة أو استرداد */}
+            <View style={styles.quoteBox}>
+              <Text style={styles.quoteRow}>
+                الإلغاء متاح قبل بدء الجلسة وبدون أي رسوم، لأن الدفع يكون نقداً عند المقابلة. لا يمكن الإلغاء بعد تسجيل أي طرف لحضوره.
+              </Text>
+            </View>
 
             <Text style={styles.label}>سبب إلغاء الموعد *</Text>
             <TextInput

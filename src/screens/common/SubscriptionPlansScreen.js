@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useContext } from "react";
 import {
   View,
   Text,
@@ -8,21 +8,40 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  Linking,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import axiosInstance from "../../liv/axios";
+import { AuthContext } from "../../context/AuthContext";
 
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import BackButton from "../../components/shared/BackButton";
-// قراءة مرحلة التطبيق (V1 أو V2)
-const APP_STAGE = process.env.EXPO_PUBLIC_APP_STAGE || "V1";
+// الترقية للباقات المدفوعة موجودة في v1 بس (شوفي config/appMode.js)
+import { FEATURES } from "../../config/appMode";
+
+// حدود الباقة اللي بنعرضها لليوزر (الأسماء دي زي ما السيرفر بيبعتها في entitlements)
+const LIMIT_LABELS = [
+  ["requests.active", (n) => `${n} طلب نشط في نفس الوقت`],
+  ["requests.daily", (n) => `${n} طلب جديد يومياً`],
+  ["offers.daily", (n) => `${n} عرض يومياً`],
+  ["ai.messages.lifetime", (n) => `${n} رسالة للمنسق الذكي`],
+  ["ai.messages.daily", (n) => `${n} رسالة يومياً للمنسق الذكي`],
+  ["wardrobe.photos.max", (n) => `حتى ${n} قطعة في الخزانة`],
+];
+
+const describeLimits = (entitlements = {}) =>
+  LIMIT_LABELS.filter(([key]) => Number.isFinite(Number(entitlements?.[key])) && entitlements?.[key] !== null)
+    .map(([key, label]) => label(Number(entitlements[key])));
 
 export default function SubscriptionPlansScreen({ navigation }) {
   const [plans, setPlans] = useState([]);
   const [mySubscription, setMySubscription] = useState(null);
   const [loading, setLoading] = useState(true);
   const [subscribingId, setSubscribingId] = useState(null);
+  // باقات العميل غير باقات المرافق، فبنبعت الدور عشان السيرفر يرجّع باقات اليوزر بس
+  const { user } = useContext(AuthContext);
+  const role = String(user?.role || "").toLowerCase() === "stylist" ? "stylist" : "client";
 
   const showAlert = (title, msg) => {
     if (Platform.OS === "web") window.alert(`${title}\n${msg}`);
@@ -33,7 +52,7 @@ export default function SubscriptionPlansScreen({ navigation }) {
     const fetchPlansAndSub = async () => {
       try {
         const [plansRes, subRes] = await Promise.allSettled([
-          axiosInstance.get("/subscriptions/plans"),
+          axiosInstance.get("/subscriptions/plans", { params: { role } }),
           axiosInstance.get("/subscriptions/me"),
         ]);
 
@@ -53,18 +72,19 @@ export default function SubscriptionPlansScreen({ navigation }) {
     };
 
     fetchPlansAndSub();
-  }, []);
+  }, [role]);
 
   const handleSelectPlan = async (plan) => {
-    if (APP_STAGE === "V1") {
+    // الديمو: مفيش ترقية (السيرفر نفسه بيخلّي كل الحسابات على الباقة المجانية)
+    if (!FEATURES.subscriptionUpgrade) {
       showAlert(
-        "نسخة الديمو (V1)",
-        "أنتِ حالياً على الباقة التجريبية المفتوحة بالكامل. ستتوفر بوابات الدفع الإلكتروني والترقية في الإصدار الثاني (V2)."
+        "النسخة التجريبية",
+        "كل الحسابات حالياً على الباقة المجانية. الترقية للباقات المدفوعة ستتوفر في الإصدار الكامل من التطبيق."
       );
       return;
     }
 
-    // تدفق V2: بوابة الدفع عبر Paymob
+    // v1: الدفع عن طريق Paymob، بيفتح صفحة الدفع في المتصفح
     try {
       setSubscribingId(plan._id || plan.id);
       const res = await axiosInstance.post("/subscriptions/checkout", {
@@ -72,7 +92,7 @@ export default function SubscriptionPlansScreen({ navigation }) {
       });
       const checkoutUrl = res?.data?.data?.paymentUrl || res?.data?.paymentUrl;
       if (checkoutUrl) {
-        navigation.navigate("PaymentWebView", { url: checkoutUrl });
+        await Linking.openURL(checkoutUrl);
       }
     } catch (err) {
       showAlert("خطأ", getArabicErrorMessage(err, "تعذر بدء جلسة الترقية"));
@@ -94,78 +114,69 @@ export default function SubscriptionPlansScreen({ navigation }) {
         <View style={styles.currentCard}>
           <Text style={styles.currentLabel}>باقتك الحالية</Text>
           <Text style={styles.currentPlanName}>
-            {mySubscription?.plan?.name || mySubscription?.planName || "الباقة الأساسية (مجانية)"}
+            {mySubscription?.plan?.name || "الباقة المجانية"}
           </Text>
-          <Text style={styles.currentDetails}>
-            متاح: {mySubscription?.entitlements?.maxActiveRequests || 3} طلبات نشطة • دعم مباشر
-          </Text>
+          {/* الحدود الحقيقية من السيرفر (مش أرقام ثابتة في الكود) */}
+          {describeLimits(mySubscription?.entitlements).map((line) => (
+            <Text key={line} style={styles.currentDetails}>• {line}</Text>
+          ))}
         </View>
 
-        <Text style={styles.sectionTitle}>اختر الباقة المناسبة لاحتياجاتك</Text>
+        {!FEATURES.subscriptionUpgrade ? (
+          <View style={styles.demoNote}>
+            <Ionicons name="information-circle-outline" size={18} color="#7C313D" />
+            <Text style={styles.demoNoteText}>
+              أنت على النسخة التجريبية: كل الحسابات على الباقة المجانية، والترقية ستتوفر في الإصدار الكامل.
+            </Text>
+          </View>
+        ) : null}
+
+        <Text style={styles.sectionTitle}>الباقات</Text>
 
         {loading ? (
           <ActivityIndicator color="#7C313D" style={{ marginTop: 30 }} />
         ) : plans.length === 0 ? (
-          /* عرض خطط افتراضية إذا كانت قاعدة البيانات فارغة في الديمو */
-          <View style={styles.plansWrap}>
-            {[
-              {
-                id: "free",
-                name: "الباقة المجانية (Free)",
-                price: "0 ج.م",
-                features: ["نشر حتى 3 طلبات مرافقة", "محادثات مباشرة غير محدودة", "دفع كاش عند المقابلة"],
-                isCurrent: true,
-              },
-              {
-                id: "pro",
-                name: "الباقة المميزة (VIP)",
-                price: "199 ج.م / شهر",
-                features: ["طلبات مرافقة مفتوحة", "أولوية ظهور لخبراء المظهر", "تنسيق إطلالات الذكاء الاصطناعي"],
-                isCurrent: false,
-              },
-            ].map((p) => (
-              <View key={p.id} style={[styles.planCard, p.id === "pro" && styles.vipCard]}>
+          <Text style={styles.emptyText}>لا توجد باقات متاحة حالياً.</Text>
+        ) : (
+          plans.map((p) => {
+            const planId = p._id || p.id;
+            const price = Number(p.priceEgp ?? p.price ?? 0);
+            const isCurrent =
+              (p.code && p.code === mySubscription?.subscription?.planCode) ||
+              (planId && planId === (mySubscription?.plan?._id || mySubscription?.plan?.id));
+            const canSelect = FEATURES.subscriptionUpgrade && !isCurrent;
+            return (
+              <View key={planId || p.code} style={styles.planCard}>
                 <Text style={styles.planName}>{p.name}</Text>
-                <Text style={styles.planPrice}>{p.price}</Text>
-
+                <Text style={styles.planPrice}>{price > 0 ? `${price} ج.م / شهر` : "مجانية"}</Text>
                 <View style={styles.featuresList}>
-                  {p.features.map((f, i) => (
-                    <View key={i} style={styles.featureRow}>
+                  {describeLimits(p.entitlements).map((line) => (
+                    <View key={line} style={styles.featureRow}>
                       <Ionicons name="checkmark-circle" size={16} color="#7C313D" />
-                      <Text style={styles.featureText}>{f}</Text>
+                      <Text style={styles.featureText}>{line}</Text>
                     </View>
                   ))}
                 </View>
-
                 <TouchableOpacity
-                  style={[styles.planBtn, p.isCurrent && styles.planBtnCurrent]}
+                  style={[styles.planBtn, !canSelect && styles.planBtnCurrent]}
                   onPress={() => handleSelectPlan(p)}
+                  disabled={isCurrent || subscribingId === planId}
                 >
-                  <Text style={[styles.planBtnText, p.isCurrent && styles.planBtnCurrentText]}>
-                    {p.isCurrent ? "باقتك الحالية" : "ترقية الآن"}
-                  </Text>
+                  {subscribingId === planId ? (
+                    <ActivityIndicator color="#fff" size="small" />
+                  ) : (
+                    <Text style={[styles.planBtnText, !canSelect && styles.planBtnCurrentText]}>
+                      {isCurrent
+                        ? "باقتك الحالية"
+                        : FEATURES.subscriptionUpgrade
+                          ? "اختيار الباقة"
+                          : "متاحة في الإصدار الكامل"}
+                    </Text>
+                  )}
                 </TouchableOpacity>
               </View>
-            ))}
-          </View>
-        ) : (
-          plans.map((p) => (
-            <View key={p._id || p.id} style={styles.planCard}>
-              <Text style={styles.planName}>{p.name}</Text>
-              <Text style={styles.planPrice}>{p.price} ج.م / شهر</Text>
-              <TouchableOpacity
-                style={styles.planBtn}
-                onPress={() => handleSelectPlan(p)}
-                disabled={subscribingId === (p._id || p.id)}
-              >
-                {subscribingId === (p._id || p.id) ? (
-                  <ActivityIndicator color="#fff" size="small" />
-                ) : (
-                  <Text style={styles.planBtnText}>اختيار الباقة</Text>
-                )}
-              </TouchableOpacity>
-            </View>
-          ))
+            );
+          })
         )}
       </ScrollView>
     </SafeAreaView>
@@ -197,6 +208,17 @@ const styles = StyleSheet.create({
   currentDetails: { color: "#FAF3F5", fontSize: 12, textAlign: "right", marginTop: 8 },
   sectionTitle: { fontSize: 15, fontWeight: "800", color: "#1F1A1B", textAlign: "right", marginBottom: 14 },
   plansWrap: { gap: 14 },
+  demoNote: {
+    flexDirection: "row-reverse",
+    alignItems: "flex-start",
+    gap: 8,
+    backgroundColor: "#F6ECE9",
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 18,
+  },
+  demoNoteText: { flex: 1, fontSize: 12.5, lineHeight: 19, color: "#54131E", textAlign: "right", fontWeight: "600" },
+  emptyText: { fontSize: 13, color: "#6B6264", textAlign: "center", marginTop: 20 },
   planCard: {
     backgroundColor: "#fff",
     borderRadius: 20,

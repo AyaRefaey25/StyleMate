@@ -23,6 +23,7 @@ import { AuthContext } from "../../context/AuthContext";
 import { getArabicErrorMessage } from "../../utils/errorMessages";
 import { DATE_LOCALE } from "../../utils/locale";
 import BackButton from "../../components/shared/BackButton";
+import { FEATURES } from "../../config/appMode";
 export default function EarningsScreen({ navigation }) {
   const { user } = useContext(AuthContext);
 
@@ -55,6 +56,8 @@ export default function EarningsScreen({ navigation }) {
   };
 
   const fetchPayoutAccount = async () => {
+    // حساب استلام المستحقات موجود في v1 بس (في الديمو المرافق بياخد فلوسه كاش من العميل)
+    if (!FEATURES.payouts) return;
     try {
       const res = await axiosInstance.get("/payouts/account");
       const acc = res?.data?.data || res?.data || {};
@@ -298,28 +301,33 @@ export default function EarningsScreen({ navigation }) {
               <View style={styles.walletPass}>
                 <View style={styles.passHeaderRow}>
                   <View style={styles.passChip}>
-                    <Ionicons name="shield-checkmark" size={14} color="#DFCEB4" />
-                    <Text style={styles.passChipText}>محفظة آمنة</Text>
+                    <Ionicons name={FEATURES.payouts ? "shield-checkmark" : "cash-outline"} size={14} color="#DFCEB4" />
+                    <Text style={styles.passChipText}>{FEATURES.payouts ? "محفظة آمنة" : "الدفع نقداً عند المقابلة"}</Text>
                   </View>
                   <Text style={styles.passBrand}>Murafiq Pay</Text>
                 </View>
 
                 <View style={styles.passAmountBlock}>
-                  <Text style={styles.passAmountLabel}>الرصيد المتاح للسحب الفوري</Text>
+                  <Text style={styles.passAmountLabel}>
+                    {FEATURES.payouts ? "الرصيد المتاح للسحب الفوري" : "أرباحك من الجلسات المكتملة"}
+                  </Text>
                   <View style={styles.passAmountRow}>
                     <Text style={styles.passCurrency}>ج.م</Text>
                     <Text style={styles.passAmountNumber}>{stats.availableBalance}</Text>
                   </View>
                 </View>
 
-                <TouchableOpacity
-                  style={styles.passActionBtn}
-                  activeOpacity={0.85}
-                  onPress={() => navigation.navigate("PayoutSettings")}
-                >
-                  <Ionicons name="card-outline" size={17} color="#1F1A1B" />
-                  <Text style={styles.passActionText}>إعداد وسيلة استلام المستحقات</Text>
-                </TouchableOpacity>
+                {/* إعداد حساب استلام المستحقات: v1 بس */}
+                {FEATURES.payouts ? (
+                  <TouchableOpacity
+                    style={styles.passActionBtn}
+                    activeOpacity={0.85}
+                    onPress={() => navigation.navigate("PayoutSettings")}
+                  >
+                    <Ionicons name="card-outline" size={17} color="#1F1A1B" />
+                    <Text style={styles.passActionText}>إعداد وسيلة استلام المستحقات</Text>
+                  </TouchableOpacity>
+                ) : null}
               </View>
 
               {/* بطاقات الإحصائيات المختصرة */}
@@ -329,7 +337,9 @@ export default function EarningsScreen({ navigation }) {
                     <Ionicons name="hourglass-outline" size={17} color="#B45309" />
                   </View>
                   <Text style={styles.statValue}>{stats.escrowBalance} ج.م</Text>
-                  <Text style={styles.statLabel}>معلق بالوساطة (Escrow)</Text>
+                  <Text style={styles.statLabel}>
+                    {FEATURES.payouts ? "معلق بالوساطة (Escrow)" : "جلسات لم تكتمل بعد"}
+                  </Text>
                 </View>
 
                 <View style={styles.statBox}>
