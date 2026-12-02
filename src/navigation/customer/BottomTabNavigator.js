@@ -1,6 +1,7 @@
 /**
- * BottomTabNavigator.js - Custom Editorial Tab Bar (Customer)
- * تطبيق الهوية البصرية الرسمية (البورجندي، العاجي، الفحمي)
+ * BottomTabNavigator.js - شريط التنقل اللي تحت (العميل)
+ * التصميم الجديد: شريط أسود مدوّر من فوق، وفيه انحناءة مقطوعة تحت الصفحة المفتوحة،
+ * والصفحة المفتوحة دايرة ليموني قاعدة جوه الانحناءة دي (زي زرار الهوم في التصميم)
  */
 import React, { useState, useContext } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
@@ -25,6 +26,7 @@ import CategoryDetailScreen from '../../screens/customer/wardrobe/CategoryDetail
 import ProcessClothScreen from '../../screens/customer/wardrobe/ProcessClothScreen';
 import PlannerStackNavigator from './PlannerStackNavigator';
 import AddClothModal from '../../screens/customer/wardrobe/AddClothModal';
+import AddActionSheet from '../../components/AddActionSheet';
 import AIChatScreen from '../../screens/chat/AIChatScreen';
 import MessagesStackNavigator from '../MessagesStackNavigator';
 import ProfileStackNavigator from './ProfileStackNavigator';
@@ -38,51 +40,57 @@ import { AuthContext } from '../../context/AuthContext';
 
 // استيراد أداة الحماية الخاصة بالضيوف التي أنشأناها
 import { withGuestGuard } from '../../components/GuestPrompt';
-import { AppColors } from "../../styles/colors";
+import { TrialColors as C } from "../../styles/colors";
+import { Fonts } from "../../styles/design";
 
 const Tab = createBottomTabNavigator();
 const WardrobeStack = createNativeStackNavigator();
 const RootStack = createNativeStackNavigator();
 
-const PRIMARY_BURGUNDY = AppColors.primary;
-const MUTED_WARM = AppColors.textSubtle;
-const BG_IVORY = AppColors.background;
-
 /* ───────────── أبعاد شريط التنقل ───────────── */
-const BAR_H = 64;       // ارتفاع الشريط الأبيض
-const FAB = 56;         // قطر زر +
-const FAB_LIFT = 24;    // ارتفاع الزر فوق الشريط
-const CENTER_W = 92;    // عرض الخانة الوسطى
-const NOTCH_HALF = 46;  // نصف عرض القطع
-const NOTCH_DEPTH = 36; // عمق القطع
+const BAR_H = 66;         // ارتفاع الشريط الأسود
+const ACTIVE_SIZE = 56;   // قطر الدايرة الليموني
+const TOP_SPACE = 32;     // مساحة فوق الشريط، الدايرة الليموني طالعة فيها
+const NOTCH_HALF = 44;    // نص عرض الانحناءة المقطوعة (بالكتف الناعم)
+const NOTCH_DEPTH = 36;   // عمق الانحناءة: أعمق من نص الدايرة شوية، فيبان فراغ أبيض حواليها
+const CORNER = 28;        // دوران ركنين الشريط من فوق
+const SIDE_PAD = 16;      // مسافة الأيقونات من حرف الشاشة
+const CENTER_W = 72;      // عرض خانة زرار + اللي في النص
+const FAB = 44;           // قطر زرار +
 
-// يرسم الشريط بعرض الشاشة الفعلي مع قطع دائري ناعم في المنتصف
-const buildPath = (W) => {
-  const r = 26;
-  const cx = W / 2;
-  const a = cx - NOTCH_HALF;
-  const b = cx + NOTCH_HALF;
-  const k = 22; // نعومة المنحنى
+// شريط من غير انحناءة (لو الصفحة المفتوحة مش من الزراير، زي شاشة البروفات)
+const buildPlainBarPath = (W) =>
+  `M0,${BAR_H} L0,${CORNER} Q0,0 ${CORNER},0 L${W - CORNER},0 Q${W},0 ${W},${CORNER} L${W},${BAR_H} Z`;
+
+// بيرسم الشريط الأسود، وفيه انحناءة مقطوعة من فوق في مكان الصفحة المفتوحة (cx)
+const buildBarPath = (W, cx) => {
+  const a = cx - NOTCH_HALF; // بداية الانحناءة
+  const b = cx + NOTCH_HALF; // نهايتها
+  const k = 20; // نعومة الكتف
+  // لو الانحناءة قريبة من الركن، الركن بيصغر عشان الشكلين ميخبطوش في بعض
+  const leftR = Math.max(0, Math.min(CORNER, a));
+  const rightR = Math.max(0, Math.min(CORNER, W - b));
   return [
     `M0,${BAR_H}`,
-    `L0,${r}`,
-    `Q0,0 ${r},0`,
-    `L${a - 6},0`,
+    `L0,${leftR}`,
+    `Q0,0 ${leftR},0`,
+    `L${a},0`,
     `C${a + k},0 ${cx - 30},${NOTCH_DEPTH} ${cx},${NOTCH_DEPTH}`,
-    `C${cx + 30},${NOTCH_DEPTH} ${b - k},0 ${b + 6},0`,
-    `L${W - r},0`,
-    `Q${W},0 ${W},${r}`,
+    `C${cx + 30},${NOTCH_DEPTH} ${b - k},0 ${b},0`,
+    `L${W - rightR},0`,
+    `Q${W},0 ${W},${rightR}`,
     `L${W},${BAR_H}`,
     'Z',
   ].join(' ');
 };
 
 const TABS = [
-  { key: 'Home', label: 'الرئيسية', route: 'Home', icon: 'home-outline' },
-  { key: 'WardrobeTab', label: 'خزانتي', route: 'WardrobeTab', icon: 'shirt' },
+  // icon: الأيقونة العادية (خطوط بس)، activeIcon: الأيقونة المليانة للصفحة المفتوحة
+  { key: 'Home', label: 'الرئيسية', route: 'Home', icon: 'home-outline', activeIcon: 'home' },
+  { key: 'WardrobeTab', label: 'خزانتي', route: 'WardrobeTab', icon: 'shirt-outline', activeIcon: 'shirt' },
   { key: 'AddAction' },
-  { key: 'Messages', label: 'المحادثات', route: 'Messages', icon: 'chatbubbles-outline' },
-  { key: 'Explore', label: 'استكشاف', route: 'Explore', icon: 'compass-outline' },
+  { key: 'Messages', label: 'المحادثات', route: 'Messages', icon: 'chatbubbles-outline', activeIcon: 'chatbubbles' },
+  { key: 'Explore', label: 'استكشاف', route: 'Explore', icon: 'compass-outline', activeIcon: 'compass' },
 ];
 
 function WardrobeStackNavigator() {
@@ -102,30 +110,63 @@ const GuardedProfileStack = withGuestGuard(ProfileStackNavigator);
 const GuardedWardrobe = withGuestGuard(WardrobeStackNavigator);
 const GuardedMessages = withGuestGuard(MessagesStackNavigator);
 
-function CustomTabBar({ state, navigation, onOpenUpload }) {
+// addActive: زرار + مضغوط (بنتأكد من مساحة الخزانة، أو شاشة الإضافة مفتوحة)
+function CustomTabBar({ state, navigation, onOpenUpload, addActive }) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   const { unreadChatCount } = useNotification();
   const bottomPad = Math.max(insets.bottom, 8);
-  const slotW = (W - CENTER_W) / 4;
+  const slotW = (W - CENTER_W - SIDE_PAD * 2) / 4;
+
+  // مكان نص كل خانة من الشمال (الترتيب من اليمين للشمال لأن التطبيق عربي)
+  const activeRoute = state.routes[state.index]?.name;
+  const centers = {};
+  let x = W - SIDE_PAD;
+  TABS.forEach((tab) => {
+    const w = tab.key === 'AddAction' ? CENTER_W : slotW;
+    centers[tab.key] = x - w / 2;
+    x -= w;
+  });
+  const activeTab = TABS.find((tab) => tab.route && tab.route === activeRoute);
+  // الانحناءة بتروح تحت زرار + لما يتضغط، وإلا تحت الصفحة المفتوحة
+  const notchX = addActive ? centers.AddAction : activeTab ? centers[activeTab.key] : null;
 
   return (
-    <View style={[styles.tabBarContainer, { height: FAB_LIFT + BAR_H + bottomPad }]}>
-      {/* الخلفية: المنحنى بعرض الشاشة الحقيقي + امتداد أبيض للمنطقة الآمنة */}
-      <View style={[styles.bgWrap, { top: FAB_LIFT }]} pointerEvents="none">
+    <View style={[styles.tabBarContainer, { height: TOP_SPACE + BAR_H + bottomPad }]}>
+      {/* الشريط الأسود بالانحناءة، وتحته أسود لحد آخر الشاشة */}
+      <View style={[styles.barWrap, { top: TOP_SPACE }]} pointerEvents="none">
         <Svg width={W} height={BAR_H}>
-          <Path d={buildPath(W)} fill={AppColors.white} stroke={AppColors.border} strokeWidth={1} />
+          <Path
+            d={notchX != null ? buildBarPath(W, notchX) : buildPlainBarPath(W)}
+            fill={C.ink}
+          />
         </Svg>
-        <View style={{ height: bottomPad, backgroundColor: AppColors.white }} />
+        <View style={{ height: bottomPad, backgroundColor: C.ink }} />
       </View>
 
-      <View style={[styles.tabsRow, { top: FAB_LIFT }]}>
+      <View style={[styles.tabsRow, { paddingHorizontal: SIDE_PAD }]}>
         {TABS.map((tab) => {
           if (tab.key === 'AddAction') {
-            return <View key="AddAction" style={{ width: CENTER_W }} />;
+            // زرار + : دايرة بيضا جوه الشريط، ولما يتضغط يطلع دايرة ليموني جوه الانحناءة زي الصفحات
+            return (
+              <View
+                key="AddAction"
+                style={[styles.tabItem, addActive ? styles.tabItemActive : styles.tabItemIdle, { width: CENTER_W }]}
+              >
+                <TouchableOpacity
+                  style={addActive ? styles.activeCircle : styles.fab}
+                  activeOpacity={0.85}
+                  onPress={onOpenUpload}
+                  accessibilityRole="button"
+                  accessibilityLabel="إضافة قطعة أو طلب مرافق"
+                >
+                  <Ionicons name="add" size={26} color={C.ink} />
+                </TouchableOpacity>
+              </View>
+            );
           }
 
-          const isActive = state.routes[state.index]?.name === tab.route;
+          const isActive = !addActive && activeRoute === tab.route;
 
           const handlePress = () => {
             if (isActive && tab.route === 'Home') {
@@ -137,58 +178,84 @@ function CustomTabBar({ state, navigation, onOpenUpload }) {
             }
           };
 
+          const showBadge =
+            tab.key === 'Messages' && Number.isFinite(unreadChatCount) && unreadChatCount > 0;
+
           return (
             <TouchableOpacity
               key={tab.key}
-              style={[styles.tabItem, { width: slotW }]}
+              style={[styles.tabItem, isActive ? styles.tabItemActive : styles.tabItemIdle, { width: slotW }]}
               activeOpacity={0.7}
               onPress={handlePress}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: isActive }}
+              accessibilityLabel={tab.label}
             >
-              <View style={[styles.iconPill, isActive && styles.iconPillActive]}>
+              {/* المفتوحة: دايرة ليموني جوه الانحناءة. الباقي: أيقونة بيضا على الأسود */}
+              <View style={isActive ? styles.activeCircle : styles.iconWrap}>
                 <Ionicons
-                  name={tab.icon}
-                  size={22}
-                  color={isActive ? PRIMARY_BURGUNDY : MUTED_WARM}
+                  name={isActive ? tab.activeIcon : tab.icon}
+                  size={24}
+                  color={isActive ? C.onLime : C.card}
                 />
-                {tab.key === 'Messages' &&
-                  Number.isFinite(unreadChatCount) &&
-                  unreadChatCount > 0 && (
-                    <View style={styles.chatBadge}>
-                      <Text style={styles.chatBadgeText}>
-                        {unreadChatCount > 99 ? '+99' : unreadChatCount}
-                      </Text>
-                    </View>
-                  )}
+                {showBadge && (
+                  <View style={styles.chatBadge}>
+                    <Text style={styles.chatBadgeText}>
+                      {unreadChatCount > 99 ? '+99' : unreadChatCount}
+                    </Text>
+                  </View>
+                )}
               </View>
-              <Text
-                style={[styles.tabLabel, isActive && styles.tabLabelActive]}
-                numberOfLines={1}
-              >
-                {tab.label}
-              </Text>
             </TouchableOpacity>
           );
         })}
       </View>
-
-      {/* زر + في منتصف القطع تماماً */}
-      <TouchableOpacity
-        style={[styles.fab, { left: W / 2 - FAB / 2 }]}
-        activeOpacity={0.85}
-        onPress={onOpenUpload}
-      >
-        <Ionicons name="add" size={30} color={AppColors.white} />
-      </TouchableOpacity>
     </View>
   );
 }
 
 function MainTabs() {
+  const [addMenuVisible, setAddMenuVisible] = useState(false); // كارت الاختيارين اللي بيطلع من +
   const [modalVisible, setModalVisible] = useState(false);
   const [checkingWardrobeLimit, setCheckingWardrobeLimit] = useState(false);
   const navigation = useNavigation();
   const { showAlert } = useAppAlert();
   const { isGuest, exitGuest } = useContext(AuthContext);
+
+  // زرار + : الضيف لازم يسجّل الأول، وإلا يطلع كارت الاختيارين (قطعة أو طلب)
+  const handlePlusPress = () => {
+    if (isGuest) {
+      showAlert(
+        'تسجيل الدخول مطلوب',
+        'سجّلي دخولك عشان تضيفي قطع لخزانتك أو تنشري طلب مرافق.',
+        {
+          type: 'warning',
+          buttons: [
+            { text: 'لاحقاً', style: 'cancel' },
+            { text: 'تسجيل الدخول', onPress: () => exitGuest() },
+          ],
+        }
+      );
+      return;
+    }
+    setAddMenuVisible(true);
+  };
+
+  // اختيار "أطلب مرافق": نفتح شاشة نشر الطلب جوه تاب الرئيسية،
+  // و initial: false عشان زرار الرجوع منها يرجّع للرئيسية
+  const handlePostRequest = () => {
+    setAddMenuVisible(false);
+    navigation.navigate('MainTabs', {
+      screen: 'Home',
+      params: { screen: 'PostRequest', initial: false },
+    });
+  };
+
+  // اختيار "أضيف قطعة": نتأكد من مساحة الخزانة زي ما كان، وبعدين نفتح التصوير
+  const handleAddPiece = () => {
+    setAddMenuVisible(false);
+    handleAddGarment();
+  };
 
   const handleAddGarment = async () => {
     // ✅ الضيف مينفعش يضيف قطع: نطلب منه تسجيل الدخول
@@ -266,12 +333,13 @@ function MainTabs() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: BG_IVORY }}>
+    <View style={{ flex: 1, backgroundColor: C.card }}>
       <Tab.Navigator
         tabBar={(props) => (
           <CustomTabBar
             {...props}
-            onOpenUpload={handleAddGarment}
+            onOpenUpload={handlePlusPress}
+            addActive={addMenuVisible || modalVisible || checkingWardrobeLimit}
           />
         )}
         screenOptions={{ headerShown: false }}
@@ -284,6 +352,13 @@ function MainTabs() {
         <Tab.Screen name="Explore" component={ExploreStackNavigator} />
         <Tab.Screen name="Messages" component={GuardedMessages} />
       </Tab.Navigator>
+
+      <AddActionSheet
+        visible={addMenuVisible}
+        onClose={() => setAddMenuVisible(false)}
+        onAddPiece={handleAddPiece}
+        onPostRequest={handlePostRequest}
+      />
 
       <AddClothModal
         visible={modalVisible}
@@ -320,88 +395,62 @@ export default function BottomTabNavigator() {
 }
 
 const styles = StyleSheet.create({
-  tabBarContainer: {
-    backgroundColor: 'transparent',
-  },
-  bgWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    shadowColor: AppColors.text,
-    shadowOffset: { width: 0, height: -4 },
-    shadowOpacity: 0.05,
-    shadowRadius: 12,
-  },
+  // المساحة اللي فوق الشريط (اللي الدايرة الليموني طالعة فيها) بيضا زي الشاشات الجديدة
+  tabBarContainer: { backgroundColor: C.card },
+  barWrap: { position: 'absolute', left: 0, right: 0 },
   tabsRow: {
     position: 'absolute',
+    top: 0,
     left: 0,
     right: 0,
-    height: BAR_H,
+    height: TOP_SPACE + BAR_H,
     flexDirection: 'row-reverse',
+  },
+  tabItem: { height: TOP_SPACE + BAR_H, alignItems: 'center' },
+  // الأيقونات العادية في نص الشريط الأسود
+  tabItemIdle: { paddingTop: TOP_SPACE, justifyContent: 'center' },
+  // الدايرة الليموني: نصها فوق الشريط ونصها جوه الانحناءة
+  tabItemActive: { paddingTop: TOP_SPACE - ACTIVE_SIZE / 2 },
+  iconWrap: {
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  tabItem: {
+  activeCircle: {
+    width: ACTIVE_SIZE,
+    height: ACTIVE_SIZE,
+    borderRadius: ACTIVE_SIZE / 2,
+    backgroundColor: C.lime,
     alignItems: 'center',
     justifyContent: 'center',
-    height: BAR_H,
-  },
-  iconPill: {
-    width: 46,
-    height: 28,
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    position: 'relative',
   },
   chatBadge: {
     position: 'absolute',
-    top: -4,
-    right: -8,
+    top: 2,
+    right: 0,
     minWidth: 18,
     height: 18,
     borderRadius: 9,
     paddingHorizontal: 4,
-    backgroundColor: PRIMARY_BURGUNDY,
-    borderWidth: 1,
-    borderColor: AppColors.white,
+    backgroundColor: C.lime,
+    borderWidth: 1.5,
+    borderColor: C.ink,
     alignItems: 'center',
     justifyContent: 'center',
   },
   chatBadgeText: {
-    color: AppColors.white,
+    color: C.onLime,
     fontSize: 10,
-    fontWeight: 'bold',
-  },
-  iconPillActive: {
-    backgroundColor: 'rgba(124,49,61,0.10)',
-  },
-  tabLabel: {
-    marginTop: 3,
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: '600',
-    color: MUTED_WARM,
-    textAlign: 'center',
+    fontFamily: Fonts.bold,
     includeFontPadding: false,
   },
-  tabLabelActive: {
-    color: PRIMARY_BURGUNDY,
-    fontWeight: '800',
-  },
   fab: {
-    position: 'absolute',
-    top: 0,
     width: FAB,
     height: FAB,
     borderRadius: FAB / 2,
-    backgroundColor: PRIMARY_BURGUNDY,
+    backgroundColor: C.card,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 8,
-    shadowColor: PRIMARY_BURGUNDY,
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
   },
 });
