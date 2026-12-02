@@ -11,12 +11,11 @@ import {
   Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import useFocusRefresh from "../../../hooks/useFocusRefresh";
+import useStylistProfile from "../../../hooks/useStylistProfile";
+import HelperPublicProfileNewDesign from "./HelperPublicProfileNewDesign";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
-import { getStylistById } from "../../../api/stylists";
-import { getPublicStylistReviews } from "../../../api/reviews";
 import {
   calculateRatingSummary,
   formatAverageRating,
@@ -24,117 +23,81 @@ import {
   getReviewAuthorName,
   getReviewComment,
   getReviewDate,
-  getReviewList,
 } from "../../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../../utils/locale";
 import BackButton from "../../../components/shared/BackButton";
-import { AppColors } from "../../../styles/colors";
+import { AppColors, TrialColors } from "../../../styles/colors";
 
-// باليتة الفخامة الهادئة لعلامة مُرافق
-const LUXURY_PALETTE = {
-  primary: AppColors.primary,        // Burgundy ملكي
-  primaryLight: AppColors.primaryLight,
-  gold: AppColors.goldDark,           // برونزي ذهبي
-  goldLight: AppColors.cream,
+// ===== تجربة الهوية الجديدة (الليموني والبنفسجي) =====
+// true: الشاشة بالليموني | false: الشاشة بالنبيتي زي ما كانت بالظبط (عشان نقارن)
+const TRY_NEW_COLORS = false;
+
+// كل لون هنا ليه "دور" (الهيدر، الزرار الأساسي، الكلام على الزرار...)، مش اسم لون.
+// ده مهم: الليموني فاتح، فالكلام عليه لازم يبقى أسود، بعكس النبيتي اللي الكلام عليه أبيض.
+const BURGUNDY_LOOK = {
   bg: AppColors.backgroundLavender,
   card: AppColors.white,
   text: AppColors.text,
   subText: AppColors.textMuted,
   border: AppColors.border,
+  headerBg: AppColors.primary, // خلفية الهيدر
+  onHeader: AppColors.white, // الاسم على الهيدر
+  onHeaderMuted: AppColors.cream, // التخصص على الهيدر
+  onHeaderSubtle: AppColors.border, // الموقع على الهيدر
+  headerIcon: AppColors.gold, // أيقونة الموقع
+  action: AppColors.primary, // الزرار الأساسي (طلب حجز)
+  onAction: AppColors.white, // الكلام على الزرار الأساسي
+  accent: AppColors.goldDark, // أيقونات عناوين الكروت
+  statIcon: AppColors.primary, // أيقونة الجلسات المكتملة
+  badge: AppColors.goldDark, // علامة التوثيق على الصورة
+  tagBg: AppColors.cream, // خلفية تاجات الخدمات
+  tagText: AppColors.goldDark,
+  chipBg: AppColors.primaryLight, // خلفية تاجات اللغات والتقييم
+  chipText: AppColors.primary,
+  price: AppColors.primary,
   star: "#D4A359",
+  bottomBarBg: AppColors.white, // الشريط اللي تحت
+  onBottomBar: AppColors.primary, // السعر في الشريط
+  onBottomBarMuted: AppColors.textMuted,
 };
 
-// استخراج المعرّف كنص صريح لتفادي خطأ [object Object]
-const extractSafeId = (val) => {
-  if (!val) return null;
-  if (typeof val === "string") return val;
-  if (typeof val === "object") {
-    return val._id || val.id || val.userId || null;
-  }
-  return String(val);
+const LIME_LOOK = {
+  bg: TrialColors.background,
+  card: TrialColors.card,
+  text: TrialColors.text,
+  subText: TrialColors.textMuted,
+  border: TrialColors.border,
+  headerBg: TrialColors.ink,
+  onHeader: AppColors.white,
+  onHeaderMuted: TrialColors.lime,
+  onHeaderSubtle: TrialColors.textOnInkMuted,
+  headerIcon: TrialColors.lime,
+  action: TrialColors.lime,
+  onAction: TrialColors.onLime,
+  accent: TrialColors.lavender,
+  statIcon: TrialColors.lavender,
+  badge: TrialColors.lavender,
+  tagBg: TrialColors.lavenderSoft,
+  tagText: TrialColors.lavenderText,
+  chipBg: TrialColors.limeSoft,
+  chipText: TrialColors.text,
+  price: TrialColors.text,
+  star: TrialColors.star,
+  bottomBarBg: TrialColors.ink, // في الليموني الشريط اللي تحت بقى كبسولة سودا عايمة
+  onBottomBar: AppColors.white,
+  onBottomBarMuted: TrialColors.textOnInkMuted,
 };
 
-export default function HelperProfileScreen({ route, navigation }) {
-  const passedHelper = route?.params?.helper;
-  const rawId = passedHelper?.id || passedHelper?._id || route?.params?.id;
-  const stylistId = extractSafeId(rawId);
+const T = TRY_NEW_COLORS ? LIME_LOOK : BURGUNDY_LOOK;
 
-  const [stylistProfile, setStylistProfile] = useState(passedHelper || null);
-  const [loading, setLoading] = useState(!passedHelper && Boolean(stylistId));
-  const [reviews, setReviews] = useState([]);
-  const [reviewsLoading, setReviewsLoading] = useState(Boolean(stylistId));
-
-  useFocusRefresh(() => {
-      let active = true;
-      const loadFullProfile = async () => {
-        if (!stylistId) {
-          setLoading(false);
-          setReviewsLoading(false);
-          return;
-        }
-        setLoading(true);
-        setReviewsLoading(true);
-        try {
-          setReviews([]);
-          let profile = passedHelper || null;
-          try {
-            const response = await getStylistById(stylistId);
-            profile = response?.data?.data || response?.data || profile;
-          } catch (error) {
-            console.log("خطأ في جلب بيانات المرافق العامة:", error?.response?.data || error.message);
-          }
-
-          if (profile && active) {
-            setStylistProfile(profile);
-            const reviewIds = [
-              profile?.userId,
-              profile?.user?._id,
-              profile?.user?.id,
-              profile?._id,
-              profile?.id,
-              stylistId,
-            ]
-              .map((value) =>
-                typeof value === "object" ? value?._id || value?.id : value
-              )
-              .filter((value, index, values) => value && values.indexOf(value) === index);
-            for (const revieweeId of reviewIds) {
-              try {
-                const reviewsResponse = await getPublicStylistReviews(revieweeId, {
-                  page: 1,
-                  limit: 100,
-                });
-                const reviewList = getReviewList(reviewsResponse);
-
-                if (active) setReviews(reviewList);
-                break;
-
-              } catch (error) {
-                console.log(
-                  "خطأ في جلب تقييمات خبير المظهر:",
-                  error?.response?.data || error.message
-                );
-              }
-            }
-          }
-        } finally {
-          if (active) {
-            setLoading(false);
-            setReviewsLoading(false);
-          }
-        }
-      };
-
-      loadFullProfile();
-      return () => {
-        active = false;
-      };
-  }, [passedHelper, stylistId]);
+// الشكل القديم (النبيتي). التصميم الجديد في HelperPublicProfileNewDesign.js
+function ClassicProfileScreen({ route, navigation }) {
+  const { stylistProfile, loading, reviews, reviewsLoading } = useStylistProfile(route);
 
   if (loading) {
     return (
       <SafeAreaView style={[styles.container, styles.centered]}>
-        <ActivityIndicator size="large" color={LUXURY_PALETTE.primary} />
+        <ActivityIndicator size="large" color={T.accent} />
         <Text style={styles.loadingText}>جاري استرجاع ملف خبير المظهر...</Text>
       </SafeAreaView>
     );
@@ -144,7 +107,7 @@ export default function HelperProfileScreen({ route, navigation }) {
     return (
       <SafeAreaView style={[styles.container, styles.centered]}>
         <View style={styles.emptyIconCircle}>
-          <Ionicons name="alert-circle-outline" size={34} color={LUXURY_PALETTE.primary} />
+          <Ionicons name="alert-circle-outline" size={34} color={T.accent} />
         </View>
         <Text style={styles.notFoundText}>تعذر العثور على بيانات هذا الخبير</Text>
         <TouchableOpacity style={styles.backButtonSimple} onPress={() => navigation.goBack()} activeOpacity={0.85}>
@@ -162,7 +125,7 @@ export default function HelperProfileScreen({ route, navigation }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         {/* Header Hero Area */}
         <View style={styles.header}>
-          <BackButton variant="onDark" style={styles.backBtn} />
+          <BackButton variant={TRY_NEW_COLORS ? "lime" : "onDark"} style={styles.backBtn} />
 
           <View style={styles.avatarWrapper}>
             <Image
@@ -193,7 +156,7 @@ export default function HelperProfileScreen({ route, navigation }) {
                 {stylistProfile.city ? `${stylistProfile.city}، ` : ""}
                 {stylistProfile.governorate || "مصر"}
               </Text>
-              <Ionicons name="location-outline" size={14} color={AppColors.gold} />
+              <Ionicons name="location-outline" size={14} color={T.headerIcon} />
             </View>
           )}
         </View>
@@ -207,7 +170,7 @@ export default function HelperProfileScreen({ route, navigation }) {
                   key={star}
                   name={getRatingStarName(ratingSummary.averageRating, star)}
                   size={13}
-                  color={LUXURY_PALETTE.star}
+                  color={T.star}
                 />
               ))}
             </View>
@@ -220,7 +183,7 @@ export default function HelperProfileScreen({ route, navigation }) {
           <View style={styles.statDivider} />
 
           <View style={styles.statCard}>
-            <Ionicons name="checkmark-done-circle-outline" size={21} color={LUXURY_PALETTE.primary} />
+            <Ionicons name="checkmark-done-circle-outline" size={21} color={T.statIcon} />
             <Text style={styles.statValue}>{stylistProfile.completedSessions ?? stylistProfile.completedOrdersCount ?? 0}</Text>
             <Text style={styles.statLabel}>جلسة مكتملة</Text>
           </View>
@@ -228,7 +191,7 @@ export default function HelperProfileScreen({ route, navigation }) {
           <View style={styles.statDivider} />
 
           <View style={styles.statCard}>
-            <Ionicons name="ribbon-outline" size={21} color={LUXURY_PALETTE.gold} />
+            <Ionicons name="ribbon-outline" size={21} color={T.accent} />
             <Text style={styles.statValue}>{stylistProfile.experienceYears ?? 2}+ أعوام</Text>
             <Text style={styles.statLabel}>سنوات الخبرة</Text>
           </View>
@@ -238,7 +201,7 @@ export default function HelperProfileScreen({ route, navigation }) {
         {stylistProfile.bio ? (
           <View style={styles.card}>
             <View style={styles.cardHeaderRow}>
-              <Ionicons name="person-outline" size={17} color={LUXURY_PALETTE.gold} />
+              <Ionicons name="person-outline" size={17} color={T.accent} />
               <Text style={styles.cardTitle}>عن خبير المظهر</Text>
             </View>
             <Text style={styles.bioText}>{stylistProfile.bio}</Text>
@@ -249,7 +212,7 @@ export default function HelperProfileScreen({ route, navigation }) {
         {stylistProfile.services?.length > 0 && (
           <View style={styles.card}>
             <View style={styles.cardHeaderRow}>
-              <Ionicons name="sparkles-outline" size={17} color={LUXURY_PALETTE.gold} />
+              <Ionicons name="sparkles-outline" size={17} color={T.accent} />
               <Text style={styles.cardTitle}>الخدمات المتخصصة</Text>
             </View>
             <View style={styles.tagsContainer}>
@@ -266,7 +229,7 @@ export default function HelperProfileScreen({ route, navigation }) {
         {stylistProfile.languages?.length > 0 && (
           <View style={styles.card}>
             <View style={styles.cardHeaderRow}>
-              <Ionicons name="globe-outline" size={17} color={LUXURY_PALETTE.gold} />
+              <Ionicons name="globe-outline" size={17} color={T.accent} />
               <Text style={styles.cardTitle}>اللغات المتقنة</Text>
             </View>
             <View style={styles.tagsContainer}>
@@ -283,7 +246,7 @@ export default function HelperProfileScreen({ route, navigation }) {
         {stylistProfile.portfolio?.length > 0 && (
           <View style={styles.card}>
             <View style={styles.cardHeaderRow}>
-              <Ionicons name="images-outline" size={17} color={LUXURY_PALETTE.gold} />
+              <Ionicons name="images-outline" size={17} color={T.accent} />
               <Text style={styles.cardTitle}>معرض التنسيقات والأعمال السابقة</Text>
             </View>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.portfolioScroll}>
@@ -297,11 +260,11 @@ export default function HelperProfileScreen({ route, navigation }) {
         {/* تقييمات وتجارب العملاء */}
         <View style={styles.card}>
           <View style={styles.cardHeaderRow}>
-            <Ionicons name="chatbubbles-outline" size={17} color={LUXURY_PALETTE.gold} />
+            <Ionicons name="chatbubbles-outline" size={17} color={T.accent} />
             <Text style={styles.cardTitle}>تجارب وتقييمات العملاء</Text>
           </View>
           {reviewsLoading ? (
-            <ActivityIndicator size="small" color={LUXURY_PALETTE.primary} style={{ marginTop: 10 }} />
+            <ActivityIndicator size="small" color={T.accent} style={{ marginTop: 10 }} />
           ) : reviews.length ? (
             reviews.map((review, index) => (
               <View key={review.id || review._id || index} style={styles.reviewItem}>
@@ -310,7 +273,7 @@ export default function HelperProfileScreen({ route, navigation }) {
                     {getReviewAuthorName(review)}
                   </Text>
                   <View style={styles.reviewRatingBadge}>
-                    <Ionicons name="star" size={13} color={LUXURY_PALETTE.star} />
+                    <Ionicons name="star" size={13} color={T.star} />
                     <Text style={styles.reviewRatingText}>
                       {Number(review.rating).toFixed(1)}
                     </Text>
@@ -362,7 +325,7 @@ export default function HelperProfileScreen({ route, navigation }) {
             navigation.navigate("CreateBooking", { stylist: stylistProfile });
           }}
         >
-          <MaterialCommunityIcons name="calendar-check" size={19} color={AppColors.white} />
+          <MaterialCommunityIcons name="calendar-check" size={19} color={T.onAction} />
           <Text style={styles.bookBtnText}>طلب حجز موعد مباشر</Text>
         </TouchableOpacity>
       </View>
@@ -370,11 +333,26 @@ export default function HelperProfileScreen({ route, navigation }) {
   );
 }
 
+// في الليموني: الشريط اللي تحت بيبقى كبسولة سودا عايمة فوق الشاشة (زي شريط التنقل في التصميم)
+const FLOATING_BAR = {
+  bottom: 14,
+  left: 14,
+  right: 14,
+  borderRadius: 30,
+  borderTopWidth: 0,
+  paddingTop: 10,
+  paddingBottom: 10,
+  paddingHorizontal: 18,
+  shadowOpacity: 0.25,
+  shadowRadius: 12,
+  elevation: 10,
+};
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: LUXURY_PALETTE.bg },
+  container: { flex: 1, backgroundColor: T.bg },
   scrollContent: { paddingBottom: 110 },
   centered: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24, gap: 10 },
-  loadingText: { color: LUXURY_PALETTE.subText, fontSize: 13.5, fontWeight: "600" },
+  loadingText: { color: T.subText, fontSize: 13.5, fontWeight: "600" },
   emptyIconCircle: {
     width: 64,
     height: 64,
@@ -383,20 +361,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     borderWidth: 1,
-    borderColor: LUXURY_PALETTE.border,
+    borderColor: T.border,
   },
-  notFoundText: { fontSize: 15.5, color: LUXURY_PALETTE.text, fontWeight: "800", textAlign: "center" },
+  notFoundText: { fontSize: 15.5, color: T.text, fontWeight: "800", textAlign: "center" },
   backButtonSimple: {
     marginTop: 8,
-    backgroundColor: LUXURY_PALETTE.primary,
+    backgroundColor: T.action,
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 14,
   },
-  backButtonSimpleText: { color: AppColors.white, fontWeight: "800", fontSize: 13 },
+  backButtonSimpleText: { color: T.onAction, fontWeight: "800", fontSize: 13 },
 
   header: {
-    backgroundColor: LUXURY_PALETTE.primary,
+    backgroundColor: T.headerBg,
     paddingTop: Platform.OS === "android" ? 38 : 16,
     paddingBottom: 32,
     alignItems: "center",
@@ -404,7 +382,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 32,
     position: "relative",
     elevation: 4,
-    shadowColor: LUXURY_PALETTE.primary,
+    shadowColor: T.headerBg,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.22,
     shadowRadius: 8,
@@ -425,7 +403,7 @@ const styles = StyleSheet.create({
     position: "absolute",
     bottom: 2,
     right: 4,
-    backgroundColor: LUXURY_PALETTE.gold,
+    backgroundColor: T.badge,
     width: 24,
     height: 24,
     borderRadius: 12,
@@ -434,7 +412,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: AppColors.white,
   },
-  name: { fontSize: 21, fontWeight: "900", color: AppColors.white },
+  name: { fontSize: 21, fontWeight: "900", color: T.onHeader },
   specialtyBadge: {
     backgroundColor: "rgba(255, 255, 255, 0.16)",
     paddingHorizontal: 14,
@@ -444,21 +422,21 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.2)",
   },
-  specialtyText: { color: AppColors.cream, fontSize: 12, fontWeight: "700" },
+  specialtyText: { color: T.onHeaderMuted, fontSize: 12, fontWeight: "700" },
   locationRow: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 8 },
-  locationText: { color: AppColors.border, fontSize: 12, fontWeight: "600" },
+  locationText: { color: T.onHeaderSubtle, fontSize: 12, fontWeight: "600" },
 
   statsContainer: {
     flexDirection: "row-reverse",
     justifyContent: "space-around",
     alignItems: "center",
-    backgroundColor: LUXURY_PALETTE.card,
+    backgroundColor: T.card,
     marginHorizontal: 18,
     marginTop: -20,
     borderRadius: 20,
     paddingVertical: 14,
     borderWidth: 1.2,
-    borderColor: LUXURY_PALETTE.border,
+    borderColor: T.border,
     elevation: 3,
     shadowColor: "#000",
     shadowOpacity: 0.04,
@@ -467,18 +445,18 @@ const styles = StyleSheet.create({
   },
   statCard: { alignItems: "center", flex: 1 },
   averageStars: { flexDirection: "row", gap: 2 },
-  statValue: { fontSize: 16.5, fontWeight: "900", color: LUXURY_PALETTE.text, marginTop: 4 },
-  statLabel: { color: LUXURY_PALETTE.subText, fontSize: 11, marginTop: 2, fontWeight: "600" },
-  statDivider: { width: 1, height: 28, backgroundColor: AppColors.border },
+  statValue: { fontSize: 16.5, fontWeight: "900", color: T.text, marginTop: 4 },
+  statLabel: { color: T.subText, fontSize: 11, marginTop: 2, fontWeight: "600" },
+  statDivider: { width: 1, height: 28, backgroundColor: T.border },
 
   card: {
-    backgroundColor: LUXURY_PALETTE.card,
+    backgroundColor: T.card,
     marginHorizontal: 18,
     marginTop: 14,
     borderRadius: 20,
     padding: 16,
     borderWidth: 1.2,
-    borderColor: LUXURY_PALETTE.border,
+    borderColor: T.border,
   },
   cardHeaderRow: {
     flexDirection: "row-reverse",
@@ -486,47 +464,47 @@ const styles = StyleSheet.create({
     gap: 6,
     marginBottom: 10,
   },
-  cardTitle: { fontSize: 14.5, fontWeight: "800", color: LUXURY_PALETTE.text },
-  bioText: { color: LUXURY_PALETTE.subText, lineHeight: 22, fontSize: 13, textAlign: "right" },
+  cardTitle: { fontSize: 14.5, fontWeight: "800", color: T.text },
+  bioText: { color: T.subText, lineHeight: 22, fontSize: 13, textAlign: "right" },
   tagsContainer: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 8 },
   tag: {
-    backgroundColor: LUXURY_PALETTE.goldLight,
+    backgroundColor: T.tagBg,
     borderWidth: 1,
-    borderColor: AppColors.border,
+    borderColor: T.border,
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 14,
   },
-  tagText: { color: LUXURY_PALETTE.gold, fontWeight: "700", fontSize: 12 },
-  langTag: { backgroundColor: LUXURY_PALETTE.primaryLight, borderColor: AppColors.border },
-  langTagText: { color: LUXURY_PALETTE.primary },
+  tagText: { color: T.tagText, fontWeight: "700", fontSize: 12 },
+  langTag: { backgroundColor: T.chipBg, borderColor: T.border },
+  langTagText: { color: T.chipText },
 
-  reviewItem: { borderTopWidth: 1, borderTopColor: AppColors.cream, paddingTop: 12, marginTop: 12 },
+  reviewItem: { borderTopWidth: 1, borderTopColor: T.border, paddingTop: 12, marginTop: 12 },
   reviewHeader: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "center" },
-  reviewAuthor: { color: LUXURY_PALETTE.text, fontSize: 13, fontWeight: "800" },
-  reviewDate: { color: LUXURY_PALETTE.subText, fontSize: 11, textAlign: "right", marginTop: 3 },
+  reviewAuthor: { color: T.text, fontSize: 13, fontWeight: "800" },
+  reviewDate: { color: T.subText, fontSize: 11, textAlign: "right", marginTop: 3 },
   reviewRatingBadge: {
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: LUXURY_PALETTE.goldLight,
+    backgroundColor: T.chipBg,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  reviewRatingText: { color: LUXURY_PALETTE.text, fontSize: 11, fontWeight: "800" },
-  reviewComment: { color: LUXURY_PALETTE.subText, fontSize: 12.5, lineHeight: 19, textAlign: "right", marginTop: 6 },
+  reviewRatingText: { color: T.text, fontSize: 11, fontWeight: "800" },
+  reviewComment: { color: T.subText, fontSize: 12.5, lineHeight: 19, textAlign: "right", marginTop: 6 },
   reviewTags: { flexDirection: "row-reverse", flexWrap: "wrap", gap: 6, marginTop: 8 },
   reviewTag: {
-    color: LUXURY_PALETTE.primary,
-    backgroundColor: LUXURY_PALETTE.primaryLight,
+    color: T.chipText,
+    backgroundColor: T.chipBg,
     borderRadius: 10,
     paddingHorizontal: 8,
     paddingVertical: 4,
     fontSize: 10.5,
     fontWeight: "700",
   },
-  emptyReviews: { color: LUXURY_PALETTE.subText, fontSize: 12.5, textAlign: "right", lineHeight: 18 },
+  emptyReviews: { color: T.subText, fontSize: 12.5, textAlign: "right", lineHeight: 18 },
 
   portfolioScroll: { flexDirection: "row", marginTop: 4 },
   portfolioImage: {
@@ -543,9 +521,9 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    backgroundColor: AppColors.white,
+    backgroundColor: T.bottomBarBg,
     borderTopWidth: 1,
-    borderTopColor: LUXURY_PALETTE.border,
+    borderTopColor: T.border,
     paddingHorizontal: 20,
     paddingTop: 12,
     paddingBottom: Platform.OS === "ios" ? 28 : 14,
@@ -556,25 +534,34 @@ const styles = StyleSheet.create({
     shadowColor: "#000",
     shadowOpacity: 0.05,
     shadowRadius: 6,
+    ...(TRY_NEW_COLORS ? FLOATING_BAR : {}),
   },
   priceContainer: { alignItems: "flex-end" },
-  priceLabel: { fontSize: 11, color: LUXURY_PALETTE.subText, fontWeight: "600" },
+  priceLabel: { fontSize: 11, color: T.onBottomBarMuted, fontWeight: "600" },
   priceNumberRow: { flexDirection: "row-reverse", alignItems: "baseline", gap: 4, marginTop: 2 },
-  priceValue: { fontSize: 20, fontWeight: "900", color: LUXURY_PALETTE.primary },
-  currency: { fontSize: 11.5, fontWeight: "700", color: LUXURY_PALETTE.primary },
+  priceValue: { fontSize: 20, fontWeight: "900", color: T.onBottomBar },
+  currency: { fontSize: 11.5, fontWeight: "700", color: T.onBottomBar },
   bookBtn: {
-    backgroundColor: LUXURY_PALETTE.primary,
+    backgroundColor: T.action,
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: 8,
     paddingHorizontal: 22,
     paddingVertical: 13,
-    borderRadius: 16,
+    borderRadius: TRY_NEW_COLORS ? 30 : 16,
     elevation: 2,
-    shadowColor: LUXURY_PALETTE.primary,
+    shadowColor: T.action,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.2,
     shadowRadius: 5,
   },
-  bookBtnText: { color: AppColors.white, fontWeight: "800", fontSize: 13.5 },
+  bookBtnText: { color: T.onAction, fontWeight: "800", fontSize: 13.5 },
 });
+
+// ===== تجربة التصميم الجديد =====
+// true: التصميم الجديد (ليموني + خط IBM Plex + القواعد الجديدة) | false: الشكل القديم بالنبيتي
+const USE_NEW_DESIGN = true;
+
+export default function HelperPublicProfileScreen(props) {
+  return USE_NEW_DESIGN ? <HelperPublicProfileNewDesign {...props} /> : <ClassicProfileScreen {...props} />;
+}
