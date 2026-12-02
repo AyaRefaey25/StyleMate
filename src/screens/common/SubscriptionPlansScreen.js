@@ -28,11 +28,24 @@ const LIMIT_LABELS = [
   ["ai.messages.lifetime", (n) => `${n} رسالة للمنسق الذكي`],
   ["ai.messages.daily", (n) => `${n} رسالة يومياً للمنسق الذكي`],
   ["wardrobe.photos.max", (n) => `حتى ${n} قطعة في الخزانة`],
+  ["offers.active", (n) => `${n} عرض معلّق في نفس الوقت`],
 ];
 
 const describeLimits = (entitlements = {}) =>
   LIMIT_LABELS.filter(([key]) => Number.isFinite(Number(entitlements?.[key])) && entitlements?.[key] !== null)
     .map(([key, label]) => label(Number(entitlements[key])));
+
+// حدود حساب اليوزر الحقيقية.
+// في الديمو السيرفر بيرجّع اسم وحدود الباقة المجانية في plan وentitlements مهما كانت باقة الحساب،
+// بس capacity بتاخد من باقة الحساب الحقيقية (وهي اللي السيرفر بيطبّقها فعلاً).
+// فبناخد الحدود من capacity، وفي الديمو بنعرضها هي بس (عشان متطلعش أرقام المجانية لحساب مترقّي).
+const getMyLimits = (subscription) => {
+  const fromCapacity = {};
+  for (const [key, value] of Object.entries(subscription?.capacity || {})) {
+    if (Number.isFinite(Number(value?.limit))) fromCapacity[key] = Number(value.limit);
+  }
+  return FEATURES.subscriptionUpgrade ? { ...subscription?.entitlements, ...fromCapacity } : fromCapacity;
+};
 
 export default function SubscriptionPlansScreen({ navigation }) {
   const [plans, setPlans] = useState([]);
@@ -112,12 +125,13 @@ export default function SubscriptionPlansScreen({ navigation }) {
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {/* بطاقة الاشتراك الحالي */}
         <View style={styles.currentCard}>
-          <Text style={styles.currentLabel}>باقتك الحالية</Text>
-          <Text style={styles.currentPlanName}>
-            {mySubscription?.plan?.name || "الباقة المجانية"}
-          </Text>
+          {/* في الديمو اسم الباقة اللي السيرفر بيرجّعه دايماً "المجانية"، فمنكتبهوش */}
+          <Text style={styles.currentLabel}>{FEATURES.subscriptionUpgrade ? "باقتك الحالية" : "حدود حسابك"}</Text>
+          {FEATURES.subscriptionUpgrade ? (
+            <Text style={styles.currentPlanName}>{mySubscription?.plan?.name || "الباقة المجانية"}</Text>
+          ) : null}
           {/* الحدود الحقيقية من السيرفر (مش أرقام ثابتة في الكود) */}
-          {describeLimits(mySubscription?.entitlements).map((line) => (
+          {describeLimits(getMyLimits(mySubscription)).map((line) => (
             <Text key={line} style={styles.currentDetails}>• {line}</Text>
           ))}
         </View>
@@ -126,7 +140,7 @@ export default function SubscriptionPlansScreen({ navigation }) {
           <View style={styles.demoNote}>
             <Ionicons name="information-circle-outline" size={18} color="#7C313D" />
             <Text style={styles.demoNoteText}>
-              أنت على النسخة التجريبية: كل الحسابات على الباقة المجانية، والترقية ستتوفر في الإصدار الكامل.
+              أنت على النسخة التجريبية: الترقية من داخل التطبيق ستتوفر في الإصدار الكامل.
             </Text>
           </View>
         ) : null}
@@ -141,9 +155,11 @@ export default function SubscriptionPlansScreen({ navigation }) {
           plans.map((p) => {
             const planId = p._id || p.id;
             const price = Number(p.priceEgp ?? p.price ?? 0);
+            // في الديمو السيرفر بيقول إن الباقة الحالية "المجانية" لكل الحسابات، فمنعلّمش على أي باقة
             const isCurrent =
-              (p.code && p.code === mySubscription?.subscription?.planCode) ||
-              (planId && planId === (mySubscription?.plan?._id || mySubscription?.plan?.id));
+              FEATURES.subscriptionUpgrade &&
+              ((p.code && p.code === mySubscription?.subscription?.planCode) ||
+                (planId && planId === (mySubscription?.plan?._id || mySubscription?.plan?.id)));
             const canSelect = FEATURES.subscriptionUpgrade && !isCurrent;
             return (
               <View key={planId || p.code} style={styles.planCard}>
@@ -170,7 +186,9 @@ export default function SubscriptionPlansScreen({ navigation }) {
                         ? "باقتك الحالية"
                         : FEATURES.subscriptionUpgrade
                           ? "اختيار الباقة"
-                          : "متاحة في الإصدار الكامل"}
+                          : price > 0
+                            ? "متاحة في الإصدار الكامل"
+                            : "الباقة الافتراضية"}
                     </Text>
                   )}
                 </TouchableOpacity>

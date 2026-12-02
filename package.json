@@ -16,6 +16,7 @@
     "axios": "^1.19.0",
     "expo": "~55.0.32",
     "expo-auth-session": "~55.0.19",
+    "expo-constants": "~55.0.17",
     "expo-crypto": "~55.0.19",
     "expo-image-picker": "~55.0.24",
     "expo-location": "~55.1.15",

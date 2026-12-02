@@ -32,8 +32,8 @@ import { useUserLocation } from "../hooks/useUserLocation";
 import { getArabicErrorMessage } from "../utils/errorMessages";
 import { DATE_LOCALE } from "../utils/locale";
 import BackButton from "../components/shared/BackButton";
-// إعدادات الإصدار (Feature Flag)
-const APP_STAGE = "V1";
+// نسخة التطبيق (demo أو v1) من مكان واحد. في الكود القديم "V1" كان معناها الديمو
+import { IS_DEMO } from "../config/appMode";
 
 // ارتفاع شريط تنقل المرافق العائم تقريباً (يُستخدم لو React Navigation ما بلّغ بارتفاعه)
 const TAB_BAR_FALLBACK = 84;
@@ -1177,7 +1177,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
               }
         : isPaid
             ? { icon: "shield-checkmark", text: "تم تأكيد الدفع • جاهز لتسجيل الوصول", bg: C.beige, fg: C.primaryDark, border: C.border, iconColor: C.primary }
-            : { icon: "alert-circle", text: APP_STAGE === "V1" ? "جلسة دفع نقدي (كاش عند المقابلة)" : "بانتظار سداد قيمة الجلسة وتأكيد الحجز", bg: C.beige, fg: C.primaryDark, border: C.border, iconColor: C.primary };
+            : { icon: "alert-circle", text: IS_DEMO ? "جلسة دفع نقدي (كاش عند المقابلة)" : "بانتظار سداد قيمة الجلسة وتأكيد الحجز", bg: C.beige, fg: C.primaryDark, border: C.border, iconColor: C.primary };
 
   const visibleBanner = hasActiveDispute
     ? {
@@ -1458,7 +1458,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
                 <Text style={[styles.payBadgeText, isCashCollected || isPaid ? { color: C.primaryDark } : { color: "#FFFFFF" }]}>
                   {isCashCollected || isPaid
                     ? "تم تأكيد استلام المبلغ النقدي بنجاح"
-                    : APP_STAGE === "V1"
+                    : IS_DEMO
                       ? "دفع نقدي (كاش عند المقابلة)"
                       : "غير مدفوع (مطلوب السداد إلكترونياً)"}
                 </Text>
@@ -1471,7 +1471,7 @@ export default function BookingDetailsScreen({ navigation, route }) {
             </InfoCard>
 
             {/* صندوق الكاش */}
-            {APP_STAGE === "V1" &&
+            {IS_DEMO &&
               !hasActiveDispute &&
               !isCancelled &&
               !isCashCollected &&

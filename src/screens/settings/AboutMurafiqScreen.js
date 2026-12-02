@@ -12,6 +12,11 @@ import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import useScreenSafeAreaEdges from "../../hooks/useScreenSafeAreaEdges";
 import BackButton from "../../components/shared/BackButton";
+import Constants from "expo-constants";
+import { IS_DEMO } from "../../config/appMode";
+
+// رقم النسخة من app.json (expo.version)، فبيتغيّر لوحده مع كل نسخة جديدة
+const APP_VERSION = Constants.expoConfig?.version || "";
 
 export default function AboutMurafiqScreen({ navigation }) {
   const safeAreaEdges = useScreenSafeAreaEdges();
@@ -40,7 +45,10 @@ export default function AboutMurafiqScreen({ navigation }) {
         </View>
 
         <Text style={styles.appName}>مُرافق | Murafiq</Text>
-        <Text style={styles.appVersion}>الإصدار 1.0.0 (النسخة الرسمية الأولى)</Text>
+        <Text style={styles.appVersion}>
+          الإصدار {APP_VERSION}
+          {IS_DEMO ? " (النسخة التجريبية)" : ""}
+        </Text>
 
         <Text style={styles.description}>
           منصة "مُرافق" هي الوجهة الرائدة الأولى لربط العملاء بنخبة من خبراء ومرافقي تنسيق المظهر والتسوق الشخصي، مع ضمان تجربة تسوق موثوقة ونظام دفع آمن بالوساطة.
