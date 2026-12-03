@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   ActivityIndicator,
-  Platform,
   Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -17,8 +16,13 @@ import axiosInstance from "../../../liv/axios";
 import { getMyReviews } from "../../../api/reviews";
 import { getReviewList } from "../../../utils/reviewUtils";
 import { DATE_LOCALE } from "../../../utils/locale";
-import BackButton from "../../../components/shared/BackButton";
-import { AppColors } from "../../../styles/colors";
+import { CornerBackButton, CORNER_BLOB_WIDTH } from "../../../components/shared/BackButton";
+import { TrialColors as C } from "../../../styles/colors";
+import { Spacing, Radius, Type } from "../../../styles/design";
+import SoftGradient from "../../../components/ui/SoftGradient";
+
+// طول العنوان اللي فوق، وزرار الرجوع اللي في الركن بياخد نفس الطول
+const HEADER_HEIGHT = 70;
 
 const stylistMenuItems = [
   { icon: "person-outline", label: "تعديل الملف المهني", screen: "EditProfile" },
@@ -32,6 +36,21 @@ const clientMenuItems = [
   { icon: "calendar-outline", label: "طلباتي ومواعيدي", screen: "ClientRequests" },
   { icon: "chatbubble-outline", label: " دردش مع مرافقك الذكي   ", screen: "AIChatScreen", hasBadge: true },
 ];
+
+// شكل كل مربع من المربعات الكبيرة (اللون والوصف الصغير)
+const TILE_INFO = {
+  ClientRequests: { caption: "تابع طلباتك والعروض", from: "#F3F0FF", to: "#DCD5FF", icon: "calendar" },
+  AIChatScreen: { caption: "اسأل عن أي إطلالة", from: "#FAFDEB", to: "#E2F59B", icon: "sparkles" },
+  Bookings: { caption: "حجوزات عملائك", from: "#F3F0FF", to: "#DCD5FF", icon: "calendar" },
+  Verification: { caption: "وثّق بياناتك", from: "#FAFDEB", to: "#E2F59B", icon: "shield-checkmark" },
+};
+const DEFAULT_TILE = { caption: "", from: "#F3F0FF", to: "#DCD5FF", icon: "apps" };
+
+const VERIFICATION_LABEL = {
+  verified: "موثق",
+  pending: "قيد المراجعة",
+  unverified: "غير موثق",
+};
 
 export default function ProfileScreen({ navigation }) {
   const { user, refreshUserProfile } = useContext(AuthContext);
@@ -93,118 +112,183 @@ export default function ProfileScreen({ navigation }) {
 
   const verificationStatus = user?.verification?.status || user?.verificationStatus || "unverified";
 
-  const renderVerificationBanner = () => {
-    if (verificationStatus === "verified") {
-      return (
-        <View style={[styles.bannerBox, styles.verifiedBox]}>
-          <Ionicons name="checkmark-circle" size={22} color={AppColors.primary} />
-          <Text style={[styles.bannerText, styles.verifiedText]}>حسابك موثق ومعتمد رسمياً ✔</Text>
-        </View>
-      );
-    }
+  const canGoBack = navigation.canGoBack();
+  const isVerified = verificationStatus === "verified";
+  const isPending = verificationStatus === "pending";
 
-    if (verificationStatus === "pending") {
-      return (
-        <TouchableOpacity
-          style={[styles.bannerBox, styles.pendingBox]}
-          activeOpacity={0.8}
-          onPress={() => navigation.navigate("VerificationPending", { fromProfile: true })}
-        >
-          <Ionicons name="time-outline" size={22} color={AppColors.primary} />
-          <Text style={[styles.bannerText, styles.pendingText]}>مستنداتك قيد التدقيق والمراجعة من الإدارة...</Text>
-        </TouchableOpacity>
-      );
-    }
+  // متوسط التقييمات اللي وصلتك
+  const ratings = myReviews.map((rv) => Number(rv.rating)).filter((n) => n > 0);
+  const avgRating = ratings.length
+    ? (ratings.reduce((sum, n) => sum + n, 0) / ratings.length).toFixed(1)
+    : "—";
 
-    return (
-      <TouchableOpacity
-        style={[styles.bannerBox, styles.unverifiedBox]}
-        onPress={() => navigation.navigate("Verification")}
-        activeOpacity={0.8}
-      >
-        <Ionicons name="shield-outline" size={22} color={AppColors.primary} />
-        <View style={styles.bannerTextContainer}>
-          <Text style={styles.verifyTitle}>حسابك غير موثق</Text>
-          <Text style={styles.verifySubtitle}>اضغط هنا لرفع مستندات الهوية وتوثيق حسابك رسمياً</Text>
-        </View>
-        <Ionicons name="chevron-back" size={20} color={AppColors.placeholder} />
-      </TouchableOpacity>
-    );
-  };
+  // المربعات الكبيرة: كل الاختيارات ما عدا «تعديل البيانات» (ده ليه زرار في الكارت اللي فوق)
+  const tiles = menuItems.filter((item) => item.screen !== "EditProfile");
 
   if (loading) {
     return (
       <SafeAreaView style={[styles.screenContainer, styles.centered]}>
-        <ActivityIndicator size="large" color={AppColors.primary} />
+        <ActivityIndicator size="large" color={C.lavender} />
       </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.screenContainer}>
-      {/* التدرج الطولي الناعم */}
-      <View style={styles.gradientColumnsContainer} pointerEvents="none">
-        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryBorderDeep }]} />
-        <View style={[styles.gradientBar, { backgroundColor: AppColors.borderMauve }]} />
-        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryLight }]} />
-        <View style={[styles.gradientBar, { backgroundColor: AppColors.background }]} />
-        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryLight }]} />
-        <View style={[styles.gradientBar, { backgroundColor: AppColors.borderMauve }]} />
-        <View style={[styles.gradientBar, { backgroundColor: AppColors.primaryBorderDeep }]} />
+    <SafeAreaView style={styles.screenContainer} edges={["top"]}>
+      <View style={[styles.topHeader, canGoBack && { paddingRight: CORNER_BLOB_WIDTH }]}>
+        <Text style={styles.topHeaderTitle}>حسابي</Text>
       </View>
 
-      <View style={styles.topAura} pointerEvents="none" />
-      <View style={styles.bottomAura} pointerEvents="none" />
+      <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+        {/* ١) الكارت الكبير: تدرّج بنفسجي ناعم، الصورة في النص، وتحتها 3 أرقام */}
+        <View style={styles.hero}>
+          <SoftGradient id="heroGrad" from="#EFEBFF" to="#F8FCE9" />
+          <View style={styles.heroBlob} />
 
-      <SafeAreaView style={styles.safeArea}>
-        {/* هيدر الشاشة العلوي */}
-        <View style={styles.topHeader}>
-          <BackButton />
-          <Text style={styles.topHeaderTitle}>الملف الشخصي</Text>
-          <View style={{ width: 38 }} />
-        </View>
-
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          {/* بطاقة المستخدم */}
-          <View style={styles.userCard}>
-            <View style={styles.avatarWrapper}>
-              {user?.profileImage ? (
-                <Image source={{ uri: user.profileImage }} style={styles.avatarImage} />
-              ) : (
-                <View style={styles.avatarPlaceholder}>
-                  <Ionicons name="person" size={32} color={AppColors.primary} />
-                </View>
-              )}
+          <TouchableOpacity
+            style={styles.avatarRing}
+            onPress={() => navigation.navigate("EditProfile")}
+            activeOpacity={0.9}
+          >
+            {user?.profileImage ? (
+              <Image source={{ uri: user.profileImage }} style={styles.avatarImage} />
+            ) : (
+              <View style={styles.avatarPlaceholder}>
+                <Ionicons name="person" size={40} color={C.lavender} />
+              </View>
+            )}
+            <View style={styles.cameraBadge}>
+              <Ionicons name="camera" size={14} color={C.onLime} />
             </View>
+          </TouchableOpacity>
 
-            <View style={styles.userInfo}>
-              <Text style={styles.userName}>{user?.name || "عميل مرافق"}</Text>
-              <TouchableOpacity onPress={() => navigation.navigate("EditProfile")} activeOpacity={0.7}>
-                <Text style={styles.viewProfileText}>تعديل البيانات الشخصية</Text>
-              </TouchableOpacity>
+          <View style={styles.nameRow}>
+            <Text style={styles.userName} numberOfLines={1}>{user?.name || "عميل مرافق"}</Text>
+            {isVerified ? <Ionicons name="checkmark-circle" size={20} color={C.lavender} /> : null}
+          </View>
+          {user?.email || user?.phone ? (
+            <Text style={styles.userContact} numberOfLines={1}>{user?.email || user?.phone}</Text>
+          ) : null}
+
+          <TouchableOpacity
+            style={styles.editPill}
+            onPress={() => navigation.navigate("EditProfile")}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.editPillText}>تعديل البيانات</Text>
+          </TouchableOpacity>
+
+          <View style={styles.statsRow}>
+            <View style={styles.statBox}>
+              <View style={styles.statValueRow}>
+                <Text style={styles.statValue}>{avgRating}</Text>
+                <Ionicons name="star" size={13} color={C.star} />
+              </View>
+              <Text style={styles.statLabel}>تقييمك</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={styles.statValue}>{myReviews.length}</Text>
+              <Text style={styles.statLabel}>تقييمات</Text>
+            </View>
+            <View style={styles.statBox}>
+              <Text style={[styles.statValue, { fontSize: 13 }]} numberOfLines={1}>
+                {VERIFICATION_LABEL[verificationStatus] || VERIFICATION_LABEL.unverified}
+              </Text>
+              <Text style={styles.statLabel}>الحساب</Text>
             </View>
           </View>
+        </View>
 
-          {/* بانر حالة التوثيق */}
-          {renderVerificationBanner()}
+        {/* ٢) كارت التوثيق (بيظهر بس لو الحساب لسه مش موثق) */}
+        {!isVerified ? (
+          <TouchableOpacity
+            style={styles.promoCard}
+            activeOpacity={0.9}
+            onPress={() =>
+              isPending
+                ? navigation.navigate("VerificationPending", { fromProfile: true })
+                : navigation.navigate("Verification")
+            }
+          >
+            <SoftGradient id="promoGrad" from="#E7E2FF" to="#C9C0FF" />
+            <View style={styles.promoText}>
+              <Text style={styles.promoTitle}>
+                {isPending ? "مستنداتك تحت المراجعة" : "وثّق حسابك"}
+              </Text>
+              <Text style={styles.promoSub}>
+                {isPending
+                  ? "هنبلغك أول ما الإدارة تراجعها"
+                  : "عشان المرافقين يثقوا في طلباتك أكتر"}
+              </Text>
+              <View style={[styles.promoBtn, isPending && styles.promoBtnSoft]}>
+                <Text style={styles.promoBtnText}>{isPending ? "التفاصيل" : "وثّق الآن"}</Text>
+              </View>
+            </View>
+            <View style={styles.promoArt}>
+              <View style={styles.promoArtHalo} />
+              <View style={styles.promoArtCircle}>
+                <Ionicons
+                  name={isPending ? "time" : "shield-checkmark"}
+                  size={34}
+                  color={C.lavender}
+                />
+              </View>
+            </View>
+          </TouchableOpacity>
+        ) : null}
 
-          {/* قسم التقييمات السابقة */}
-          {myReviews.length > 0 && (
-            <View style={styles.reviewsSection}>
-              <Text style={styles.reviewsTitle}>تقييماتي السابقة</Text>
+        {/* ٣) المربعات الكبيرة: كل مربع بتدرّج لون */}
+        <View style={styles.tilesGrid}>
+          {tiles.map((item) => {
+            const info = TILE_INFO[item.screen] || DEFAULT_TILE;
+            const showBadge = item.hasBadge && unreadCount > 0;
+            return (
+              <TouchableOpacity
+                key={item.screen}
+                style={styles.tile}
+                activeOpacity={0.9}
+                onPress={() => navigation.navigate(item.screen)}
+              >
+                <SoftGradient id={`tile-${item.screen}`} from={info.from} to={info.to} />
+                <View style={styles.tileTop}>
+                  <View style={styles.tileIcon}>
+                    <Ionicons name={info.icon} size={22} color={C.lavenderText} />
+                  </View>
+                  {showBadge ? (
+                    <View style={styles.countBadge}>
+                      <Text style={styles.countBadgeText}>{unreadCount > 99 ? "+99" : unreadCount}</Text>
+                    </View>
+                  ) : null}
+                </View>
+                <Text style={styles.tileTitle} numberOfLines={1}>{item.label.trim()}</Text>
+                {info.caption ? <Text style={styles.tileCaption}>{info.caption}</Text> : null}
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+
+        {/* ٤) التقييمات: كروت جنب بعض بتتسحب يمين وشمال */}
+        {myReviews.length > 0 ? (
+          <>
+            <Text style={styles.sectionTitle}>تقييماتك</Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.reviewsRow}
+            >
               {myReviews.map((review, index) => (
-                <View key={review.id || review._id || index} style={styles.reviewItem}>
+                <View key={review.id || review._id || index} style={styles.reviewCard}>
                   <View style={styles.reviewStars}>
                     {[1, 2, 3, 4, 5].map((star) => (
                       <Ionicons
                         key={star}
                         name={star <= Number(review.rating) ? "star" : "star-outline"}
-                        size={14}
-                        color={AppColors.gold}
+                        size={13}
+                        color={C.star}
                       />
                     ))}
                   </View>
-                  <Text style={styles.reviewProviderName}>
+                  <Text style={styles.reviewProviderName} numberOfLines={1}>
                     {review.stylist?.name ||
                       review.provider?.name ||
                       review.stylistId?.name ||
@@ -214,7 +298,7 @@ export default function ProfileScreen({ navigation }) {
                       (isStylist ? "عميل" : "خبير المظهر")}
                   </Text>
                   {!!(review.comment || review.text || review.feedback) && (
-                    <Text style={styles.reviewComment}>
+                    <Text style={styles.reviewComment} numberOfLines={2}>
                       {review.comment || review.text || review.feedback}
                     </Text>
                   )}
@@ -225,363 +309,240 @@ export default function ProfileScreen({ navigation }) {
                   ) : null}
                 </View>
               ))}
-            </View>
-          )}
+            </ScrollView>
+          </>
+        ) : null}
 
-          {/* قائمة الخيارات */}
-          <View style={styles.card}>
-            {menuItems.map((item, index) => {
-              const showRedBadge = item.hasBadge && unreadCount > 0;
-              const isLast = index === menuItems.length - 1;
-
-              return (
-                <React.Fragment key={index}>
-                  <TouchableOpacity
-                    style={styles.menuItem}
-                    activeOpacity={0.7}
-                    onPress={() => {
-                      if (item.screen) {
-                        navigation.navigate(item.screen);
-                      }
-                    }}
-                  >
-                    <View style={styles.menuItemRight}>
-                      <View style={styles.iconCircle}>
-                        <Ionicons name={item.icon} size={20} color={AppColors.primary} />
-                        {showRedBadge && <View style={styles.redBadgeDot} />}
-                      </View>
-                      <Text style={styles.menuLabel}>{item.label}</Text>
-                    </View>
-
-                    <View style={styles.menuItemLeft}>
-                      {showRedBadge && (
-                        <View style={styles.countBadge}>
-                          <Text style={styles.countBadgeText}>
-                            {unreadCount > 99 ? "+99" : unreadCount}
-                          </Text>
-                        </View>
-                      )}
-                      <Ionicons name="chevron-back" size={18} color={AppColors.placeholder} />
-                    </View>
-                  </TouchableOpacity>
-                  {!isLast && <View style={styles.separator} />}
-                </React.Fragment>
-              );
-            })}
-          </View>
-
-          {/* قسم الإعدادات العامة */}
-          <View style={[styles.card, { marginTop: 14 }]}>
-            <TouchableOpacity
-              style={styles.menuItem}
-              activeOpacity={0.7}
-              onPress={() => navigation.navigate("Settings")}
-            >
-              <View style={styles.menuItemRight}>
-                <View style={[styles.iconCircle, { backgroundColor: AppColors.primarySoft }]}>
-                  <Ionicons name="settings-outline" size={20} color={AppColors.primary} />
-                </View>
-                <Text style={styles.menuLabel}>الإعدادات العامة</Text>
+        {/* ٥) الإعدادات */}
+        <Text style={styles.sectionTitle}>الإعدادات</Text>
+        <View style={styles.listCard}>
+          <TouchableOpacity
+            style={styles.menuItem}
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate("EditProfile")}
+          >
+            <View style={styles.menuItemRight}>
+              <View style={styles.iconCircle}>
+                <Ionicons name="person-outline" size={19} color={C.lavenderText} />
               </View>
-              <Ionicons name="chevron-back" size={18} color={AppColors.placeholder} />
-            </TouchableOpacity>
-          </View>
+              <Text style={styles.menuLabel}>البيانات الشخصية</Text>
+            </View>
+            <Ionicons name="chevron-back" size={18} color={C.textMuted} />
+          </TouchableOpacity>
+          <View style={styles.separator} />
+          <TouchableOpacity
+            style={styles.menuItem}
+            activeOpacity={0.7}
+            onPress={() => navigation.navigate("Settings")}
+          >
+            <View style={styles.menuItemRight}>
+              <View style={styles.iconCircle}>
+                <Ionicons name="settings-outline" size={19} color={C.lavenderText} />
+              </View>
+              <Text style={styles.menuLabel}>الإعدادات العامة</Text>
+            </View>
+            <Ionicons name="chevron-back" size={18} color={C.textMuted} />
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
 
-          <View style={{ height: 30 }} />
-        </ScrollView>
-      </SafeAreaView>
-    </View>
+      {canGoBack ? <CornerBackButton height={HEADER_HEIGHT} /> : null}
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screenContainer: {
-    flex: 1,
-    backgroundColor: AppColors.background,
-    position: "relative",
+  screenContainer: { flex: 1, backgroundColor: C.card },
+  centered: { justifyContent: "center", alignItems: "center" },
+
+  topHeader: { height: HEADER_HEIGHT, justifyContent: "center", paddingHorizontal: Spacing.lg },
+  topHeaderTitle: { ...Type.display, color: C.text, textAlign: "right" },
+
+  scrollContent: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.xs, paddingBottom: Spacing.xxl },
+
+  // ١) الكارت الكبير
+  hero: {
+    borderRadius: Radius.xl,
     overflow: "hidden",
-  },
-  safeArea: {
-    flex: 1,
-  },
-  centered: {
-    justifyContent: "center",
     alignItems: "center",
+    paddingTop: Spacing.xl,
+    paddingBottom: Spacing.lg,
+    paddingHorizontal: Spacing.lg,
   },
-
-  gradientColumnsContainer: {
-    ...StyleSheet.absoluteFillObject,
-    flexDirection: "row",
-    justifyContent: "center",
-    alignItems: "stretch",
-  },
-  gradientBar: {
-    width: "14.3%",
-    height: "100%",
-  },
-  topAura: {
+  // دايرة بيضا باهتة كبيرة في الركن، بتدي عمق
+  heroBlob: {
     position: "absolute",
-    top: -80,
-    alignSelf: "center",
-    width: 320,
-    height: 320,
-    borderRadius: 160,
-    backgroundColor: AppColors.borderMauve,
-    opacity: 0.5,
+    top: -70,
+    left: -50,
+    width: 190,
+    height: 190,
+    borderRadius: 95,
+    backgroundColor: "rgba(255,255,255,0.55)",
   },
-  bottomAura: {
-    position: "absolute",
-    bottom: -60,
-    alignSelf: "center",
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: AppColors.primaryBorderDeep,
-    opacity: 0.6,
+  avatarRing: {
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    padding: 4,
+    backgroundColor: C.card,
   },
-
-  topHeader: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === "android" ? 36 : 14,
-    paddingBottom: 16,
-    backgroundColor: "rgba(255, 255, 255, 0.85)",
-    borderBottomWidth: 1,
-    borderBottomColor: AppColors.border,
-  },
-  topHeaderTitle: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: AppColors.text,
-  },
-
-  scrollContent: {
-    paddingHorizontal: 20,
-    paddingTop: 18,
-    paddingBottom: 30,
-  },
-
-  userCard: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    backgroundColor: "rgba(255, 255, 255, 0.92)",
-    borderRadius: 22,
-    padding: 16,
-    borderWidth: 1.2,
-    borderColor: AppColors.primaryBorder,
-    marginBottom: 16,
-    gap: 14,
-    elevation: 3,
-    shadowColor: AppColors.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 8,
-  },
-  avatarWrapper: {
-    width: 66,
-    height: 66,
-    borderRadius: 33,
-    overflow: "hidden",
-    backgroundColor: AppColors.primarySoft,
-    borderWidth: 1.5,
-    borderColor: AppColors.primaryBorder,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarImage: {
-    width: "100%",
-    height: "100%",
-    resizeMode: "cover",
-  },
+  avatarImage: { width: "100%", height: "100%", borderRadius: 48, resizeMode: "cover" },
   avatarPlaceholder: {
-    width: "100%",
-    height: "100%",
+    flex: 1,
+    borderRadius: 48,
+    backgroundColor: C.lavenderSoft,
     justifyContent: "center",
     alignItems: "center",
   },
-  userInfo: {
+  cameraBadge: {
+    position: "absolute",
+    bottom: 2,
+    left: 2,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: C.lime,
+    borderWidth: 3,
+    borderColor: C.card,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  nameRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, marginTop: Spacing.md },
+  userName: { ...Type.display, color: C.text, textAlign: "center", maxWidth: 260 },
+  userContact: { ...Type.caption, color: C.textMuted },
+  editPill: {
+    marginTop: Spacing.md,
+    backgroundColor: C.lime,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.xl,
+    paddingVertical: Spacing.sm,
+  },
+  editPillText: { ...Type.label, color: C.onLime },
+  statsRow: { flexDirection: "row-reverse", gap: Spacing.sm, marginTop: Spacing.lg, alignSelf: "stretch" },
+  statBox: {
     flex: 1,
-    alignItems: "flex-end",
+    alignItems: "center",
+    paddingVertical: Spacing.sm,
+    borderRadius: Radius.md,
+    backgroundColor: "rgba(255,255,255,0.75)",
   },
-  userName: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: AppColors.text,
-    marginBottom: 4,
-  },
-  viewProfileText: {
-    fontSize: 13,
-    color: AppColors.primary,
-    fontWeight: "700",
-  },
+  statValueRow: { flexDirection: "row-reverse", alignItems: "center", gap: 3 },
+  statValue: { ...Type.subtitle, color: C.text },
+  statLabel: { ...Type.caption, fontSize: 11, color: C.textMuted },
 
-  bannerBox: {
+  // ٢) كارت التوثيق
+  promoCard: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    padding: 14,
-    borderRadius: 18,
-    marginBottom: 16,
-    borderWidth: 1.2,
+    borderRadius: Radius.lg,
+    overflow: "hidden",
+    padding: Spacing.lg,
+    marginTop: Spacing.md,
+    minHeight: 128,
   },
-  unverifiedBox: {
-    backgroundColor: "rgba(255, 255, 255, 0.92)",
-    borderColor: AppColors.primaryBorder,
+  promoText: { flex: 1, alignItems: "flex-end" },
+  promoTitle: { ...Type.title, color: C.text, textAlign: "right" },
+  promoSub: { ...Type.caption, color: C.text, opacity: 0.7, textAlign: "right", marginTop: 2 },
+  promoBtn: {
+    marginTop: Spacing.md,
+    backgroundColor: C.lime,
+    borderRadius: Radius.pill,
+    paddingHorizontal: Spacing.lg,
+    paddingVertical: 7,
   },
-  pendingBox: {
-    backgroundColor: AppColors.primaryLight,
-    borderColor: AppColors.primaryBorder,
+  promoBtnSoft: { backgroundColor: C.card },
+  promoBtnText: { ...Type.label, color: C.onLime },
+  promoArt: { width: 96, height: 96, justifyContent: "center", alignItems: "center" },
+  promoArtHalo: {
+    position: "absolute",
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: "rgba(255,255,255,0.35)",
   },
-  verifiedBox: {
-    backgroundColor: AppColors.primarySoft,
-    borderColor: AppColors.primaryBorder,
-  },
-  bannerTextContainer: {
-    flex: 1,
-    marginHorizontal: 12,
-    alignItems: "flex-end",
-  },
-  bannerText: {
-    fontSize: 13.5,
-    fontWeight: "700",
-    marginRight: 10,
-  },
-  verifiedText: { color: AppColors.primary },
-  pendingText: { color: AppColors.primary },
-  verifyTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: AppColors.text,
-  },
-  verifySubtitle: {
-    fontSize: 11.5,
-    color: AppColors.textMuted,
-    marginTop: 2,
-    textAlign: "right",
+  promoArtCircle: {
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: C.card,
+    justifyContent: "center",
+    alignItems: "center",
   },
 
-  reviewsSection: {
-    backgroundColor: "rgba(255, 255, 255, 0.92)",
-    borderRadius: 20,
-    padding: 16,
-    marginBottom: 16,
-    borderWidth: 1.2,
-    borderColor: AppColors.primaryBorder,
-  },
-  reviewsTitle: {
-    fontSize: 14.5,
-    fontWeight: "800",
-    color: AppColors.text,
-    textAlign: "right",
-    marginBottom: 8,
-  },
-  reviewItem: {
-    borderTopWidth: 1,
-    borderTopColor: AppColors.surfaceSoft,
-    paddingTop: 10,
-    marginTop: 8,
-  },
-  reviewStars: {
+  // ٣) المربعات الكبيرة
+  tilesGrid: {
     flexDirection: "row-reverse",
-    gap: 2,
+    flexWrap: "wrap",
+    justifyContent: "space-between",
+    rowGap: Spacing.md,
+    marginTop: Spacing.md,
   },
-  reviewProviderName: {
-    color: AppColors.text,
-    fontSize: 12.5,
-    fontWeight: "700",
-    textAlign: "right",
-    marginTop: 6,
+  tile: {
+    width: "48%",
+    minHeight: 140,
+    borderRadius: Radius.lg,
+    overflow: "hidden",
+    padding: Spacing.lg,
+    justifyContent: "space-between",
   },
-  reviewComment: {
-    color: AppColors.textMuted,
-    fontSize: 12.5,
-    textAlign: "right",
-    marginTop: 6,
-    lineHeight: 18,
+  tileTop: { flexDirection: "row-reverse", justifyContent: "space-between", alignItems: "flex-start" },
+  tileIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: C.card,
+    justifyContent: "center",
+    alignItems: "center",
   },
-  reviewDate: {
-    color: AppColors.placeholder,
-    fontSize: 11,
-    textAlign: "right",
-    marginTop: 4,
+  tileTitle: { ...Type.subtitle, color: C.text, textAlign: "right", marginTop: Spacing.md },
+  tileCaption: { ...Type.caption, fontSize: 11.5, color: C.text, opacity: 0.65, textAlign: "right" },
+  countBadge: {
+    backgroundColor: C.lavender,
+    borderRadius: Radius.pill,
+    minWidth: 24,
+    height: 24,
+    paddingHorizontal: 6,
+    justifyContent: "center",
+    alignItems: "center",
   },
+  countBadgeText: { ...Type.caption, fontSize: 11, lineHeight: 16, color: C.card, fontFamily: Type.label.fontFamily },
 
-  card: {
-    backgroundColor: "rgba(255, 255, 255, 0.92)",
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    borderWidth: 1.2,
-    borderColor: AppColors.primaryBorder,
-    elevation: 3,
-    shadowColor: AppColors.primary,
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.06,
-    shadowRadius: 6,
+  sectionTitle: { ...Type.title, color: C.text, textAlign: "right", marginTop: Spacing.xl, marginBottom: Spacing.sm },
+
+  // ٤) التقييمات
+  reviewsRow: { flexDirection: "row-reverse", gap: Spacing.md, paddingVertical: 2 },
+  reviewCard: {
+    width: 220,
+    backgroundColor: C.background,
+    borderRadius: Radius.lg,
+    padding: Spacing.lg,
+  },
+  reviewStars: { flexDirection: "row-reverse", gap: 2 },
+  reviewProviderName: { ...Type.label, color: C.text, textAlign: "right", marginTop: Spacing.sm },
+  reviewComment: { ...Type.caption, color: C.textMuted, textAlign: "right", marginTop: 2 },
+  reviewDate: { ...Type.caption, fontSize: 11, color: C.textMuted, textAlign: "right", marginTop: Spacing.xs },
+
+  // ٥) الإعدادات
+  listCard: {
+    backgroundColor: C.background,
+    borderRadius: Radius.lg,
+    paddingHorizontal: Spacing.lg,
   },
   menuItem: {
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingVertical: 13,
+    paddingVertical: Spacing.md,
   },
-  menuItemRight: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 12,
-  },
-  menuItemLeft: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
-    gap: 8,
-  },
-  menuLabel: {
-    fontSize: 14,
-    color: AppColors.text,
-    fontWeight: "700",
-  },
-
+  menuItemRight: { flexDirection: "row-reverse", alignItems: "center", gap: Spacing.md },
+  menuLabel: { ...Type.label, color: C.text, textAlign: "right" },
   iconCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: AppColors.primarySoft,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: AppColors.primaryBorder,
-    position: "relative",
-  },
-  redBadgeDot: {
-    position: "absolute",
-    top: 2,
-    right: 2,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: AppColors.primary,
-    borderWidth: 1.5,
-    borderColor: AppColors.white,
-  },
-
-  countBadge: {
-    readonly: true,
-    backgroundColor: AppColors.primary,
-    borderRadius: 10,
-    minWidth: 20,
-    height: 20,
-    paddingHorizontal: 6,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: C.lavenderSoft,
     justifyContent: "center",
     alignItems: "center",
   },
-  countBadgeText: {
-    color: AppColors.white,
-    fontSize: 11,
-    fontWeight: "800",
-  },
-
-  separator: {
-    height: 1,
-    backgroundColor: AppColors.primarySoft,
-  },
+  separator: { height: 1, backgroundColor: C.border },
 });
