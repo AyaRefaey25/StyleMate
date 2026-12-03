@@ -9,12 +9,12 @@ import {
   KeyboardAvoidingView,
   Platform,
   ActivityIndicator,
-  Image,
   Alert,
   RefreshControl,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useIsFocused } from "@react-navigation/native";
+import { BottomTabBarHeightContext } from "@react-navigation/bottom-tabs";
 import { Ionicons } from "@expo/vector-icons";
 import { AuthContext } from "../../context/AuthContext";
 import { useNotification } from "../../context/NotificationContext";
@@ -30,22 +30,14 @@ import {
 import { signInWithCustomToken } from "firebase/auth";
 import { db, auth } from "../../config/firebase";
 import { DATE_LOCALE } from "../../utils/locale";
-import BackButton from "../../components/shared/BackButton";
-import { AppColors } from "../../styles/colors";
+import { CornerBackButton, CORNER_BLOB_WIDTH } from "../../components/shared/BackButton";
+import { AppColors, TrialColors as C } from "../../styles/colors";
+import { Spacing, Radius, Type } from "../../styles/design";
+import SoftGradient from "../../components/ui/SoftGradient";
+import RingAvatar from "../../components/ui/RingAvatar";
 
-const THEME = {
-  primary: AppColors.primary,
-  primaryLight: AppColors.primaryLight,
-  primaryBorder: AppColors.primaryBorder,
-  gold: AppColors.goldDark,
-  goldLight: AppColors.cream,
-  goldBorder: AppColors.border,
-  textDark: AppColors.text,
-  textMuted: AppColors.textMuted,
-  border: AppColors.border,
-  bg: AppColors.backgroundLavender,
-  card: AppColors.white,
-};
+// طول الجزء اللي فوق: زرار الرجوع اللي في الركن بياخد نفس الطول
+const HEADER_HEIGHT = 74;
 
 const msgId = (m) => String(m.id || m._id || "");
 
@@ -95,6 +87,9 @@ export default function ChatScreen({ route, navigation }) {
     markChatConversationRead,
   } = useNotification();
   const isFocused = useIsFocused();
+  // لو الشاشة جوه التابات، الدايرة الليموني بتاعة الشريط بتطلع لفوق شوية، فبنسيب لها مكان
+  const tabBarHeight = useContext(BottomTabBarHeightContext);
+  const tabBarGap = tabBarHeight ? 24 : 0;
   const currentUserId = String(user?.id || user?._id || "");
   const isStylist =
     user?.role === "stylist" || user?.role === "companion" || user?.role === "helper";
@@ -111,6 +106,16 @@ export default function ChatScreen({ route, navigation }) {
   const bookingId = activeBookingId;
   const targetId = activeBookingId;
 
+  // كل حجوزات نفس الشخص: بنعرض رسايلهم كلهم كأنها محادثة واحدة.
+  // لو الشاشة اتفتحت من مكان تاني (زي تفاصيل الحجز) بيبقى فيه حجز واحد بس.
+  const routeBookingIds = routeParams.bookingIds;
+  const allBookingIds = Array.isArray(routeBookingIds) && routeBookingIds.length > 0
+    ? routeBookingIds.map(String)
+    : targetId ? [targetId] : [];
+  const bookingIdsKey = allBookingIds.join(",");
+  // لو مفيش حجز شغّال مع الشخص ده، الشات بيبقى للقراءة بس
+  const canSend = routeParams.canSend !== false;
+
   useEffect(() => {
     if (!isFocused || !targetId) {
       if (!isFocused) setActiveChatConversationId(null);
@@ -118,11 +123,12 @@ export default function ChatScreen({ route, navigation }) {
     }
 
     setActiveChatConversationId(targetId);
-    markChatConversationRead(targetId);
+    allBookingIds.forEach((id) => markChatConversationRead(id));
     return () => setActiveChatConversationId(null);
   }, [
     isFocused,
     targetId,
+    bookingIdsKey,
     setActiveChatConversationId,
     markChatConversationRead,
   ]);
@@ -253,57 +259,64 @@ export default function ChatScreen({ route, navigation }) {
 
   // استماع فايربيس المباشر والوحيد للمحادثة
   useEffect(() => {
-    if (!isFocused || !targetId) return undefined;
+    if (!isFocused || !bookingIdsKey) return undefined;
 
     let isCurrent = true;
-    let unsubscribe;
+    const unsubscribes = [];
+    const ids = bookingIdsKey.split(",").filter(Boolean);
 
-    try {
-      const messagesQuery = query(
-        collection(db, "conversations", targetId, "messages"),
-        orderBy("createdAt", "asc")
-      );
+    ids.forEach((convId) => {
+      try {
+        const messagesQuery = query(
+          collection(db, "conversations", convId, "messages"),
+          orderBy("createdAt", "asc")
+        );
 
-      unsubscribe = onSnapshot(
-        messagesQuery,
-        (snapshot) => {
-          if (!isCurrent) return;
-          const incoming = snapshot.docs.map((docSnap) => {
-            const data = docSnap.data();
-            return {
-              ...data,
-              id: docSnap.id,
-              _id: docSnap.id,
-              content: data.content || data.text || data.message || "",
-              createdAt:
-                typeof data.createdAt?.toDate === "function"
-                  ? data.createdAt.toDate().toISOString()
-                  : data.createdAt || new Date().toISOString(),
-            };
-          });
+        unsubscribes.push(
+          onSnapshot(
+            messagesQuery,
+            (snapshot) => {
+              if (!isCurrent) return;
+              const incoming = snapshot.docs.map((docSnap) => {
+                const data = docSnap.data();
+                return {
+                  ...data,
+                  // بنحط رقم الحجز في id علشان ما يحصلش تكرار بين محادثتين
+                  id: `${convId}:${docSnap.id}`,
+                  _id: `${convId}:${docSnap.id}`,
+                  bookingId: convId,
+                  content: data.content || data.text || data.message || "",
+                  createdAt:
+                    typeof data.createdAt?.toDate === "function"
+                      ? data.createdAt.toDate().toISOString()
+                      : data.createdAt || new Date().toISOString(),
+                };
+              });
 
-          setMessages((prev) => mergeMessages(prev, incoming));
-          setChatError("");
-          setLoading(false);
-          setRefreshing(false);
-        },
-        (error) => {
-          if (!isCurrent) return;
-          console.log("Firestore sync notice:", error.message);
-          setLoading(false);
-          setRefreshing(false);
-        }
-      );
-    } catch (e) {
-      setLoading(false);
-      setRefreshing(false);
-    }
+              setMessages((prev) => mergeMessages(prev, incoming));
+              setChatError("");
+              setLoading(false);
+              setRefreshing(false);
+            },
+            (error) => {
+              if (!isCurrent) return;
+              console.log("Firestore sync notice:", error.message);
+              setLoading(false);
+              setRefreshing(false);
+            }
+          )
+        );
+      } catch (e) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    });
 
     return () => {
       isCurrent = false;
-      unsubscribe?.();
+      unsubscribes.forEach((unsub) => unsub?.());
     };
-  }, [isFocused, targetId]);
+  }, [isFocused, bookingIdsKey]);
 
   const onRefresh = () => {
     setRefreshing(true);
@@ -391,82 +404,94 @@ export default function ChatScreen({ route, navigation }) {
     };
   };
 
-  const myContextAvatar = extractAvatar(user);
-  const myDisplayName = user?.name || (isStylist ? "المرافق" : "العميل");
+  // التاريخ اللي بيظهر في الفاصل بين الجلسات
+  const sessionDate = (iso) =>
+    iso
+      ? new Date(iso).toLocaleDateString(DATE_LOCALE, { day: "numeric", month: "long" })
+      : "";
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 90 : 0}
       >
-      <View style={styles.header}>
-        <BackButton />
-
-        <View style={styles.headerCenter}>
-          {recipientInfo.avatar ? (
-            <Image source={{ uri: recipientInfo.avatar }} style={styles.headerAvatar} />
-          ) : (
-            <View style={styles.headerAvatarFallback}>
-              <Text style={styles.headerAvatarText}>
-                {(recipientInfo.name || "M").charAt(0).toUpperCase()}
+        {/* فوق: صورة الشخص واسمه وحالة الجلسة، وزرار الرجوع في الركن */}
+        <View style={[styles.header, { paddingRight: CORNER_BLOB_WIDTH }]}>
+          <RingAvatar uri={recipientInfo.avatar} name={recipientInfo.name} size={48} id="chatHead" />
+          <View style={styles.headerTextWrap}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {recipientInfo.name}
+            </Text>
+            <View style={styles.headerStatus}>
+              <View style={[styles.statusDot, !canSend && styles.statusDotOff]} />
+              <Text style={styles.headerSub}>
+                {canSend
+                  ? "لديكما جلسة قائمة"
+                  : allBookingIds.length > 1
+                  ? `${allBookingIds.length} جلسات سابقة`
+                  : "انتهت الجلسة"}
               </Text>
             </View>
-          )}
-          <View style={styles.headerTextWrap}>
-            <Text style={styles.headerTitle}>{recipientInfo.name}</Text>
-            <Text style={styles.headerSub}>محادثة تنسيق الموعد</Text>
           </View>
+          <TouchableOpacity onPress={onRefresh} style={styles.headerActionBtn} activeOpacity={0.7}>
+            <Ionicons name="reload" size={18} color={C.lavenderText} />
+          </TouchableOpacity>
         </View>
 
-        <TouchableOpacity
-          onPress={onRefresh}
-          style={styles.headerActionBtn}
-          activeOpacity={0.7}
-        >
-          <Ionicons name="reload-outline" size={18} color={THEME.primary} />
-        </TouchableOpacity>
-      </View>
-
-     
         {loading ? (
           <View style={styles.center}>
-            <ActivityIndicator size="large" color={THEME.primary} />
-            <Text style={styles.loadingText}>جاري فتح المحادثة...</Text>
+            <ActivityIndicator size="large" color={C.lavender} />
+            <Text style={styles.loadingText}>جارٍ فتح المحادثة...</Text>
           </View>
         ) : (
           <FlatList
             ref={flatListRef}
             data={messages}
             keyExtractor={(item, index) => msgId(item) || String(index)}
-            contentContainerStyle={styles.cardListContainer}
+            contentContainerStyle={styles.listContent}
             onContentSizeChange={() => flatListRef.current?.scrollToEnd({ animated: true })}
             showsVerticalScrollIndicator={false}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
                 onRefresh={onRefresh}
-                tintColor={THEME.primary}
+                tintColor={C.lavender}
+                colors={[C.lavender]}
               />
             }
             ListEmptyComponent={
-              <View style={styles.emptyContainer}>
-                <Ionicons
-                  name={chatError ? "alert-circle-outline" : "chatbubbles-outline"}
-                  size={44}
-                  color={chatError ? THEME.primary : THEME.border}
-                />
-                <Text style={styles.emptyText}>
-                  {chatError ? "تعذر تحميل المحادثة" : "غرفة الموعد جاهزة"}
+              // مفيش رسايل لسه: كارت متدرّج فيه رسمة
+              <View style={styles.emptyCard}>
+                <SoftGradient id="chatRoomEmpty" from="#EFEBFF" to="#F8FCE9" />
+                <View style={styles.emptyArt}>
+                  <View style={styles.emptyHalo} />
+                  <View style={styles.emptyIconCircle}>
+                    <Ionicons
+                      name={chatError ? "alert-circle" : "chatbubbles"}
+                      size={32}
+                      color={chatError ? AppColors.dangerDark : C.lavender}
+                    />
+                  </View>
+                </View>
+                <Text style={styles.emptyTitle}>
+                  {chatError ? "تعذر تحميل المحادثة" : "ابدأ المحادثة 👋"}
                 </Text>
-                <Text style={styles.emptySubText}>
-                  {chatError || "أرسلي رسالة لبدء التنسيق بينكما."}
+                <Text style={styles.emptySub}>
+                  {chatError || "أرسل أول رسالة واتفقا على تفاصيل الموعد والمكان."}
                 </Text>
               </View>
             }
-            renderItem={({ item }) => {
+            renderItem={({ item, index }) => {
               const isMe = isMyMessage(item);
+              const prev = messages[index - 1];
+              // أول رسالة في كل جلسة (لما يكون فيه أكتر من حجز) بيظهر فوقها فاصل بالتاريخ
+              const startsNewSession =
+                allBookingIds.length > 1 && item.bookingId && (!prev || prev.bookingId !== item.bookingId);
+              // لو الرسالة اللي قبلها من نفس الشخص، بنلزقهم في بعض ومش بنكرر الصورة
+              const sameSenderAsPrev =
+                !startsNewSession && prev && isMyMessage(prev) === isMe;
               const sender = getSenderDetails(item, isMe);
 
               const timeFormatted = item.createdAt
@@ -477,202 +502,240 @@ export default function ChatScreen({ route, navigation }) {
                 : "";
 
               return (
-                <View style={[styles.consultationCard, isMe && styles.myCardBorder]}>
-                  <View style={styles.cardHeaderRow}>
-                    <View style={styles.senderInfo}>
-                      <Text style={styles.senderName}>{sender.name}</Text>
+                <View>
+                  {startsNewSession ? (
+                    <View style={styles.sessionPill}>
+                      <Ionicons name="calendar-outline" size={12} color={C.lavenderText} />
+                      <Text style={styles.sessionText}>جلسة {sessionDate(item.createdAt)}</Text>
+                    </View>
+                  ) : null}
+
+                  {/* رسايلي على الشمال (ليموني)، ورسايل الشخص التاني على اليمين (رمادي) */}
+                  <View
+                    style={[
+                      styles.msgRow,
+                      isMe ? styles.msgRowMe : styles.msgRowThem,
+                      { marginTop: sameSenderAsPrev ? 3 : Spacing.md },
+                    ]}
+                  >
+                    {!isMe ? (
+                      <View style={styles.avatarSlot}>
+                        {!sameSenderAsPrev ? (
+                          <RingAvatar
+                            uri={sender.avatar}
+                            name={sender.name}
+                            size={32}
+                            id={`msg-${msgId(item)}`}
+                          />
+                        ) : null}
+                      </View>
+                    ) : null}
+
+                    <View style={[styles.bubble, isMe ? styles.bubbleMe : styles.bubbleThem]}>
+                      <Text style={[styles.bubbleText, isMe && styles.bubbleTextMe]}>
+                        {item.content || item.text || item.message}
+                      </Text>
                       {timeFormatted ? (
-                        <Text style={styles.cardTime}>{timeFormatted}</Text>
+                        <Text style={[styles.bubbleTime, isMe && styles.bubbleTimeMe]}>
+                          {timeFormatted}
+                        </Text>
                       ) : null}
                     </View>
-
-                    {sender.avatar ? (
-                      <Image source={{ uri: sender.avatar }} style={styles.cardAvatar} />
-                    ) : (
-                      <View style={[styles.cardAvatarFallback, isMe && styles.myAvatarBg]}>
-                        <Text style={[styles.cardAvatarText, isMe && styles.myAvatarText]}>
-                          {(sender.name || "U").charAt(0).toUpperCase()}
-                        </Text>
-                      </View>
-                    )}
                   </View>
-
-                  <Text style={styles.cardContent}>
-                    {item.content || item.text || item.message}
-                  </Text>
                 </View>
               );
             }}
           />
         )}
 
-        <View style={styles.pillInputWrapper}>
-          <View style={styles.pillContainer}>
-            {myContextAvatar ? (
-              <Image source={{ uri: myContextAvatar }} style={styles.inputUserAvatar} />
-            ) : (
-              <View style={styles.inputUserAvatarFallback}>
-                <Text style={styles.inputUserAvatarText}>
-                  {myDisplayName.charAt(0).toUpperCase()}
-                </Text>
-              </View>
-            )}
-
+        {!canSend ? (
+          // مفيش حجز شغّال: الشات للقراية بس
+          <View style={[styles.lockedBar, { marginBottom: Spacing.md + tabBarGap }]}>
+            <View style={styles.lockedIcon}>
+              <Ionicons name="lock-closed" size={16} color={C.lavenderText} />
+            </View>
+            <Text style={styles.lockedText}>
+              انتهت الجلسات. عند حجز جلسة جديدة مع الشخص نفسه، ستكتمل المحادثة هنا.
+            </Text>
+          </View>
+        ) : (
+          <View style={[styles.inputBar, { paddingBottom: Spacing.md + tabBarGap }]}>
             <TextInput
-              style={styles.pillTextInput}
-              placeholder="اكتب رسالتك هنا..."
-              placeholderTextColor={AppColors.placeholder}
+              style={styles.input}
+              placeholder="اكتب رسالتك..."
+              placeholderTextColor={C.textMuted}
               value={inputText}
               onChangeText={setInputText}
               textAlign="right"
-              editable={true}
+              multiline
             />
-
             <TouchableOpacity
-              style={[
-                styles.pillSendBtn,
-                (!inputText.trim() || sending) && styles.pillSendBtnDisabled,
-              ]}
+              style={[styles.sendBtn, (!inputText.trim() || sending) && styles.sendBtnDisabled]}
               onPress={handleSend}
               disabled={!inputText.trim() || sending || !targetId}
               activeOpacity={0.85}
             >
               {sending ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color={C.onLime} size="small" />
               ) : (
                 <Ionicons
-                  name="arrow-up"
+                  name="send"
                   size={18}
-                  color={!inputText.trim() ? AppColors.placeholder : AppColors.white}
+                  color={inputText.trim() ? C.onLime : C.textMuted}
+                  style={{ transform: [{ scaleX: -1 }] }}
                 />
               )}
             </TouchableOpacity>
           </View>
-        </View>
+        )}
       </KeyboardAvoidingView>
-    
+
+      <CornerBackButton height={HEADER_HEIGHT} />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: THEME.bg },
-  center: { flex: 1, justifyContent: "center", alignItems: "center", gap: 10 },
-  loadingText: { fontSize: 13, color: THEME.textMuted, fontWeight: "600" },
-  emptyContainer: { alignItems: "center", justifyContent: "center", marginTop: 70, gap: 8 },
-  emptyText: { fontSize: 15, fontWeight: "800", color: THEME.textDark },
-  emptySubText: { fontSize: 12.5, color: THEME.textMuted },
+  container: { flex: 1, backgroundColor: C.card },
+  center: { flex: 1, justifyContent: "center", alignItems: "center", gap: Spacing.sm },
+  loadingText: { ...Type.caption, color: C.textMuted },
+
+  // فوق
   header: {
+    height: HEADER_HEIGHT,
     flexDirection: "row-reverse",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === "android" ? 36 : 14,
-    paddingBottom: 14,
-    backgroundColor: THEME.card,
-    borderBottomWidth: 1,
-    borderBottomColor: THEME.border,
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
   },
-  headerCenter: { flexDirection: "row-reverse", alignItems: "center", gap: 10 },
-  headerAvatar: { width: 36, height: 36, borderRadius: 18 },
-  headerAvatarFallback: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: THEME.primaryLight,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: THEME.primaryBorder,
-  },
-  headerAvatarText: { fontSize: 14, fontWeight: "800", color: THEME.primary },
-  headerTextWrap: { alignItems: "flex-end" },
-  headerTitle: { fontSize: 15, fontWeight: "800", color: THEME.textDark },
-  headerSub: { fontSize: 11, color: THEME.gold, fontWeight: "700" },
+  headerTextWrap: { flex: 1, alignItems: "flex-end" },
+  headerTitle: { ...Type.title, color: C.text, textAlign: "right" },
+  headerStatus: { flexDirection: "row-reverse", alignItems: "center", gap: 5 },
+  statusDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#7BC67B" },
+  statusDotOff: { backgroundColor: C.textMuted },
+  headerSub: { ...Type.caption, fontSize: 11.5, color: C.textMuted },
   headerActionBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: THEME.primaryLight,
-    justifyContent: "center",
-    alignItems: "center",
-    borderWidth: 1,
-    borderColor: THEME.primaryBorder,
-  },
-  cardListContainer: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 24, gap: 12 },
-  consultationCard: {
-    backgroundColor: THEME.card,
+    width: 40,
+    height: 40,
     borderRadius: 20,
-    padding: 16,
-    borderWidth: 1.2,
-    borderColor: THEME.border,
-    elevation: 2,
-    shadowColor: "#000",
-    shadowOpacity: 0.03,
-    shadowRadius: 5,
-  },
-  myCardBorder: { borderColor: THEME.primaryBorder, backgroundColor: AppColors.white },
-  cardHeaderRow: { flexDirection: "row-reverse", alignItems: "center", gap: 10, marginBottom: 10 },
-  cardAvatar: { width: 38, height: 38, borderRadius: 19 },
-  cardAvatarFallback: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: THEME.primaryLight,
+    backgroundColor: C.lavenderSoft,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: THEME.primaryBorder,
   },
-  myAvatarBg: { backgroundColor: THEME.primary },
-  cardAvatarText: { fontSize: 14, fontWeight: "800", color: THEME.primary },
-  myAvatarText: { color: AppColors.white },
-  senderInfo: { flex: 1, alignItems: "flex-end" },
-  senderName: { fontSize: 14, fontWeight: "800", color: THEME.textDark },
-  cardTime: { fontSize: 11, color: THEME.textMuted, marginTop: 2 },
-  cardContent: { fontSize: 14, lineHeight: 22, color: THEME.textDark, textAlign: "right" },
-  pillInputWrapper: {
-    paddingHorizontal: 16,
-    paddingBottom: Platform.OS === "ios" ? 20 : 12,
-    backgroundColor: THEME.bg,
-  },
-  pillContainer: {
+
+  listContent: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, paddingBottom: Spacing.lg, flexGrow: 1 },
+
+  // فاصل الجلسات
+  sessionPill: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    backgroundColor: THEME.card,
-    height: 52,
-    borderRadius: 26,
-    paddingHorizontal: 8,
-    borderWidth: 1.2,
-    borderColor: THEME.border,
-    elevation: 3,
+    alignSelf: "center",
+    gap: 5,
+    marginTop: Spacing.lg,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 5,
+    borderRadius: Radius.pill,
+    backgroundColor: C.lavenderSoft,
   },
-  inputUserAvatar: { width: 36, height: 36, borderRadius: 18 },
-  inputUserAvatarFallback: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: THEME.primaryLight,
+  sessionText: { ...Type.caption, fontSize: 11.5, lineHeight: 17, color: C.lavenderText },
+
+  // الرسايل
+  msgRow: { flexDirection: "row-reverse", alignItems: "flex-end", gap: Spacing.xs },
+  msgRowThem: { justifyContent: "flex-start" },
+  msgRowMe: { justifyContent: "flex-end" },
+  avatarSlot: { width: 32 },
+  bubble: {
+    maxWidth: "78%",
+    paddingHorizontal: 14,
+    paddingTop: 10,
+    paddingBottom: 6,
+    borderRadius: 22,
+  },
+  bubbleThem: { backgroundColor: C.background, borderBottomRightRadius: 6 },
+  bubbleMe: { backgroundColor: C.lime, borderBottomLeftRadius: 6 },
+  bubbleText: { ...Type.body, color: C.text, textAlign: "right" },
+  bubbleTextMe: { color: C.onLime },
+  bubbleTime: { ...Type.caption, fontSize: 10, color: C.textMuted, marginTop: 2, textAlign: "left" },
+  bubbleTimeMe: { color: C.onLime, opacity: 0.6 },
+
+  // مفيش رسايل
+  emptyCard: {
+    borderRadius: Radius.xl,
+    overflow: "hidden",
+    alignItems: "center",
+    paddingVertical: Spacing.xxl,
+    paddingHorizontal: Spacing.xl,
+    marginTop: Spacing.xl,
+    gap: Spacing.sm,
+  },
+  emptyArt: { width: 104, height: 104, justifyContent: "center", alignItems: "center", marginBottom: Spacing.sm },
+  emptyHalo: {
+    position: "absolute",
+    width: 104,
+    height: 104,
+    borderRadius: 52,
+    backgroundColor: "rgba(255,255,255,0.5)",
+  },
+  emptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: C.card,
     justifyContent: "center",
     alignItems: "center",
-    borderWidth: 1,
-    borderColor: THEME.primaryBorder,
   },
-  inputUserAvatarText: { fontSize: 14, fontWeight: "800", color: THEME.primary },
-  pillTextInput: {
+  emptyTitle: { ...Type.title, color: C.text, textAlign: "center" },
+  emptySub: { ...Type.caption, color: C.textMuted, textAlign: "center", lineHeight: 22 },
+
+  // خانة الكتابة
+  inputBar: {
+    flexDirection: "row-reverse",
+    alignItems: "flex-end",
+    gap: Spacing.sm,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: Spacing.sm,
+    backgroundColor: C.card,
+  },
+  input: {
     flex: 1,
-    fontSize: 13.5,
-    color: THEME.textDark,
-    paddingHorizontal: 12,
-    textAlign: "right",
+    minHeight: 50,
+    maxHeight: 120,
+    backgroundColor: C.background,
+    borderRadius: 25,
+    paddingHorizontal: Spacing.lg,
+    paddingTop: 13,
+    paddingBottom: 13,
+    ...Type.body,
+    color: C.text,
   },
-  pillSendBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: THEME.primary,
+  sendBtn: {
+    width: 50,
+    height: 50,
+    borderRadius: 25,
+    backgroundColor: C.lime,
     justifyContent: "center",
     alignItems: "center",
   },
-  pillSendBtnDisabled: { backgroundColor: THEME.primaryBorder },
+  sendBtnDisabled: { backgroundColor: C.background },
+
+  // الشات مقفول
+  lockedBar: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: Spacing.sm,
+    marginHorizontal: Spacing.lg,
+    marginTop: Spacing.sm,
+    padding: Spacing.md,
+    borderRadius: Radius.lg,
+    backgroundColor: C.lavenderSoft,
+  },
+  lockedIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: C.card,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  lockedText: { flex: 1, ...Type.caption, color: C.lavenderText, textAlign: "right", lineHeight: 20 },
 });
