@@ -214,7 +214,7 @@ const SLOT_LABELS_AR = {
   outerwear: 'جاكيت',
   dress: 'فستان',
   accessory: 'إكسسوار',
-  bag: 'شنطة',
+  bag: 'حقيبة',
 };
 
 // القطع الناقصة: الوصف العربي من السيرفر (gapDescriptions) لو موجود،
@@ -343,7 +343,7 @@ function StructuredResponse({
           <OutfitBoard pieces={outfit.fromYourWardrobe} onDragStateChange={onDragStateChange} />
           {!!outfit.rationale && (
             <Text style={[styles.rationaleText, textDirectionStyle(outfit.rationale)]}>
-              <Text style={styles.rationaleLabel}>ليه؟ </Text>
+              <Text style={styles.rationaleLabel}>لماذا؟ </Text>
               {outfit.rationale}
             </Text>
           )}
@@ -353,7 +353,7 @@ function StructuredResponse({
       {/* القطع الناقصة عشان الإطلالة تكمل */}
       {missingPieces.length > 0 && (
         <View style={styles.missingWrap}>
-          <Text style={styles.sectionLabel}>ناقصك عشان تكمّل الإطلالة</Text>
+          <Text style={styles.sectionLabel}>ينقصك لإكمال الإطلالة</Text>
           <View style={styles.missingChips}>
             {missingPieces.map((text, index) => (
               <View key={`missing-${index}`} style={styles.missingChip}>
@@ -368,7 +368,7 @@ function StructuredResponse({
       {/* قطع من المتاجر */}
       {shopItems.length > 0 && (
         <View>
-          <Text style={styles.sectionLabel}>تكمّلها من المتاجر</Text>
+          <Text style={styles.sectionLabel}>أكملها من المتاجر</Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -497,7 +497,7 @@ function ChatMessage({
           >
             <Ionicons name="calendar-outline" size={15} color={MUTED} />
             <Text style={styles.bookingLinkText}>
-              محتاج رأي متخصص؟ <Text style={styles.bookingLinkAccent}>احجز جلسة مع منسق</Text>
+              تحتاج رأياً متخصصاً؟ <Text style={styles.bookingLinkAccent}>احجز جلسة مع منسق</Text>
             </Text>
           </TouchableOpacity>
         )}
@@ -546,7 +546,7 @@ function SendingIndicator({ showSlowHint, onCancel }) {
         <ActivityIndicator size="small" color={ACCENT} />
         <Text style={styles.loadingText}>
           {showSlowHint
-            ? 'الطلب أخد وقت أطول من المعتاد، لحظات ونكمل...'
+            ? 'استغرق الطلب وقتاً أطول من المعتاد، لحظات ونكمل...'
             : 'جاري تجهيز أفضل إطلالة...'}
         </Text>
         <TouchableOpacity onPress={onCancel} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>

@@ -469,7 +469,7 @@ export default function CompanionHomeScreen({ navigation }) {
             <View style={styles.emptyCard}>
               <Feather name="search" size={36} color={AppColors.textSubtle} />
               <Text style={styles.emptyTitle}>لا توجد طلبات مطابقة</Text>
-              <Text style={styles.emptySub}>جرّبي كلمات بحث مختلفة.</Text>
+              <Text style={styles.emptySub}>جرّب كلمات بحث مختلفة.</Text>
             </View>
           ) : (
             filteredRequests.map((item) => {

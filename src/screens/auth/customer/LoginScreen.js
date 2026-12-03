@@ -99,8 +99,8 @@ export default function LoginScreen({ navigation, route }) {
       setLoading(false);
       if (isUnverifiedEmailError(error)) {
         showAlert(
-          "الحساب لسه ما اتفعّلش",
-          "محتاجين نتأكد من إيميلك الأول. هنبعتلك رمز جديد تكتبه وتكمّل.",
+          "الحساب لم يُفعّل بعد",
+          "نحتاج إلى التحقق من بريدك الإلكتروني أولاً. سنرسل إليك رمزاً جديداً لتكمل به.",
           {
             type: "warning",
             buttons: [

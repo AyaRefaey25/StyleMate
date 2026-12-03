@@ -102,7 +102,7 @@ export default function OTPScreen({ navigation, route }) {
       setSecondsLeft(RESEND_SECONDS);
       setCode(Array(CODE_LENGTH).fill(""));
       inputsRef.current[0]?.focus();
-      showAlert("تم الإرسال", "بعتنا رمز جديد على إيميلك. لو مش لاقيه بص في الـ Spam.", {
+      showAlert("تم الإرسال", "أرسلنا رمزاً جديداً إلى بريدك الإلكتروني. إن لم تجده، راجع مجلد الرسائل غير المرغوب فيها (Spam).", {
         type: "success",
       });
     } catch (error) {
@@ -110,7 +110,7 @@ export default function OTPScreen({ navigation, route }) {
       if (status === 429) {
         // السيرفر بيسمح برمز واحد كل دقيقة
         setSecondsLeft(RESEND_SECONDS);
-        showAlert("استنى شوية", "اتبعت رمز من أقل من دقيقة، جرّب تاني بعد العداد ما يخلص.", {
+        showAlert("انتظر قليلاً", "أُرسل رمز منذ أقل من دقيقة، حاول مرة أخرى بعد انتهاء العداد.", {
           type: "warning",
         });
       } else if (status === 400 && /already verified/i.test(String(error?.response?.data?.message || ""))) {
@@ -167,7 +167,7 @@ export default function OTPScreen({ navigation, route }) {
               ))}
             </View>
 
-            <Text style={styles.resendHint}>ما وصلكش الرمز؟ بص في الـ Spam أو اطلب رمز جديد.</Text>
+            <Text style={styles.resendHint}>لم يصلك الرمز؟ راجع مجلد Spam أو اطلب رمزاً جديداً.</Text>
             <TouchableOpacity
               style={[styles.resendButton, (secondsLeft > 0 || resending) && styles.resendButtonDisabled]}
               onPress={handleResend}

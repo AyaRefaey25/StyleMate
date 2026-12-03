@@ -115,7 +115,7 @@ export default function AddPersonalEventScreen({ navigation, route }) {
       return;
     }
     if (isPastStart(event.startTime)) {
-      showAlert("تنبيه", "وقت البداية فات بالفعل. اختر وقتاً لاحقاً.", { type: "warning" });
+      showAlert("تنبيه", "وقت البداية قد مضى بالفعل. اختر وقتاً لاحقاً.", { type: "warning" });
       return;
     }
 

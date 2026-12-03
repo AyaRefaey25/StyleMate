@@ -98,9 +98,9 @@ export default function PhoneNumberScreen({ navigation }) {
         <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
           <BackButton style={styles.backButton} />
 
-          <Text style={styles.title}>رقم الموبايل</Text>
+          <Text style={styles.title}>رقم الهاتف</Text>
           <Text style={styles.subtitle}>
-            محتاجين رقم موبايلك عشان نقدر نوصلك بالعملاء
+            نحتاج رقم هاتفك لنتمكن من ربطك بالعملاء
           </Text>
 
           <View style={styles.phoneRow}>
@@ -122,7 +122,7 @@ export default function PhoneNumberScreen({ navigation }) {
 
           <Text style={styles.title}>العنوان</Text>
           <Text style={styles.subtitle}>
-            محتاجين عنوانك عشان نقدر نوصلك بالعملاء القريبين منك
+            نحتاج عنوانك لنتمكن من ربطك بالعملاء القريبين منك
           </Text>
 
           <Text style={styles.label}>الدولة</Text>

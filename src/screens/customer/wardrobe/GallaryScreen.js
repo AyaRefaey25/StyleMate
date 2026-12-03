@@ -452,7 +452,7 @@ export default function GallaryScreen({ navigation }) {
                 <Ionicons name="sparkles" size={20} color={C.onLime} />
               </View>
               <View style={styles.aiChatCopy}>
-                <Text style={styles.aiChatTitle}>استشيري خبير المظهر الذكي</Text>
+                <Text style={styles.aiChatTitle}>استشر خبير المظهر الذكي</Text>
                 <Text style={styles.aiChatSubtitle}>AI Stylist</Text>
               </View>
               <Ionicons name="chevron-back" size={18} color={C.lime} />
@@ -470,7 +470,7 @@ export default function GallaryScreen({ navigation }) {
                 <View style={styles.emptyMoodCard}>
                   <View style={styles.emptyMoodInner}>
                     <Ionicons name="sparkles-outline" size={24} color={C.lavender} />
-                    <Text style={styles.emptyHintText}>نسّقي إطلالتك الأولى الآن</Text>
+                    <Text style={styles.emptyHintText}>نسّق إطلالتك الأولى الآن</Text>
                   </View>
                 </View>
               </View>
@@ -557,7 +557,7 @@ export default function GallaryScreen({ navigation }) {
                 <Text style={styles.emptyCategoryText}>
                   {wardrobe.length < 2
                     ? "أضف قطعتين على الأقل ليقوم المساعد الذكي باقتراح إطلالاتك"
-                    : "انقري على 'اقتراح جديد' لتوليد أطقم منسقة من خزانتك"}
+                    : "اضغط على 'اقتراح جديد' لتوليد أطقم منسقة من خزانتك"}
                 </Text>
               </View>
             )}

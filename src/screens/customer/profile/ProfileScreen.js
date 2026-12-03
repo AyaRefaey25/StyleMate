@@ -217,8 +217,8 @@ export default function ProfileScreen({ navigation }) {
               </Text>
               <Text style={styles.promoSub}>
                 {isPending
-                  ? "هنبلغك أول ما الإدارة تراجعها"
-                  : "عشان المرافقين يثقوا في طلباتك أكتر"}
+                  ? "سنبلغك فور مراجعة الإدارة لها"
+                  : "ليثق المرافقون في طلباتك أكثر"}
               </Text>
               <View style={[styles.promoBtn, isPending && styles.promoBtnSoft]}>
                 <Text style={styles.promoBtnText}>{isPending ? "التفاصيل" : "وثّق الآن"}</Text>

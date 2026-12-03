@@ -30,7 +30,7 @@ export const startEmailVerification = async ({ email, role, navigation, showAler
       return;
     }
     if (status === 400 && /already verified/i.test(message)) {
-      showAlert("الحساب مفعّل بالفعل", "الإيميل ده متأكد قبل كده، سجّل دخولك بكلمة المرور.", {
+      showAlert("الحساب مفعّل بالفعل", "تم تأكيد هذا البريد الإلكتروني من قبل، سجّل دخولك بكلمة المرور.", {
         type: "info",
         confirmText: "تسجيل الدخول",
         onOk: () => navigation.navigate("Login", { email, role }),
@@ -38,9 +38,9 @@ export const startEmailVerification = async ({ email, role, navigation, showAler
       return;
     }
     if (status === 404) {
-      showAlert("الحساب غير موجود", "مفيش حساب بالإيميل ده، اعمل حساب جديد.", { type: "warning" });
+      showAlert("الحساب غير موجود", "لا يوجد حساب بهذا البريد الإلكتروني، أنشئ حساباً جديداً.", { type: "warning" });
       return;
     }
-    showAlert("خطأ", message || "تعذر إرسال رمز التفعيل، حاول مرة تانية.", { type: "error" });
+    showAlert("خطأ", message || "تعذر إرسال رمز التفعيل، حاول مرة أخرى.", { type: "error" });
   }
 };

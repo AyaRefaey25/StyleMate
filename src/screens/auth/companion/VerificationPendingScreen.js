@@ -38,7 +38,7 @@ const STATES = {
     tint: C.accent,
     tintSoft: C.accentSoft,
     title: "طلبك قيد المراجعة",
-    body: "استلمنا مستنداتك، وفريقنا بيراجعها خلال 24 إلى 48 ساعة. هنبعتلك إيميل أول ما الحساب يتوثّق.",
+    body: "استلمنا مستنداتك، وسيراجعها فريقنا خلال 24 إلى 48 ساعة. سنرسل إليك بريداً إلكترونياً فور توثيق حسابك.",
     step: 1,
   },
   verified: {
@@ -46,23 +46,23 @@ const STATES = {
     tint: C.success,
     tintSoft: C.successSoft,
     title: "حسابك موثّق",
-    body: "تمت مراجعة مستنداتك واعتماد حسابك، وتقدر تستخدم كل مميزات مُرافق.",
+    body: "تمت مراجعة مستنداتك واعتماد حسابك، ويمكنك الآن استخدام جميع مميزات مُرافق.",
     step: 3,
   },
   rejected: {
     icon: "alert-circle-outline",
     tint: C.danger,
     tintSoft: C.dangerSoft,
-    title: "محتاجين مستندات أوضح",
-    body: "ماقدرناش نعتمد المستندات المرفوعة. ارفع صور أوضح وهنراجعها تاني.",
+    title: "نحتاج مستندات أوضح",
+    body: "لم نتمكن من اعتماد المستندات المرفوعة. ارفع صوراً أوضح وسنراجعها مرة أخرى.",
     step: 1,
   },
   unverified: {
     icon: "document-text-outline",
     tint: C.accent,
     tintSoft: C.accentSoft,
-    title: "لسه ما رفعتش مستنداتك",
-    body: "ارفع صور الهوية عشان نبدأ مراجعة حسابك.",
+    title: "لم ترفع مستنداتك بعد",
+    body: "ارفع صور الهوية لنبدأ مراجعة حسابك.",
     step: 0,
   },
 };
@@ -203,7 +203,7 @@ export default function VerificationPendingScreen({ navigation }) {
           <View style={styles.note}>
             <Ionicons name="mail-outline" size={18} color={C.accent} />
             <Text style={[styles.noteText, { flex: 1 }]}>
-              تقدر تستخدم التطبيق عادي وانت مستني، وهنبلغك بالإيميل والإشعارات أول ما الحالة تتغير.
+              يمكنك استخدام التطبيق بشكل طبيعي أثناء الانتظار، وسنبلغك عبر البريد الإلكتروني والإشعارات فور تغيّر الحالة.
             </Text>
           </View>
         )}
@@ -220,7 +220,7 @@ export default function VerificationPendingScreen({ navigation }) {
         ) : (
           <TouchableOpacity style={styles.primaryButton} onPress={handleDone} activeOpacity={0.85}>
             <Text style={styles.primaryButtonText}>
-              {status === "verified" ? "تمام" : "متابعة استخدام التطبيق"}
+              {status === "verified" ? "حسناً" : "متابعة استخدام التطبيق"}
             </Text>
           </TouchableOpacity>
         )}

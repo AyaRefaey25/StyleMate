@@ -165,13 +165,13 @@ export default function ExploreScreen({ navigation }) {
       {/* البانر البنفسجي (زي بانر العرض في التصميم)، وعليه صور أول 3 مرافقين */}
       <View style={styles.banner}>
         <View style={styles.bannerText}>
-          <Text style={styles.bannerTitle}>مرافقك لحد باب المحل</Text>
+          <Text style={styles.bannerTitle}>مرافقك حتى باب المتجر</Text>
           <Text style={styles.bannerSubtitle}>
             {loading ? "جارٍ التحديث..." : `${total} خبير ومرافق موثّق`}
           </Text>
           <View style={styles.bannerPill}>
             <Ionicons name={lat && lng ? "navigate" : "checkmark-circle"} size={14} color={C.onLime} />
-            <Text style={styles.bannerPillText}>{lat && lng ? "الأقرب ليك الأول" : "كلهم موثّقين"}</Text>
+            <Text style={styles.bannerPillText}>{lat && lng ? "الأقرب إليك أولاً" : "جميعهم موثّقون"}</Text>
           </View>
         </View>
         <View style={styles.bannerAvatars}>
@@ -211,7 +211,7 @@ export default function ExploreScreen({ navigation }) {
       </ScrollView>
 
       <View style={styles.sectionRow}>
-        <Text style={styles.sectionTitle}>الخبراء المتاحين</Text>
+        <Text style={styles.sectionTitle}>الخبراء المتاحون</Text>
         {!loading ? (
           <Text style={styles.sectionCount}>{total} نتيجة</Text>
         ) : null}
@@ -257,7 +257,7 @@ export default function ExploreScreen({ navigation }) {
         }}
         activeOpacity={0.7}
       >
-        <Text style={styles.footerRetry}>تعذّر تحميل المزيد، اضغط للمحاولة تاني</Text>
+        <Text style={styles.footerRetry}>تعذّر تحميل المزيد، اضغط للمحاولة مرة أخرى</Text>
       </TouchableOpacity>
     ) : null;
 

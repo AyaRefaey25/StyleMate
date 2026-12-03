@@ -145,10 +145,10 @@ export default function HomeScreen({ navigation }) {
   );
 
   const sectionTitle = isNearbyList
-    ? "مرافقين قريبين منك"
+    ? "مرافقون قريبون منك"
     : stylists.some((s) => getRatingSummary(s).totalReviews > 0)
       ? "الأعلى تقييماً"
-      : "مرافقين معتمدين";
+      : "مرافقون معتمدون";
 
   return (
     <SafeAreaView style={styles.safeArea} edges={["top"]}>
@@ -186,7 +186,7 @@ export default function HomeScreen({ navigation }) {
             <RoundIconButton
               icon="calendar-outline"
               onPress={() => navigation.navigate("PlannerStack")}
-              label="البلانر"
+              label="المخطط"
             />
           </View>
         </View>
@@ -199,14 +199,14 @@ export default function HomeScreen({ navigation }) {
           accessibilityRole="search"
         >
           <Ionicons name="search-outline" size={18} color={C.textMuted} />
-          <Text style={styles.searchPlaceholder}>دوّر على مرافق بالاسم أو الخدمة...</Text>
+          <Text style={styles.searchPlaceholder}>ابحث عن مرافق بالاسم أو الخدمة...</Text>
         </TouchableOpacity>
 
         {/* ===== بانر المساعد الذكي: بنفسجي فاتح، وصورة على الشمال، وزرار ليموني ===== */}
         <View style={styles.banner}>
           <View style={styles.bannerText}>
             <Text style={styles.bannerTitle}>المساعد الذكي</Text>
-            <Text style={styles.bannerSubtitle}>نصايح فورية لتنسيق إطلالتك ومناسباتك القادمة</Text>
+            <Text style={styles.bannerSubtitle}>نصائح فورية لتنسيق إطلالتك لمناسباتك القادمة</Text>
             <TouchableOpacity style={styles.limePill} onPress={handleChatWithAI} activeOpacity={0.85}>
               <Ionicons name="sparkles" size={14} color={C.onLime} />
               <Text style={styles.limePillText}>اسأل المساعد</Text>
@@ -229,7 +229,7 @@ export default function HomeScreen({ navigation }) {
         ) : stylists.length === 0 ? (
           <View style={styles.empty}>
             <Ionicons name="people-outline" size={24} color={C.lavender} />
-            <Text style={styles.emptyText}>مفيش مرافقين متاحين في منطقتك الان</Text>
+            <Text style={styles.emptyText}>لا يوجد مرافقون متاحون في منطقتك الآن</Text>
           </View>
         ) : (
           <FlatList
@@ -250,8 +250,8 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.requestBanner}>
           <Image source={{ uri: REQUEST_BANNER_PHOTO }} style={styles.requestPhoto} />
           <View style={styles.requestText}>
-            <Text style={styles.requestTitle}>محتاج مرافق؟</Text>
-            <Text style={styles.requestSubtitle}>انشر طلبك واستقبل عروض من المرافقين مجاناً</Text>
+            <Text style={styles.requestTitle}>تحتاج مرافقاً؟</Text>
+            <Text style={styles.requestSubtitle}>انشر طلبك واستقبل عروضاً من المرافقين مجاناً</Text>
             <TouchableOpacity style={styles.limePill} onPress={handlePostRequest} activeOpacity={0.85}>
               <Ionicons name="add" size={16} color={C.onLime} />
               <Text style={styles.limePillText}>انشر طلب</Text>

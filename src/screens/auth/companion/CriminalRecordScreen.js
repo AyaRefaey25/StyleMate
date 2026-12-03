@@ -65,7 +65,7 @@ export default function CriminalRecordScreen({ navigation, route }) {
     if (!idFrontUrl || !idBackUrl || !selfieUrl) {
       showAlert(
         "بيانات ناقصة",
-        "محتاجين صور الهوية الأول. ارجع لخطوة رفع الهوية وكمّل منها.",
+        "نحتاج صور الهوية أولاً. ارجع إلى خطوة رفع الهوية وأكمل منها.",
         { type: "warning", confirmText: "رجوع", onOk: () => navigation.goBack() }
       );
       return;
