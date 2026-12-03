@@ -8,7 +8,9 @@ import {
   Pressable,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { AppColors } from "../../styles/colors";
+import { TrialColors as C } from "../../styles/colors";
+import { Spacing, Radius, Type } from "../../styles/design";
+import SoftGradient from "../ui/SoftGradient";
 
 const MONTH_NAMES = [
   "يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو",
@@ -68,6 +70,7 @@ export default function LuxuryDatePickerModal({
     currentCellDate.setHours(0, 0, 0, 0);
 
     const isPast = currentCellDate < today;
+    const isToday = currentCellDate.getTime() === today.getTime();
     const isSelected =
       selectedDate &&
       new Date(selectedDate).getFullYear() === viewYear &&
@@ -81,6 +84,7 @@ export default function LuxuryDatePickerModal({
         onPress={() => handleDayPress(day)}
         style={[
           styles.dayCell,
+          isToday && !isSelected && styles.dayCellToday,
           isSelected && styles.dayCellSelected,
           isPast && styles.dayCellDisabled,
         ]}
@@ -105,8 +109,9 @@ export default function LuxuryDatePickerModal({
         <Pressable style={styles.calendarCard} onPress={(e) => e.stopPropagation()}>
           {/* رأس التقويم والتنقل بين الشهور */}
           <View style={styles.monthNavRow}>
+            <SoftGradient id="calHead" from="#EFEBFF" to="#F8FCE9" />
             <TouchableOpacity onPress={prevMonth} style={styles.navBtn} activeOpacity={0.7}>
-              <Ionicons name="chevron-forward" size={18} color={AppColors.primary} />
+              <Ionicons name="chevron-forward" size={18} color={C.text} />
             </TouchableOpacity>
 
             <Text style={styles.monthYearTitle}>
@@ -114,7 +119,7 @@ export default function LuxuryDatePickerModal({
             </Text>
 
             <TouchableOpacity onPress={nextMonth} style={styles.navBtn} activeOpacity={0.7}>
-              <Ionicons name="chevron-back" size={18} color={AppColors.primary} />
+              <Ionicons name="chevron-back" size={18} color={C.text} />
             </TouchableOpacity>
           </View>
 
@@ -138,105 +143,72 @@ export default function LuxuryDatePickerModal({
   );
 }
 
+// كل خانة = سُبع العرض بالظبط، علشان الصف الأخير ما يتفرشخش
+const CELL = "14.2857%";
+
 const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(31, 26, 27, 0.45)",
+    backgroundColor: "rgba(20, 20, 22, 0.35)",
     justifyContent: "center",
     alignItems: "center",
-    padding: 20,
+    padding: Spacing.lg,
   },
   calendarCard: {
     width: "100%",
-    maxWidth: 350,
-    backgroundColor: AppColors.white,
-    borderRadius: 24,
-    padding: 20,
-    borderWidth: 1.2,
-    borderColor: AppColors.border,
-    elevation: 6,
-    shadowColor: "#000",
-    shadowOpacity: 0.1,
-    shadowRadius: 12,
+    maxWidth: 360,
+    backgroundColor: C.card,
+    borderRadius: Radius.xl,
+    padding: Spacing.md,
   },
+  // رأس الشهر: كارت متدرّج فيه السهمين واسم الشهر
   monthNavRow: {
     flexDirection: "row-reverse",
     justifyContent: "space-between",
     alignItems: "center",
-    marginBottom: 16,
+    borderRadius: Radius.lg,
+    overflow: "hidden",
+    padding: Spacing.sm,
+    marginBottom: Spacing.md,
   },
-  monthYearTitle: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: AppColors.primary, // Burgundy الفاخر
-  },
+  monthYearTitle: { ...Type.title, color: C.text },
   navBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: AppColors.primaryLight,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: C.card,
     justifyContent: "center",
     alignItems: "center",
   },
-  weekHeader: {
-    flexDirection: "row-reverse",
-    justifyContent: "space-between",
-    borderBottomWidth: 1,
-    borderBottomColor: AppColors.surfaceSoft,
-    paddingBottom: 8,
-    marginBottom: 8,
-  },
+  weekHeader: { flexDirection: "row-reverse", marginBottom: Spacing.xs },
   weekDayLabel: {
-    width: 38,
+    width: CELL,
     textAlign: "center",
-    fontSize: 12,
-    fontWeight: "700",
-    color: AppColors.goldDark, // ذهبي دافئ
+    ...Type.caption,
+    color: C.lavenderText,
   },
-  grid: {
-    flexDirection: "row-reverse",
-    flexWrap: "wrap",
-    justifyContent: "space-between",
-  },
+  grid: { flexDirection: "row-reverse", flexWrap: "wrap" },
   dayCell: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: CELL,
+    aspectRatio: 1,
+    borderRadius: Radius.pill,
     justifyContent: "center",
     alignItems: "center",
-    marginVertical: 3,
+    marginVertical: 2,
   },
-  dayCellSelected: {
-    backgroundColor: AppColors.primary,
-    elevation: 2,
-    shadowColor: AppColors.primary,
-    shadowOpacity: 0.3,
-    shadowRadius: 4,
-  },
-  dayCellDisabled: {
-    opacity: 0.25,
-  },
-  dayNumText: {
-    fontSize: 13.5,
-    fontWeight: "700",
-    color: AppColors.text,
-  },
-  dayNumTextSelected: {
-    color: AppColors.white,
-    fontWeight: "900",
-  },
-  dayNumTextDisabled: {
-    color: AppColors.placeholder,
-  },
+  dayCellToday: { borderWidth: 1.5, borderColor: C.lavender },
+  dayCellSelected: { backgroundColor: C.lime },
+  dayCellDisabled: { opacity: 0.3 },
+  dayNumText: { ...Type.label, fontSize: 15, color: C.text },
+  dayNumTextSelected: { color: C.onLime },
+  dayNumTextDisabled: { color: C.textMuted },
   closeBtn: {
-    marginTop: 16,
-    alignSelf: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 24,
+    marginTop: Spacing.md,
+    alignSelf: "stretch",
+    alignItems: "center",
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.pill,
+    backgroundColor: C.background,
   },
-  closeBtnText: {
-    color: AppColors.textMuted,
-    fontSize: 13,
-    fontWeight: "700",
-  },
+  closeBtnText: { ...Type.label, color: C.text },
 });

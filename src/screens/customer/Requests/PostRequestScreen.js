@@ -25,21 +25,10 @@ import { DATE_LOCALE } from "../../../utils/locale";
 import { CornerBackButton, CORNER_BLOB_WIDTH } from "../../../components/shared/BackButton";
 import { AppColors, TrialColors as T } from "../../../styles/colors";
 import { Spacing, Radius, Type } from "../../../styles/design";
+import SoftGradient from "../../../components/ui/SoftGradient";
 
 // طول العنوان اللي فوق، وزرار الرجوع اللي في الركن بياخد نفس الطول
 const HEADER_HEIGHT = 70;
-
-// ألوان الشاشة من التصميم الجديد (T = ألوان التصميم الجديد، C = الأسامي القديمة اللي الكود بيستخدمها)
-const C = {
-  primary: T.ink,
-  primaryDark: T.ink,
-  bg: T.card,
-  card: T.background,
-  field: T.card,
-  text: T.text,
-  muted: T.textMuted,
-  border: T.card,
-};
 
 const toEnglishDigits = (value) =>
   String(value).replace(/[٠-٩۰-۹]/g, (d) => {
@@ -60,22 +49,43 @@ const DURATION_OPTIONS = [
   { hours: 5, label: "5 ساعات" },
 ];
 
-function FormCard({ icon, title, tone = "white", children, style }) {
-  // ألوان الكارت: رمادي فاتح (العادي)، بنفسجي فاتح (المكان)، أسود (الوقت)
-  const tones = {
-    white: { bg: T.background, bubble: T.card, icon: T.ink, title: T.text },
-    beige: { bg: T.background, bubble: T.card, icon: T.ink, title: T.text },
-    mauve: { bg: T.lavenderSoft, bubble: T.card, icon: T.lavenderText, title: T.text },
-    dark: { bg: T.ink, bubble: "rgba(255,255,255,0.12)", icon: T.lime, title: T.card },
-  }[tone];
+// اختيارات سريعة للعنوان: لمسة واحدة بتكتب العنوان بدالك
+const QUICK_TITLES = [
+  { icon: "sparkles-outline", label: "فستان سهرة", title: "مرافقة لاختيار فستان سهرة" },
+  { icon: "shirt-outline", label: "بدلة زفاف", title: "مرافقة لاختيار بدلة زفاف" },
+  { icon: "school-outline", label: "حفل تخرج", title: "مرافقة لاختيار ملابس حفل تخرج" },
+  { icon: "briefcase-outline", label: "ملابس العمل", title: "مرافقة لاختيار ملابس العمل" },
+  { icon: "bag-handle-outline", label: "تسوق عام", title: "مرافقة في جولة تسوق" },
+];
 
+// مواعيد جاهزة (ولو عايز ميعاد تاني بتكتبه بإيدك)
+const TIME_SLOTS = [
+  { h: "10", m: "00", p: "AM", label: "10:00", part: "ص" },
+  { h: "12", m: "00", p: "PM", label: "12:00", part: "م" },
+  { h: "2", m: "00", p: "PM", label: "2:00", part: "م" },
+  { h: "4", m: "00", p: "PM", label: "4:00", part: "م" },
+  { h: "6", m: "00", p: "PM", label: "6:00", part: "م" },
+  { h: "8", m: "00", p: "PM", label: "8:00", part: "م" },
+];
+
+const BUDGET_PRESETS = [300, 500, 800, 1000];
+
+// كلمة "ساعة" حسب العدد
+const hoursWord = (n) => (n === 1 ? "ساعة" : n === 2 ? "ساعتان" : "ساعات");
+
+/**
+ * قسم من الفورم: رقم الخطوة + العنوان + (اختياري) ملاحظة صغيرة على الشمال.
+ * children = محتوى القسم.
+ */
+function Section({ step, title, note, children }) {
   return (
-    <View style={[styles.card, { backgroundColor: tones.bg }, tone === "dark" && styles.cardDark, style]}>
-      <View style={styles.cardHeader}>
-        <Text style={[styles.cardTitle, { color: tones.title }]}>{title}</Text>
-        <View style={[styles.iconBubble, { backgroundColor: tones.bubble }]}>
-          <Ionicons name={icon} size={19} color={tones.icon} />
+    <View style={styles.section}>
+      <View style={styles.sectionHeader}>
+        <View style={styles.stepBadge}>
+          <Text style={styles.stepText}>{step}</Text>
         </View>
+        <Text style={styles.sectionTitle}>{title}</Text>
+        {note ? <Text style={styles.sectionNote}>{note}</Text> : null}
       </View>
       {children}
     </View>
@@ -120,6 +130,8 @@ export default function PostRequestScreen({ navigation, route }) {
   const [minute, setMinute] = useState("00");
   const [period, setPeriod] = useState("PM");
   const [durationHours, setDurationHours] = useState(2);
+  // لما يدوس «وقت تاني» بتظهر خانات الساعة والدقيقة
+  const [customTime, setCustomTime] = useState(false);
 
   const [preferredGender, setPreferredGender] = useState("any");
   const [loading, setLoading] = useState(false);
@@ -251,10 +263,10 @@ export default function PostRequestScreen({ navigation, route }) {
     sessionStart.setHours(hour24, minuteValue, 0, 0);
     if (sessionStart.getTime() < Date.now() + MIN_LEAD_MINUTES * 60 * 1000) {
       showAlert(
-        "اختار ميعاد أبعد",
+        "اختر موعداً أبعد",
         sessionStart.getTime() < Date.now()
-          ? "الميعاد ده فات بالفعل. اختار يوم وساعة جايين."
-          : `الميعاد قريب أوي. اختار ميعاد بعد ${MIN_LEAD_MINUTES} دقيقة على الأقل، عشان المرافقين يلحقوا يبعتوا عروضهم وإنت تلحق تختار.`,
+          ? "هذا الموعد قد مضى بالفعل. اختر يوماً ووقتاً قادمين."
+          : `الموعد قريب جداً. اختر موعداً بعد ${MIN_LEAD_MINUTES} دقيقة على الأقل، ليتمكن المرافقون من إرسال عروضهم وتتمكن من الاختيار بينها.`,
         { type: "warning" }
       );
       return;
@@ -383,23 +395,33 @@ export default function PostRequestScreen({ navigation, route }) {
     }
   };
 
-  const formattedDate = selectedDate.toLocaleDateString(DATE_LOCALE, {
+  // الأيام السبعة الجاية، بتظهر ككبسولات تختار منها بلمسة
+  const upcomingDays = Array.from({ length: 7 }, (_, i) => {
+    const day = new Date();
+    day.setHours(0, 0, 0, 0);
+    day.setDate(day.getDate() + i);
+    return day;
+  });
+  const pickedFromChips = upcomingDays.some((d) => d.toDateString() === selectedDate.toDateString());
+
+  // الميعاد المختار من المواعيد الجاهزة (لو فيه)
+  const matchedSlot = TIME_SLOTS.find((t) => t.h === hour && t.m === minute && t.p === period);
+  const showCustomTime = customTime || !matchedSlot;
+
+  // كلام الملخص اللي تحت
+  const summaryDay = selectedDate.toLocaleDateString(DATE_LOCALE, {
     weekday: "long",
     day: "numeric",
     month: "long",
-    year: "numeric",
   });
+  const summaryTime = `${hour || "--"}:${String(minute || "00").padStart(2, "0")} ${period === "AM" ? "ص" : "م"}`;
 
   return (
     <SafeAreaView style={styles.container} edges={["top"]}>
       {/* العنوان ثابت فوق، وسايب مكان لزرار الرجوع اللي في الركن */}
       <View style={[styles.topBar, { paddingRight: CORNER_BLOB_WIDTH }]}>
         <Text style={styles.pageTitle} numberOfLines={1} adjustsFontSizeToFit>
-          {isEditing
-            ? "تعديل الطلب"
-            : isDirectRequest
-            ? "طلب مرافقة خاص"
-            : "طلب مرافقة جديد"}
+          {isEditing ? "تعديل الطلب" : isDirectRequest ? "طلب مرافقة خاص" : "طلب مرافقة جديد"}
         </Text>
       </View>
 
@@ -410,45 +432,242 @@ export default function PostRequestScreen({ navigation, route }) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
         >
-          <Text style={styles.pageSubtitle}>
-            {isEditing
-              ? "حدّث تفاصيل طلبك قبل استلام العروض"
-              : isDirectRequest
-              ? `طلب مخصص سيصل مباشرة إلى ${targetStylistName || "المنسق"}`
-              : "انشر طلبك من هنا"}
-          </Text>
+          {/* الكارت المتدرّج: بيشرح الطلب بيمشي إزاي في 3 خطوات */}
+          <View style={styles.hero}>
+            <SoftGradient id="postHero" from="#EFEBFF" to="#F8FCE9" />
+            <Text style={styles.heroTitle}>
+              {isEditing ? "عدّل طلبك" : isDirectRequest ? "طلب خاص" : "أخبرنا بما تحتاجه"}
+            </Text>
+            <Text style={styles.heroSub}>
+              {isEditing
+                ? "حدّث التفاصيل، وسيرى المرافقون النسخة الجديدة"
+                : isDirectRequest
+                ? `سيصل طلبك مباشرة إلى ${targetStylistName || "المرافق"}`
+                : "انشر طلبك واستقبل عروضاً من المرافقين القريبين منك"}
+            </Text>
+            {!isEditing ? (
+              <View style={styles.flowRow}>
+                {[
+                  { icon: "create-outline", label: "اكتب طلبك" },
+                  { icon: "pricetags-outline", label: isDirectRequest ? "استقبل العرض" : "استقبل العروض" },
+                  { icon: "checkmark-circle-outline", label: "اختر واحجز" },
+                ].map((stepItem, i) => (
+                  <React.Fragment key={stepItem.label}>
+                    {i > 0 ? <View style={styles.flowLine} /> : null}
+                    <View style={styles.flowStep}>
+                      <View style={[styles.flowIcon, i === 0 && styles.flowIconActive]}>
+                        <Ionicons name={stepItem.icon} size={18} color={i === 0 ? T.onLime : T.lavenderText} />
+                      </View>
+                      <Text style={styles.flowLabel}>{stepItem.label}</Text>
+                    </View>
+                  </React.Fragment>
+                ))}
+              </View>
+            ) : null}
+          </View>
 
-          {/* العنوان */}
-          <FormCard icon="create-outline" title="عنوان الطلب *">
+          {/* 1) محتاج إيه */}
+          <Section step="1" title="بماذا تحتاج المساعدة؟">
+            {!isDirectRequest ? (
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.chipsScroll}
+              >
+                {QUICK_TITLES.map((q) => {
+                  const active = title === q.title;
+                  return (
+                    <TouchableOpacity
+                      key={q.label}
+                      style={[styles.quickChip, active && styles.quickChipActive]}
+                      onPress={() => setTitle(q.title)}
+                      activeOpacity={0.85}
+                    >
+                      <Ionicons name={q.icon} size={16} color={active ? T.onLime : T.lavenderText} />
+                      <Text style={[styles.quickChipText, active && styles.onLimeText]}>{q.label}</Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </ScrollView>
+            ) : null}
             <TextInput
-              placeholder="مثال: مرافقة لاختيار فستان حفل تخرج"
-              placeholderTextColor={C.muted}
+              placeholder="أو اكتب عنوان طلبك بنفسك"
+              placeholderTextColor={T.textMuted}
               value={title}
               onChangeText={setTitle}
               style={styles.input}
               returnKeyType="next"
             />
-          </FormCard>
-
-          {/* التفاصيل */}
-          <FormCard icon="document-text-outline" title="تفاصيل إضافية عن المناسبة">
             <TextInput
               multiline
               textAlignVertical="top"
-              placeholder="اكتب أي تفاصيل تساعد المنسق (المناسبة، الألوان، الستايل المطلوب)..."
-              placeholderTextColor={C.muted}
+              placeholder="تفاصيل تساعد المرافق: المناسبة، الألوان، الأسلوب الذي تفضّله... (اختياري)"
+              placeholderTextColor={T.textMuted}
               value={description}
               onChangeText={setDescription}
               style={[styles.input, styles.textArea]}
             />
-          </FormCard>
+          </Section>
 
-          {/* مكان اللقاء */}
-          <FormCard icon="location-outline" title="مكان اللقاء" tone="mauve">
+          {/* 2) إمتى */}
+          <Section step="2" title="متى؟" note={summaryDay}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.chipsScroll}
+            >
+              {upcomingDays.map((day, i) => {
+                const active = day.toDateString() === selectedDate.toDateString();
+                return (
+                  <TouchableOpacity
+                    key={day.toDateString()}
+                    style={[styles.dayChip, active && styles.dayChipActive]}
+                    onPress={() => setSelectedDate(day)}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={[styles.dayName, active && styles.onLimeText]}>
+                      {i === 0 ? "اليوم" : i === 1 ? "غداً" : day.toLocaleDateString(DATE_LOCALE, { weekday: "short" })}
+                    </Text>
+                    <Text style={[styles.dayNum, active && styles.onLimeText]}>{day.getDate()}</Text>
+                    <Text style={[styles.dayMonth, active && styles.onLimeText]}>
+                      {day.toLocaleDateString(DATE_LOCALE, { month: "short" })}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+              <TouchableOpacity
+                style={[styles.dayChip, styles.dayChipOther, !pickedFromChips && styles.dayChipActive]}
+                onPress={() => setShowDatePicker(true)}
+                activeOpacity={0.85}
+              >
+                <Ionicons name="calendar" size={20} color={!pickedFromChips ? T.onLime : T.lavenderText} />
+                <Text style={[styles.dayName, !pickedFromChips && styles.onLimeText]}>يوم آخر</Text>
+              </TouchableOpacity>
+            </ScrollView>
+
+            <Text style={styles.subLabel}>في أي ساعة؟</Text>
+            <View style={styles.slotsGrid}>
+              {TIME_SLOTS.map((t) => {
+                const active = !customTime && matchedSlot === t;
+                return (
+                  <TouchableOpacity
+                    key={t.label + t.p}
+                    style={[styles.slot, active && styles.slotActive]}
+                    onPress={() => {
+                      setHour(t.h);
+                      setMinute(t.m);
+                      setPeriod(t.p);
+                      setCustomTime(false);
+                    }}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={[styles.slotText, active && styles.onLimeText]}>{t.label}</Text>
+                    <Text style={[styles.slotPart, active && styles.onLimeText]}>{t.part}</Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <TouchableOpacity
+              style={[styles.customTimeBtn, showCustomTime && styles.customTimeBtnActive]}
+              onPress={() => setCustomTime(true)}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="time-outline" size={16} color={T.lavenderText} />
+              <Text style={styles.customTimeText}>وقت آخر</Text>
+            </TouchableOpacity>
+
+            {showCustomTime ? (
+              <View style={styles.timeRow}>
+                <View style={styles.timeField}>
+                  <Text style={styles.timeLabel}>الساعة</Text>
+                  <TextInput
+                    value={hour}
+                    onChangeText={(v) => setHour(normalizeTimeDigits(v))}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    placeholder="4"
+                    placeholderTextColor={T.textMuted}
+                    style={styles.timeInput}
+                    textAlign="center"
+                  />
+                </View>
+                <Text style={styles.timeSeparator}>:</Text>
+                <View style={styles.timeField}>
+                  <Text style={styles.timeLabel}>الدقائق</Text>
+                  <TextInput
+                    value={minute}
+                    onChangeText={(v) => setMinute(normalizeTimeDigits(v))}
+                    onBlur={() => {
+                      if (!minute) setMinute("00");
+                      else if (minute.length === 1) setMinute(`0${minute}`);
+                    }}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                    placeholder="00"
+                    placeholderTextColor={T.textMuted}
+                    style={styles.timeInput}
+                    textAlign="center"
+                  />
+                </View>
+                <View style={styles.periodGroup}>
+                  {[
+                    { value: "AM", label: "صباحاً" },
+                    { value: "PM", label: "مساءً" },
+                  ].map((o) => {
+                    const active = period === o.value;
+                    return (
+                      <TouchableOpacity
+                        key={o.value}
+                        style={[styles.periodBtn, active && styles.periodBtnActive]}
+                        onPress={() => setPeriod(o.value)}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={[styles.periodText, active && styles.onLimeText]}>{o.label}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            ) : null}
+
+            <LuxuryDatePickerModal
+              visible={showDatePicker}
+              onClose={() => setShowDatePicker(false)}
+              selectedDate={selectedDate}
+              onSelectDate={setSelectedDate}
+            />
+          </Section>
+
+          {/* 3) المدة */}
+          <Section step="3" title="كم ستستغرق الجلسة؟">
+            <View style={styles.durationRow}>
+              {DURATION_OPTIONS.map((option) => {
+                const active = durationHours === option.hours;
+                return (
+                  <TouchableOpacity
+                    key={option.hours}
+                    style={[styles.durationTile, active && styles.durationTileActive]}
+                    onPress={() => setDurationHours(option.hours)}
+                    activeOpacity={0.85}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: active }}
+                  >
+                    <Text style={[styles.durationNum, active && styles.onLimeText]}>{option.hours}</Text>
+                    <Text style={[styles.durationWord, active && styles.onLimeText]}>
+                      {hoursWord(option.hours)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          </Section>
+
+          {/* 4) فين */}
+          <Section step="4" title="أين ستلتقيان؟">
             {place ? (
               <View style={styles.placeCard}>
                 <View style={styles.placeIcon}>
-                  <Ionicons name="location" size={20} color={T.lavenderText} />
+                  <Ionicons name="location" size={22} color={T.lavender} />
                 </View>
                 <View style={styles.placeTextWrap}>
                   <Text style={styles.placeName} numberOfLines={2}>
@@ -458,201 +677,159 @@ export default function PostRequestScreen({ navigation, route }) {
                     <Text style={styles.placeAddress} numberOfLines={2}>{place.address}</Text>
                   ) : null}
                   <View style={styles.placeActions}>
-                    <TouchableOpacity onPress={() => setShowMap(true)} activeOpacity={0.7}>
-                      <Text style={styles.placeActionText}>تغيير</Text>
+                    <TouchableOpacity style={styles.placePill} onPress={() => setShowMap(true)} activeOpacity={0.8}>
+                      <Text style={styles.placePillText}>تغيير</Text>
                     </TouchableOpacity>
-                    <Text style={styles.placeDot}>•</Text>
-                    <TouchableOpacity onPress={openInMaps} activeOpacity={0.7}>
-                      <Text style={styles.placeActionText}>عرض على الخرائط</Text>
+                    <TouchableOpacity style={styles.placePill} onPress={openInMaps} activeOpacity={0.8}>
+                      <Text style={styles.placePillText}>على الخرائط</Text>
                     </TouchableOpacity>
-                    <Text style={styles.placeDot}>•</Text>
-                    <TouchableOpacity onPress={() => setPlace(null)} activeOpacity={0.7}>
-                      <Text style={[styles.placeActionText, { color: AppColors.dangerDark }]}>إزالة</Text>
+                    <TouchableOpacity style={styles.placePill} onPress={() => setPlace(null)} activeOpacity={0.8}>
+                      <Text style={[styles.placePillText, { color: AppColors.dangerDark }]}>إزالة</Text>
                     </TouchableOpacity>
                   </View>
                 </View>
               </View>
             ) : (
               <>
-                <TouchableOpacity style={styles.mapBtn} onPress={() => setShowMap(true)} activeOpacity={0.88}>
-                  <Ionicons name="map-outline" size={20} color={AppColors.white} />
-                  <Text style={styles.mapBtnText}>اختار مكان اللقاء من الخريطة</Text>
+                <TouchableOpacity style={styles.mapTile} onPress={() => setShowMap(true)} activeOpacity={0.88}>
+                  <SoftGradient id="mapTile" from="#F3F0FF" to="#DCD5FF" />
+                  <View style={styles.mapTileText}>
+                    <Text style={styles.mapTileTitle}>اختر المكان من الخريطة</Text>
+                    <Text style={styles.mapTileSub}>مركز تسوق، متجر، أو أي مكان يناسبك</Text>
+                  </View>
+                  <View style={styles.mapArt}>
+                    <View style={styles.mapHalo} />
+                    <View style={styles.mapIconCircle}>
+                      <Ionicons name="map" size={24} color={T.lavender} />
+                    </View>
+                  </View>
                 </TouchableOpacity>
-                <Text style={styles.orText}>أو اكتب العنوان</Text>
                 <TextInput
-                  placeholder="مثال: مول العرب ، جنينة مول ، شارع التسعين"
-                  placeholderTextColor={C.muted}
+                  placeholder="أو اكتب العنوان: مول العرب، جنينة مول..."
+                  placeholderTextColor={T.textMuted}
                   value={manualLocation}
                   onChangeText={setManualLocation}
-                  style={[styles.input, styles.inputOnTint]}
+                  style={styles.input}
                 />
               </>
             )}
-          </FormCard>
+          </Section>
 
-          {/* اليوم */}
-          <FormCard icon="calendar-outline" title="يوم الجلسة" tone="beige">
-            <TouchableOpacity style={styles.dateSelector} onPress={() => setShowDatePicker(true)} activeOpacity={0.85}>
-              <Ionicons name="chevron-back" size={18} color={C.muted} />
-              <View style={styles.dateTextGroup}>
-                <Text style={styles.dateValue}>{formattedDate}</Text>
-                <Text style={styles.dateHint}>اختار اليوم</Text>
-              </View>
-            </TouchableOpacity>
-            <LuxuryDatePickerModal
-              visible={showDatePicker}
-              onClose={() => setShowDatePicker(false)}
-              selectedDate={selectedDate}
-              onSelectDate={setSelectedDate}
-            />
-          </FormCard>
-
-          {/* الوقت (كارت داكن) */}
-          <FormCard icon="time-outline" title="وقت بدء الجلسة" tone="dark">
-            <View style={styles.timeRow}>
-              <View style={styles.timeField}>
-                <Text style={styles.timeLabel}>الساعة</Text>
-                <TextInput
-                  value={hour}
-                  onChangeText={(v) => setHour(normalizeTimeDigits(v))}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  placeholder="4"
-                  placeholderTextColor="rgba(255,255,255,0.4)"
-                  style={styles.timeInput}
-                  textAlign="center"
-                />
-              </View>
-
-              <Text style={styles.timeSeparator}>:</Text>
-
-              <View style={styles.timeField}>
-                <Text style={styles.timeLabel}>الدقائق</Text>
-                <TextInput
-                  value={minute}
-                  onChangeText={(v) => setMinute(normalizeTimeDigits(v))}
-                  onBlur={() => {
-                    if (!minute) setMinute("00");
-                    else if (minute.length === 1) setMinute(`0${minute}`);
-                  }}
-                  keyboardType="number-pad"
-                  maxLength={2}
-                  placeholder="00"
-                  placeholderTextColor="rgba(255,255,255,0.4)"
-                  style={styles.timeInput}
-                  textAlign="center"
-                />
-              </View>
-
-              <View style={styles.periodGroup}>
-                {[
-                  { value: "AM", label: "صباحاً" },
-                  { value: "PM", label: "مساءً" },
-                ].map((o) => {
-                  const active = period === o.value;
-                  return (
-                    <TouchableOpacity
-                      key={o.value}
-                      style={[styles.periodBtn, active && styles.periodBtnActive]}
-                      onPress={() => setPeriod(o.value)}
-                      activeOpacity={0.85}
-                    >
-                      <Text style={[styles.periodText, active && styles.periodTextActive]}>{o.label}</Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          </FormCard>
-
-          <FormCard icon="hourglass-outline" title="مدة الجلسة المتوقعة" tone="beige">
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.durationChipsRow}
-            >
-              {DURATION_OPTIONS.map((option) => {
-                const active = durationHours === option.hours;
-                return (
-                  <TouchableOpacity
-                    key={option.hours}
-                    style={[styles.durationChip, active && styles.durationChipActive]}
-                    onPress={() => setDurationHours(option.hours)}
-                    activeOpacity={0.85}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: active }}
-                  >
-                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                      {option.label}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </ScrollView>
-          </FormCard>
-
-          {/* الميزانية */}
-          <FormCard icon="pricetag-outline" title="الميزانية المقترحة" tone="beige">
-            <View style={styles.budgetWrap}>
-              <Text style={styles.budgetSuffix}>ج.م</Text>
+          {/* 5) الميزانية */}
+          <Section step="5" title="ميزانيتك" note="اختياري">
+            <View style={styles.budgetBox}>
               <TextInput
-                placeholder="الحد الأدنى 100"
-                placeholderTextColor={C.muted}
+                placeholder="0"
+                placeholderTextColor={T.textMuted}
                 keyboardType="numeric"
                 value={budget}
                 onChangeText={(v) => setBudget(toEnglishDigits(v).replace(/[^0-9]/g, ""))}
                 style={styles.budgetInput}
+                textAlign="center"
               />
+              <Text style={styles.budgetSuffix}>ج.م</Text>
+            </View>
+            <View style={styles.budgetPresets}>
+              {BUDGET_PRESETS.map((v) => {
+                const active = budget === String(v);
+                return (
+                  <TouchableOpacity
+                    key={v}
+                    style={[styles.presetChip, active && styles.presetChipActive]}
+                    onPress={() => setBudget(String(v))}
+                    activeOpacity={0.85}
+                  >
+                    <Text style={[styles.presetText, active && styles.onLimeText]}>{v}</Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
             {/* توضيح: الميزانية للطلب كله، والمرافق ممكن يبعت عرض بسعر أعلى */}
-            <Text style={styles.budgetHint}>
-              الميزانية للطلب كله وليست سعر الساعة. لكل مرافق سعر ساعة خاص به، ولو ميزانيتك أقل منه قد تصلك عروض أقل أو بسعر أعلى من ميزانيتك.
-            </Text>
-          </FormCard>
+            <View style={styles.hintRow}>
+              <Ionicons name="information-circle-outline" size={16} color={T.lavenderText} />
+              <Text style={styles.hintText}>
+                الميزانية للطلب كاملاً وليست للساعة، وأقل ميزانية 100 ج.م. إذا كانت أقل من سعر المرافق فقد تصلك عروض أقل.
+              </Text>
+            </View>
+          </Section>
 
-          {/* تفضيل الجنس */}
+          {/* 6) تفضيل الجنس */}
           {!isDirectRequest && (
-            <FormCard icon="people-outline" title="تفضيل جنس خبير المظهر">
-              <View style={styles.chipsRow}>
+            <Section step="6" title="من تفضّل أن يرافقك؟">
+              <View style={styles.genderRow}>
                 {[
-                  { id: "any", label: "الكل متاح" },
-                  { id: "female", label: "امرأة" },
-                  { id: "male", label: "رجل" },
+                  { id: "any", label: "لا يهم", icon: "people" },
+                  { id: "female", label: "امرأة", icon: "woman" },
+                  { id: "male", label: "رجل", icon: "man" },
                 ].map((item) => {
                   const active = preferredGender === item.id;
                   return (
                     <TouchableOpacity
                       key={item.id}
-                      style={[styles.chipBtn, active && styles.chipBtnActive]}
+                      style={[styles.genderTile, active && styles.genderTileActive]}
                       onPress={() => setPreferredGender(item.id)}
                       activeOpacity={0.85}
                     >
-                      <Text style={[styles.chipText, active && styles.chipTextActive]}>{item.label}</Text>
+                      <View style={[styles.genderIcon, active && styles.genderIconActive]}>
+                        <Ionicons name={item.icon} size={22} color={active ? T.onLime : T.lavenderText} />
+                      </View>
+                      <Text style={[styles.genderText, active && styles.genderTextActive]}>{item.label}</Text>
                     </TouchableOpacity>
                   );
                 })}
               </View>
-            </FormCard>
+            </Section>
           )}
 
-          <TouchableOpacity
-            style={[styles.button, loading && styles.buttonDisabled]}
-            onPress={handlePost}
-            disabled={loading}
-            activeOpacity={0.88}
-          >
-            {loading ? (
-              <ActivityIndicator color={T.onLime} />
-            ) : (
-              <Text style={styles.buttonText}>
-                {isEditing
-                  ? "حفظ تعديلات الطلب"
-                  : isDirectRequest
-                  ? "إرسال الطلب للمنسق الآن"
-                  : "نشر الطلب الآن"}
-              </Text>
-            )}
-          </TouchableOpacity>
+          {/* الملخص + زرار النشر */}
+          <View style={styles.summaryCard}>
+            <SoftGradient id="postSummary" from="#E7E2FF" to="#C9C0FF" />
+            <Text style={styles.summaryTitle} numberOfLines={2}>
+              {title.trim() || "طلبك"}
+            </Text>
+            <View style={styles.summaryChips}>
+              <View style={styles.summaryChip}>
+                <Ionicons name="calendar-outline" size={13} color={T.lavenderText} />
+                <Text style={styles.summaryChipText}>{summaryDay}</Text>
+              </View>
+              <View style={styles.summaryChip}>
+                <Ionicons name="time-outline" size={13} color={T.lavenderText} />
+                <Text style={styles.summaryChipText}>{summaryTime}</Text>
+              </View>
+              <View style={styles.summaryChip}>
+                <Ionicons name="hourglass-outline" size={13} color={T.lavenderText} />
+                <Text style={styles.summaryChipText}>
+                  {durationHours} {hoursWord(durationHours)}
+                </Text>
+              </View>
+              {budget ? (
+                <View style={styles.summaryChip}>
+                  <Ionicons name="wallet-outline" size={13} color={T.lavenderText} />
+                  <Text style={styles.summaryChipText}>{budget} ج.م</Text>
+                </View>
+              ) : null}
+            </View>
+
+            <TouchableOpacity
+              style={[styles.button, loading && styles.buttonDisabled]}
+              onPress={handlePost}
+              disabled={loading}
+              activeOpacity={0.88}
+            >
+              {loading ? (
+                <ActivityIndicator color={T.onLime} />
+              ) : (
+                <>
+                  <Text style={styles.buttonText}>
+                    {isEditing ? "احفظ التعديلات" : isDirectRequest ? "أرسل الطلب" : "انشر الطلب"}
+                  </Text>
+                  <View style={styles.buttonArrow}>
+                    <Ionicons name="arrow-back" size={18} color={T.onLime} />
+                  </View>
+                </>
+              )}
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
 
@@ -675,184 +852,329 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   container: { flex: 1, backgroundColor: T.card },
   topBar: { height: HEADER_HEIGHT, justifyContent: "center", paddingHorizontal: Spacing.lg },
-  content: { paddingHorizontal: Spacing.lg, paddingBottom: Spacing.xxl },
-
+  // مسافة كبيرة تحت علشان شريط التنقل العائم ما يغطيش الزرار
+  content: { paddingHorizontal: Spacing.lg, paddingBottom: 140 },
   pageTitle: { ...Type.display, color: T.text, textAlign: "right" },
-  pageSubtitle: {
-    ...Type.caption,
-    color: T.textMuted,
-    textAlign: "right",
-    marginBottom: Spacing.lg,
-  },
+  onLimeText: { color: T.onLime },
 
-  // الكارت: رمادي فاتح، مدور، من غير حدود ولا ظل (اللون بييجي من tone)
-  card: {
-    borderRadius: Radius.lg,
+  // الكارت المتدرّج اللي فوق
+  hero: {
+    borderRadius: Radius.xl,
+    overflow: "hidden",
     padding: Spacing.lg,
-    marginBottom: Spacing.md,
+    marginBottom: Spacing.xl,
+    alignItems: "flex-end",
   },
-  cardDark: {},
-  cardHeader: {
+  heroTitle: { ...Type.title, fontSize: 20, color: T.text, textAlign: "right" },
+  heroSub: { ...Type.caption, color: T.textMuted, textAlign: "right", marginTop: 2 },
+  flowRow: {
+    flexDirection: "row-reverse",
+    alignItems: "flex-start",
+    alignSelf: "stretch",
+    marginTop: Spacing.lg,
+  },
+  flowStep: { alignItems: "center", width: 76 },
+  flowIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: T.card,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  flowIconActive: { backgroundColor: T.lime },
+  flowLabel: { ...Type.caption, fontSize: 11, color: T.text, marginTop: Spacing.xs, textAlign: "center" },
+  flowLine: { flex: 1, height: 2, borderRadius: 1, backgroundColor: "rgba(139,124,246,0.25)", marginTop: 19 },
+
+  // القسم: رقم الخطوة + العنوان
+  section: { marginBottom: Spacing.xl },
+  sectionHeader: {
     flexDirection: "row-reverse",
     alignItems: "center",
     gap: Spacing.sm,
     marginBottom: Spacing.md,
   },
-  iconBubble: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+  stepBadge: {
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: T.lavenderSoft,
     justifyContent: "center",
     alignItems: "center",
   },
-  cardTitle: { flex: 1, ...Type.subtitle, textAlign: "right" },
+  stepText: { ...Type.label, color: T.lavenderText },
+  sectionTitle: { flex: 1, ...Type.title, fontSize: 17, color: T.text, textAlign: "right" },
+  sectionNote: { ...Type.caption, fontSize: 11.5, color: T.lavenderText },
+  subLabel: { ...Type.label, color: T.text, textAlign: "right", marginTop: Spacing.lg, marginBottom: Spacing.sm },
 
-  // الخانات: بيضا جوه الكارت الرمادي
+  // الخانات: رمادي فاتح على الأبيض
   input: {
-    backgroundColor: T.card,
+    backgroundColor: T.background,
     borderRadius: Radius.md,
     paddingHorizontal: Spacing.lg,
-    paddingVertical: 13,
+    paddingVertical: 14,
     ...Type.body,
     textAlign: "right",
     color: T.text,
+    marginTop: Spacing.sm,
   },
-  inputOnTint: { backgroundColor: T.card },
-  textArea: { minHeight: 92 },
+  textArea: { minHeight: 96 },
 
-  mapBtn: {
+  // كبسولات العنوان السريعة
+  chipsScroll: { flexDirection: "row-reverse", gap: Spacing.sm, paddingVertical: 2 },
+  quickChip: {
     flexDirection: "row-reverse",
     alignItems: "center",
-    justifyContent: "center",
-    gap: Spacing.sm,
-    height: 52,
+    gap: 6,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 10,
     borderRadius: Radius.pill,
-    backgroundColor: T.ink,
+    backgroundColor: T.lavenderSoft,
   },
-  mapBtnText: { ...Type.label, color: T.card },
-  orText: {
-    ...Type.caption,
-    textAlign: "center",
-    color: T.textMuted,
-    marginVertical: Spacing.sm,
+  quickChipActive: { backgroundColor: T.lime },
+  quickChipText: { ...Type.label, fontSize: 13, color: T.lavenderText },
+
+  // الأيام
+  dayChip: {
+    width: 66,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.lg,
+    backgroundColor: T.background,
+    alignItems: "center",
+  },
+  dayChipOther: { justifyContent: "center", gap: 4 },
+  dayChipActive: { backgroundColor: T.lime },
+  dayName: { ...Type.caption, fontSize: 11, color: T.textMuted },
+  dayNum: { ...Type.title, fontSize: 22, lineHeight: 30, color: T.text },
+  dayMonth: { ...Type.caption, fontSize: 10.5, color: T.textMuted },
+
+  // المواعيد الجاهزة: 3 في كل صف
+  slotsGrid: { flexDirection: "row-reverse", flexWrap: "wrap", gap: Spacing.sm },
+  slot: {
+    width: "31.5%",
+    flexDirection: "row-reverse",
+    justifyContent: "center",
+    alignItems: "baseline",
+    gap: 4,
+    paddingVertical: 12,
+    borderRadius: Radius.pill,
+    backgroundColor: T.background,
+  },
+  slotActive: { backgroundColor: T.lime },
+  slotText: { ...Type.subtitle, color: T.text },
+  slotPart: { ...Type.caption, fontSize: 11, color: T.textMuted },
+  customTimeBtn: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    alignSelf: "flex-end",
+    gap: 6,
+    marginTop: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 8,
+    borderRadius: Radius.pill,
+  },
+  customTimeBtnActive: { backgroundColor: T.lavenderSoft },
+  customTimeText: { ...Type.label, fontSize: 12.5, color: T.lavenderText },
+
+  // الوقت اللي بيتكتب باليد
+  timeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm, marginTop: Spacing.sm },
+  timeField: {
+    flex: 1,
+    height: 72,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: T.background,
+    borderRadius: Radius.md,
+  },
+  timeLabel: { ...Type.caption, fontSize: 10.5, color: T.textMuted },
+  timeInput: {
+    width: "100%",
+    paddingVertical: 2,
+    color: T.text,
+    fontSize: 24,
+    fontFamily: Type.display.fontFamily,
+    writingDirection: "ltr",
+  },
+  timeSeparator: { color: T.lavender, fontSize: 24, fontFamily: Type.display.fontFamily },
+  periodGroup: {
+    flex: 1.15,
+    height: 72,
+    padding: 4,
+    gap: 4,
+    backgroundColor: T.background,
+    borderRadius: Radius.md,
+  },
+  periodBtn: { flex: 1, borderRadius: Radius.pill, justifyContent: "center", alignItems: "center" },
+  periodBtnActive: { backgroundColor: T.lime },
+  periodText: { ...Type.label, fontSize: 12.5, color: T.textMuted },
+
+  // المدة: 5 مربعات جنب بعض
+  durationRow: { flexDirection: "row-reverse", gap: Spacing.sm },
+  durationTile: {
+    flex: 1,
+    paddingVertical: Spacing.md,
+    borderRadius: Radius.lg,
+    backgroundColor: T.background,
+    alignItems: "center",
+  },
+  durationTileActive: { backgroundColor: T.lime },
+  durationNum: { ...Type.title, fontSize: 24, lineHeight: 32, color: T.text },
+  durationWord: { ...Type.caption, fontSize: 10.5, color: T.textMuted },
+
+  // المكان: كارت متدرّج فيه رسمة خريطة
+  mapTile: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    borderRadius: Radius.lg,
+    overflow: "hidden",
+    padding: Spacing.lg,
+    minHeight: 104,
+  },
+  mapTileText: { flex: 1, alignItems: "flex-end" },
+  mapTileTitle: { ...Type.subtitle, color: T.text, textAlign: "right" },
+  mapTileSub: { ...Type.caption, color: T.textMuted, textAlign: "right", marginTop: 2 },
+  mapArt: { width: 76, height: 76, justifyContent: "center", alignItems: "center" },
+  mapHalo: {
+    position: "absolute",
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: "rgba(255,255,255,0.5)",
+  },
+  mapIconCircle: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: T.card,
+    justifyContent: "center",
+    alignItems: "center",
   },
   placeCard: {
     flexDirection: "row-reverse",
     gap: Spacing.md,
-    backgroundColor: T.card,
-    borderRadius: Radius.md,
+    backgroundColor: T.lavenderSoft,
+    borderRadius: Radius.lg,
     padding: Spacing.md,
   },
   placeIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: T.lavenderSoft,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: T.card,
     justifyContent: "center",
     alignItems: "center",
   },
   placeTextWrap: { flex: 1, alignItems: "flex-end" },
   placeName: { ...Type.subtitle, color: T.text, textAlign: "right" },
   placeAddress: { ...Type.caption, color: T.textMuted, marginTop: 2, textAlign: "right" },
-  placeActions: { flexDirection: "row-reverse", alignItems: "center", gap: Spacing.sm, marginTop: Spacing.sm },
-  placeActionText: { ...Type.label, fontSize: 12, color: T.lavenderText },
-  placeDot: { color: T.textMuted, fontSize: 10 },
-
-  dateSelector: {
-    flexDirection: "row-reverse",
-    alignItems: "center",
+  placeActions: { flexDirection: "row-reverse", flexWrap: "wrap", gap: Spacing.xs, marginTop: Spacing.sm },
+  placePill: {
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 6,
+    borderRadius: Radius.pill,
     backgroundColor: T.card,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.lg,
-    paddingVertical: Spacing.md,
   },
-  dateTextGroup: { flex: 1, alignItems: "flex-end" },
-  dateValue: { ...Type.subtitle, color: T.text, textAlign: "right" },
-  dateHint: { ...Type.caption, color: T.textMuted, textAlign: "right" },
+  placePillText: { ...Type.label, fontSize: 12, color: T.lavenderText },
 
-  // كارت الوقت الأسود: الخانات شفافة، والصباحاً/مساءً المختار ليموني
-  timeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.sm },
-  timeField: {
-    flex: 1,
-    height: 72,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(255,255,255,0.10)",
-    borderRadius: Radius.md,
-  },
-  timeLabel: { ...Type.caption, fontSize: 10.5, color: T.textOnInkMuted },
-  timeInput: {
-    width: "100%",
-    paddingVertical: 2,
-    color: T.card,
-    fontSize: 24,
-    fontFamily: Type.display.fontFamily,
-    writingDirection: "ltr",
-  },
-  timeSeparator: { color: T.lime, fontSize: 24, fontFamily: Type.display.fontFamily },
-  periodGroup: {
-    flex: 1.15,
-    height: 72,
-    padding: 4,
-    gap: 4,
-    backgroundColor: "rgba(255,255,255,0.10)",
-    borderRadius: Radius.md,
-  },
-  periodBtn: { flex: 1, borderRadius: Radius.pill, justifyContent: "center", alignItems: "center" },
-  periodBtnActive: { backgroundColor: T.lime },
-  periodText: { ...Type.label, fontSize: 12.5, color: T.textOnInkMuted },
-  periodTextActive: { color: T.onLime },
-
-  budgetWrap: {
+  // الميزانية: رقم كبير في النص + مبالغ جاهزة
+  budgetBox: {
     flexDirection: "row",
+    justifyContent: "center",
     alignItems: "center",
-    backgroundColor: T.card,
-    borderRadius: Radius.md,
-    paddingHorizontal: Spacing.lg,
+    gap: Spacing.sm,
+    backgroundColor: T.limeSoft,
+    borderRadius: Radius.lg,
+    paddingVertical: Spacing.sm,
   },
   budgetInput: {
-    flex: 1,
-    paddingVertical: Spacing.md,
-    fontSize: 20,
-    fontFamily: Type.title.fontFamily,
+    minWidth: 90,
+    paddingVertical: Spacing.sm,
+    fontSize: 34,
+    fontFamily: Type.display.fontFamily,
     color: T.text,
-    textAlign: "right",
   },
-  budgetSuffix: { ...Type.label, color: T.textMuted, marginRight: Spacing.sm },
-  budgetHint: { ...Type.caption, fontSize: 11.5, lineHeight: 19, color: T.textMuted, marginTop: Spacing.sm, textAlign: "right" },
-
-  // الاختيارات (المدة والجنس): بيضا، والمختار ليموني
-  chipsRow: { flexDirection: "row-reverse", gap: Spacing.sm },
-  durationChipsRow: { flexDirection: "row-reverse", gap: Spacing.sm, paddingVertical: 2 },
-  durationChip: {
-    minWidth: 86,
-    paddingHorizontal: Spacing.md,
-    paddingVertical: Spacing.md,
-    backgroundColor: T.card,
-    borderRadius: Radius.pill,
-    alignItems: "center",
-  },
-  durationChipActive: { backgroundColor: T.lime },
-  chipBtn: {
+  budgetSuffix: { ...Type.subtitle, color: T.textMuted },
+  budgetPresets: { flexDirection: "row-reverse", gap: Spacing.sm, marginTop: Spacing.sm },
+  presetChip: {
     flex: 1,
-    paddingVertical: Spacing.md,
-    backgroundColor: T.card,
+    alignItems: "center",
+    paddingVertical: 10,
     borderRadius: Radius.pill,
+    backgroundColor: T.background,
+  },
+  presetChipActive: { backgroundColor: T.lime },
+  presetText: { ...Type.label, color: T.text },
+  hintRow: { flexDirection: "row-reverse", gap: 6, marginTop: Spacing.md },
+  hintText: { flex: 1, ...Type.caption, fontSize: 11.5, lineHeight: 19, color: T.textMuted, textAlign: "right" },
+
+  // تفضيل الجنس: 3 مربعات بأيقونة
+  genderRow: { flexDirection: "row-reverse", gap: Spacing.sm },
+  genderTile: {
+    flex: 1,
+    alignItems: "center",
+    gap: Spacing.sm,
+    paddingVertical: Spacing.lg,
+    borderRadius: Radius.lg,
+    backgroundColor: T.background,
+  },
+  genderTileActive: { backgroundColor: T.lavenderSoft, borderWidth: 1.5, borderColor: T.lavender },
+  genderIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: T.card,
+    justifyContent: "center",
     alignItems: "center",
   },
-  chipBtnActive: { backgroundColor: T.lime },
-  chipText: { ...Type.label, fontSize: 12.5, color: T.textMuted },
-  chipTextActive: { color: T.onLime },
+  genderIconActive: { backgroundColor: T.lime },
+  genderText: { ...Type.label, color: T.textMuted },
+  genderTextActive: { color: T.lavenderText },
 
-  // زرار النشر: ليموني
+  // كارت الملخص: متدرّج بنفسجي وفيه زرار النشر
+  summaryCard: {
+    borderRadius: Radius.xl,
+    overflow: "hidden",
+    padding: Spacing.lg,
+    alignItems: "flex-end",
+  },
+  summaryTitle: { ...Type.title, color: T.text, textAlign: "right" },
+  summaryChips: {
+    flexDirection: "row-reverse",
+    flexWrap: "wrap",
+    gap: Spacing.xs,
+    marginTop: Spacing.sm,
+  },
+  summaryChip: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 5,
+    borderRadius: Radius.pill,
+    backgroundColor: "rgba(255,255,255,0.7)",
+  },
+  summaryChipText: { ...Type.caption, fontSize: 11.5, lineHeight: 17, color: T.lavenderText },
+
+  // زرار النشر: ليموني وفيه سهم
   button: {
+    alignSelf: "stretch",
+    flexDirection: "row-reverse",
     height: 56,
     backgroundColor: T.lime,
     borderRadius: Radius.pill,
     justifyContent: "center",
     alignItems: "center",
-    marginTop: Spacing.sm,
+    gap: Spacing.sm,
+    marginTop: Spacing.lg,
   },
   buttonDisabled: { opacity: 0.7 },
   buttonText: { ...Type.subtitle, color: T.onLime },
+  buttonArrow: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: "rgba(255,255,255,0.6)",
+    justifyContent: "center",
+    alignItems: "center",
+  },
 });

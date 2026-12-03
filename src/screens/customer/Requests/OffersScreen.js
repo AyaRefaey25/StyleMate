@@ -28,6 +28,9 @@ import { CornerBackButton, CORNER_BLOB_WIDTH } from "../../../components/shared/
 import { FEATURES } from "../../../config/appMode";
 import { AppColors, TrialColors as C } from "../../../styles/colors";
 import { Spacing, Radius, Type } from "../../../styles/design";
+import SoftGradient from "../../../components/ui/SoftGradient";
+import RingAvatar from "../../../components/ui/RingAvatar";
+import { DATE_LOCALE } from "../../../utils/locale";
 
 // طول العنوان اللي فوق (العنوان + سطر صغير تحته)، وزرار الرجوع اللي في الركن بياخد نفس الطول
 const HEADER_HEIGHT = 84;
@@ -61,11 +64,11 @@ const getOfferState = (offer) => {
 
 // الكلام اللي بيظهر مكان الزراير لما العرض ميبقاش متاح
 const OFFER_STATE_TEXT = {
-  EXPIRED: { icon: "hourglass-outline", text: "انتهت صلاحية العرض لأن ميعاد الجلسة فات" },
-  ACCEPTED: { icon: "checkmark-circle-outline", text: "تم قبول العرض ده" },
-  REJECTED: { icon: "close-circle-outline", text: "استبعدت العرض ده" },
-  WITHDRAWN: { icon: "arrow-undo-outline", text: "المرافق سحب العرض ده" },
-  CLOSED: { icon: "lock-closed-outline", text: "العرض ده اتقفل" },
+  EXPIRED: { icon: "hourglass-outline", text: "انتهت صلاحية العرض لأن موعد الجلسة قد مضى" },
+  ACCEPTED: { icon: "checkmark-circle-outline", text: "تم قبول هذا العرض" },
+  REJECTED: { icon: "close-circle-outline", text: "استبعدت هذا العرض" },
+  WITHDRAWN: { icon: "arrow-undo-outline", text: "سحب المرافق هذا العرض" },
+  CLOSED: { icon: "lock-closed-outline", text: "تم إغلاق هذا العرض" },
 };
 
 // حالات الطلب اللي خلاص انتهى فيها (مفيش داعي لزرار إلغاء)
@@ -294,7 +297,7 @@ export default function OffersScreen({ navigation, route }) {
   // إلغاء الطلب كله من هنا، من غير ما العميلة تدوّر عليه في «طلباتي»
   const handleCancelRequest = () => {
     if (cancelling || !requestId) return;
-    showAlert("إلغاء الطلب", "متأكد إنك عايز تلغي الطلب ده؟ العروض اللي عليه هتتقفل.", {
+    showAlert("إلغاء الطلب", "هل أنت متأكد من إلغاء هذا الطلب؟ سيتم إغلاق جميع العروض المقدمة عليه.", {
       type: "warning",
       buttons: [
         { text: "رجوع", style: "cancel" },
@@ -304,12 +307,12 @@ export default function OffersScreen({ navigation, route }) {
             try {
               setCancelling(true);
               await cancelClientRequest(requestId);
-              showAlert("تم إلغاء الطلب", "تقدر دلوقتي تنشر طلب جديد.", {
+              showAlert("تم إلغاء الطلب", "يمكنك الآن نشر طلب جديد.", {
                 type: "success",
                 onOk: () => navigation.navigate("ClientRequests"),
               });
             } catch (err) {
-              showAlert("تعذر إلغاء الطلب", getArabicErrorMessage(err, "حاول تاني بعد شوية."), {
+              showAlert("تعذر إلغاء الطلب", getArabicErrorMessage(err, "حاول مرة أخرى بعد قليل."), {
                 type: "error",
               });
             } finally {
@@ -398,39 +401,40 @@ export default function OffersScreen({ navigation, route }) {
 
     return (
       <View style={styles.offerCard}>
+        {/* فوق: صورة المرافق بحلقة ملونة، الاسم والتقييم، والسعر على الشمال */}
         <View style={styles.cardHeader}>
+          <RingAvatar uri={stylistImage} name={stylistName} size={62} id={`offer-${offerId}`} />
           <View style={styles.stylistMeta}>
-            <Text style={styles.stylistName}>{stylistName}</Text>
+            <Text style={styles.stylistName} numberOfLines={1}>{stylistName}</Text>
             <View style={styles.ratingRow}>
-              {completedSessions > 0 && (
-                <Text style={styles.sessionCount}>({completedSessions} جلسة سابقة)</Text>
-              )}
-              <Text style={styles.ratingNum}>
-                ⭐ {formatAverageRating(rating.averageRating)} ({rating.totalReviews})
-              </Text>
-            </View>
-            <View style={styles.specsRow}>
-              <Text style={styles.priceHighlight}>{finalPrice} ج.م</Text>
-              {appliedDiscount > 0 && <Text style={styles.oldPrice}>{item.price} ج.م</Text>}
-              <Text style={styles.specDot}>•</Text>
-              <Ionicons name="time-outline" size={13} color={C.textMuted} />
-              <Text style={styles.durationText}>{durationHours} ساعة مرافقة</Text>
+              <View style={styles.ratingChip}>
+                <Ionicons name="star" size={12} color={C.star} />
+                <Text style={styles.ratingNum}>
+                  {formatAverageRating(rating.averageRating)} ({rating.totalReviews})
+                </Text>
+              </View>
+              {completedSessions > 0 ? (
+                <Text style={styles.sessionCount}>{completedSessions} جلسة سابقة</Text>
+              ) : null}
             </View>
           </View>
-
-          {stylistImage ? (
-            <Image source={{ uri: stylistImage }} style={styles.stylistAvatar} />
-          ) : (
-            <View style={styles.avatarFallback}>
-              <Text style={styles.avatarFallbackText}>
-                {stylistName.charAt(0).toUpperCase()}
-              </Text>
-            </View>
-          )}
+          <View style={styles.priceBox}>
+            <Text style={styles.priceHighlight}>{finalPrice}</Text>
+            <Text style={styles.priceCurrency}>ج.م</Text>
+            {appliedDiscount > 0 ? <Text style={styles.oldPrice}>{item.price}</Text> : null}
+          </View>
         </View>
 
+        <View style={styles.chipsRow}>
+          <View style={styles.infoChip}>
+            <Ionicons name="time-outline" size={13} color={C.lavenderText} />
+            <Text style={styles.infoChipText}>{durationHours} ساعة مرافقة</Text>
+          </View>
+        </View>
+
+        {/* رسالة المرافق في فقاعة بيضا */}
         <View style={styles.messageBox}>
-          <Text style={styles.messageLabel}>خطة وتفاصيل المنسق:</Text>
+          <Ionicons name="chatbubble-ellipses" size={16} color={C.lavender} />
           <Text style={styles.messageContent}>
             {item.message?.trim() || "يسعدني مرافقتك ومساعدتك في اختيار وتنسيق أفضل الإطلالات."}
           </Text>
@@ -441,39 +445,39 @@ export default function OffersScreen({ navigation, route }) {
             <Ionicons
               name={(OFFER_STATE_TEXT[offerState] || OFFER_STATE_TEXT.CLOSED).icon}
               size={16}
-              color={AppColors.textMuted}
+              color={C.textMuted}
             />
             <Text style={styles.offerStateText}>
               {(OFFER_STATE_TEXT[offerState] || OFFER_STATE_TEXT.CLOSED).text}
             </Text>
           </View>
         ) : (
-        <View style={styles.btnRow}>
-          <TouchableOpacity
-            style={[styles.rejectBtn, anyBusy && styles.btnDisabled]}
-            disabled={anyBusy}
-            onPress={() => handleReject(item)}
-          >
-            <Ionicons name="close-circle-outline" size={17} color={AppColors.dangerDark} />
-            <Text style={styles.rejectBtnText}>استبعاد</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.acceptBtn, anyBusy && !isBusy && styles.btnDisabled]}
-            activeOpacity={0.85}
-            disabled={anyBusy}
-            onPress={() => handleAccept(item)}
-          >
-            {isBusy ? (
-              <ActivityIndicator color={C.onLime} size="small" />
-            ) : (
-              <>
-                <Ionicons name="shield-checkmark-outline" size={17} color={C.onLime} />
-                <Text style={styles.acceptBtnText}>{acceptLabel}</Text>
-              </>
-            )}
-          </TouchableOpacity>
-        </View>
+          <View style={styles.btnRow}>
+            <TouchableOpacity
+              style={[styles.acceptBtn, anyBusy && !isBusy && styles.btnDisabled]}
+              activeOpacity={0.85}
+              disabled={anyBusy}
+              onPress={() => handleAccept(item)}
+            >
+              {isBusy ? (
+                <ActivityIndicator color={C.onLime} size="small" />
+              ) : (
+                <>
+                  <Ionicons name="checkmark-circle" size={18} color={C.onLime} />
+                  <Text style={styles.acceptBtnText}>{acceptLabel}</Text>
+                </>
+              )}
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.rejectBtn, anyBusy && styles.btnDisabled]}
+              disabled={anyBusy}
+              onPress={() => handleReject(item)}
+              activeOpacity={0.85}
+            >
+              <Ionicons name="close" size={16} color={AppColors.dangerDark} />
+              <Text style={styles.rejectBtnText}>استبعاد</Text>
+            </TouchableOpacity>
+          </View>
         )}
       </View>
     );
@@ -498,6 +502,7 @@ export default function OffersScreen({ navigation, route }) {
     if (loadFailed && offers.length === 0) {
       return (
         <View style={styles.emptyContainer}>
+          <SoftGradient id="offersEmpty" from="#EFEBFF" to="#F8FCE9" />
           <View style={styles.emptyIconCircle}>
             <Ionicons name="cloud-offline-outline" size={32} color={LUXURY_PALETTE.primary} />
           </View>
@@ -513,6 +518,7 @@ export default function OffersScreen({ navigation, route }) {
     if (offers.length === 0) {
       return (
         <View style={styles.emptyContainer}>
+          <SoftGradient id="offersEmpty" from="#EFEBFF" to="#F8FCE9" />
           <View style={styles.emptyIconCircle}>
             <Ionicons name="hourglass-outline" size={32} color={LUXURY_PALETTE.primary} />
           </View>
@@ -531,14 +537,49 @@ export default function OffersScreen({ navigation, route }) {
         renderItem={renderOfferCard}
         extraData={{ appliedDiscount, actionLoadingId }}
         ListHeaderComponent={
-          allOffersExpired ? (
+          <View>
+            <View style={styles.hero}>
+              <SoftGradient id="offersHero" from="#EFEBFF" to="#F8FCE9" />
+              <View style={styles.heroText}>
+                <Text style={styles.heroKicker}>طلبك</Text>
+                <Text style={styles.heroTitle} numberOfLines={2}>
+                  {routeParams.request?.title || "طلب مرافقة"}
+                </Text>
+                <View style={styles.heroChips}>
+                  {routeParams.request?.date ? (
+                    <View style={styles.infoChip}>
+                      <Ionicons name="calendar-outline" size={13} color={C.lavenderText} />
+                      <Text style={styles.infoChipText}>
+                        {new Date(routeParams.request.date).toLocaleDateString(DATE_LOCALE, {
+                          weekday: "short",
+                          day: "numeric",
+                          month: "short",
+                        })}
+                      </Text>
+                    </View>
+                  ) : null}
+                  {routeParams.request?.time ? (
+                    <View style={styles.infoChip}>
+                      <Ionicons name="time-outline" size={13} color={C.lavenderText} />
+                      <Text style={styles.infoChipText}>{routeParams.request.time}</Text>
+                    </View>
+                  ) : null}
+                </View>
+              </View>
+              <View style={styles.heroCount}>
+                <Text style={styles.heroCountNum}>{openOffersCount}</Text>
+                <Text style={styles.heroCountLabel}>عروض</Text>
+              </View>
+            </View>
+          {allOffersExpired ? (
             <View style={styles.expiredNotice}>
               <Ionicons name="information-circle-outline" size={18} color={C.lavenderText} />
               <Text style={styles.expiredNoticeText}>
-                كل العروض انتهت لأن ميعاد الجلسة فات. الطلب لسه مفتوح وواخد مكانك، فألغِه من الزرار اللي تحت عشان تقدر تنشر طلب جديد بميعاد تاني.
+                انتهت جميع العروض لأن موعد الجلسة قد مضى. الطلب ما زال مفتوحاً ويشغل مكانك، فألغِه من الزر بالأسفل لتتمكن من نشر طلب جديد بموعد آخر.
               </Text>
             </View>
-          ) : null
+          ) : null}
+          </View>
         }
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
@@ -618,7 +659,7 @@ export default function OffersScreen({ navigation, route }) {
             onPress={() => navigation.navigate("ClientRequests")}
             activeOpacity={0.85}
           >
-            <Ionicons name="list-outline" size={17} color={C.text} />
+            <Ionicons name="list-outline" size={17} color={C.lavenderText} />
             <Text style={styles.myRequestsText}>طلباتي</Text>
           </TouchableOpacity>
         </View>
@@ -646,13 +687,7 @@ const styles = StyleSheet.create({
   headerTitle: { ...Type.display, color: C.text, textAlign: "right" },
   headerSub: { ...Type.caption, color: C.textMuted, textAlign: "right" },
 
-  // الكوبون (مقفول في الديمو)
-  couponBar: {
-    flexDirection: "row-reverse",
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.sm,
-    gap: Spacing.sm,
-  },
+  couponBar: { flexDirection: "row-reverse", paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, gap: Spacing.sm },
   couponInput: {
     flex: 1,
     backgroundColor: C.background,
@@ -672,51 +707,108 @@ const styles = StyleSheet.create({
   },
   applyCouponText: { ...Type.label, color: C.onLime },
 
-  listContent: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.sm, paddingBottom: Spacing.xl },
+  listContent: { paddingHorizontal: Spacing.lg, paddingTop: Spacing.xs, paddingBottom: Spacing.xl },
 
-  // كارت العرض: رمادي فاتح ومدور، ورسالة المرافق في مربع أبيض جواه
+  // الكارت المتدرّج اللي فوق
+  hero: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    borderRadius: Radius.xl,
+    overflow: "hidden",
+    padding: Spacing.lg,
+    marginBottom: Spacing.md,
+    gap: Spacing.md,
+  },
+  heroText: { flex: 1, alignItems: "flex-end" },
+  heroKicker: { ...Type.caption, color: C.lavenderText },
+  heroTitle: { ...Type.title, color: C.text, textAlign: "right" },
+  heroChips: { flexDirection: "row-reverse", flexWrap: "wrap", gap: Spacing.sm, marginTop: Spacing.sm },
+  heroCount: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: C.card,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  heroCountNum: { ...Type.display, fontSize: 26, lineHeight: 32, color: C.lavenderText },
+  heroCountLabel: { ...Type.caption, fontSize: 11, lineHeight: 14, color: C.textMuted },
+
+  infoChip: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: Spacing.md,
+    paddingVertical: 5,
+    borderRadius: Radius.pill,
+    backgroundColor: C.card,
+  },
+  infoChipText: { ...Type.caption, color: C.text },
+
+  // كارت العرض
   offerCard: {
     backgroundColor: C.background,
     borderRadius: Radius.lg,
     padding: Spacing.lg,
     marginBottom: Spacing.md,
   },
-  cardHeader: { flexDirection: "row-reverse", alignItems: "center", gap: Spacing.md, marginBottom: Spacing.md },
-  stylistAvatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.border },
-  avatarFallback: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: C.lavenderSoft,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  avatarFallbackText: { ...Type.title, color: C.lavenderText },
+  cardHeader: { flexDirection: "row-reverse", alignItems: "center", gap: Spacing.md },
   stylistMeta: { flex: 1, alignItems: "flex-end" },
   stylistName: { ...Type.subtitle, color: C.text, textAlign: "right" },
-  ratingRow: { flexDirection: "row-reverse", alignItems: "center", gap: 5, marginTop: 2 },
-  ratingNum: { ...Type.label, fontSize: 12, color: C.text },
+  ratingRow: { flexDirection: "row-reverse", alignItems: "center", gap: Spacing.sm, marginTop: 4 },
+  ratingChip: {
+    flexDirection: "row-reverse",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 2,
+    borderRadius: Radius.pill,
+    backgroundColor: C.card,
+  },
+  ratingNum: { ...Type.caption, fontSize: 11.5, color: C.text },
   sessionCount: { ...Type.caption, fontSize: 11, color: C.textMuted },
-  specsRow: { flexDirection: "row-reverse", alignItems: "center", gap: 6, marginTop: Spacing.xs },
-  priceHighlight: { ...Type.title, color: C.text },
-  oldPrice: { ...Type.caption, color: C.textMuted, textDecorationLine: "line-through" },
-  specDot: { color: C.textMuted },
-  durationText: { ...Type.caption, fontSize: 12, color: C.textMuted },
+  priceBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    minWidth: 70,
+    paddingVertical: Spacing.sm,
+    paddingHorizontal: Spacing.md,
+    borderRadius: Radius.md,
+    backgroundColor: C.lime,
+  },
+  priceHighlight: { ...Type.title, fontSize: 18, lineHeight: 24, color: C.onLime },
+  priceCurrency: { ...Type.caption, fontSize: 11, lineHeight: 14, color: C.onLime },
+  oldPrice: { ...Type.caption, fontSize: 11, color: C.onLime, opacity: 0.6, textDecorationLine: "line-through" },
+  chipsRow: { flexDirection: "row-reverse", flexWrap: "wrap", gap: Spacing.sm, marginTop: Spacing.md },
   messageBox: {
+    flexDirection: "row-reverse",
+    alignItems: "flex-start",
+    gap: Spacing.sm,
     backgroundColor: C.card,
     borderRadius: Radius.md,
+    borderTopRightRadius: 6,
     padding: Spacing.md,
-    marginBottom: Spacing.md,
+    marginTop: Spacing.md,
   },
-  messageLabel: { ...Type.label, fontSize: 11, color: C.lavenderText, textAlign: "right", marginBottom: 2 },
-  messageContent: { ...Type.caption, fontSize: 12.5, color: C.text, textAlign: "right", lineHeight: 20 },
+  messageContent: { flex: 1, ...Type.caption, fontSize: 12.5, lineHeight: 20, color: C.text, textAlign: "right" },
 
-  // الزراير: استبعاد (أبيض وكلامه أحمر) وموافقة (ليموني)
-  btnRow: { flexDirection: "row-reverse", gap: Spacing.sm },
+  // الزراير: موافقة ليموني كبير، واستبعاد كبسولة بيضا
+  btnRow: { flexDirection: "row-reverse", gap: Spacing.sm, marginTop: Spacing.md },
   btnDisabled: { opacity: 0.55 },
+  acceptBtn: {
+    flex: 1,
+    backgroundColor: C.lime,
+    height: 48,
+    borderRadius: Radius.pill,
+    flexDirection: "row-reverse",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 6,
+  },
+  acceptBtnText: { ...Type.subtitle, fontSize: 14, color: C.onLime },
   rejectBtn: {
+    height: 48,
     paddingHorizontal: Spacing.lg,
-    height: 46,
     borderRadius: Radius.pill,
     backgroundColor: C.card,
     flexDirection: "row-reverse",
@@ -725,22 +817,12 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   rejectBtnText: { ...Type.label, fontSize: 12.5, color: AppColors.dangerDark },
-  acceptBtn: {
-    flex: 1,
-    backgroundColor: C.lime,
-    height: 46,
-    borderRadius: Radius.pill,
-    flexDirection: "row-reverse",
-    justifyContent: "center",
-    alignItems: "center",
-    gap: 6,
-  },
-  acceptBtnText: { ...Type.label, color: C.onLime },
   offerStateRow: {
     flexDirection: "row-reverse",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
+    marginTop: Spacing.md,
     paddingVertical: Spacing.md,
     borderRadius: Radius.pill,
     backgroundColor: C.card,
@@ -757,7 +839,7 @@ const styles = StyleSheet.create({
   },
   expiredNoticeText: { flex: 1, ...Type.caption, fontSize: 12.5, lineHeight: 20, color: C.text, textAlign: "right" },
 
-  // الشريط اللي تحت: إلغاء الطلب و«طلباتي»
+  // الشريط اللي تحت
   requestActions: {
     flexDirection: "row-reverse",
     gap: Spacing.sm,
@@ -787,23 +869,25 @@ const styles = StyleSheet.create({
     gap: 6,
     height: 48,
     borderRadius: Radius.pill,
-    backgroundColor: C.background,
+    backgroundColor: C.lavenderSoft,
   },
-  myRequestsText: { ...Type.label, color: C.text },
+  myRequestsText: { ...Type.label, color: C.lavenderText },
 
   centered: { flex: 1, justifyContent: "center", alignItems: "center" },
   emptyContainer: {
-    flex: 1,
-    justifyContent: "center",
+    margin: Spacing.lg,
+    borderRadius: Radius.xl,
+    overflow: "hidden",
     alignItems: "center",
-    paddingHorizontal: Spacing.xxl,
+    paddingVertical: Spacing.xxl,
+    paddingHorizontal: Spacing.xl,
     gap: Spacing.sm,
   },
   emptyIconCircle: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    backgroundColor: C.lavenderSoft,
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: C.card,
     justifyContent: "center",
     alignItems: "center",
     marginBottom: Spacing.xs,
