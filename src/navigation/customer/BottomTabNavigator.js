@@ -3,12 +3,13 @@
  * التصميم الجديد: شريط أسود مدوّر من فوق، وفيه انحناءة مقطوعة تحت الصفحة المفتوحة،
  * والصفحة المفتوحة دايرة ليموني قاعدة جوه الانحناءة دي (زي زرار الهوم في التصميم)
  */
-import React, { useState, useContext } from 'react';
+import React, { useState, useContext, useRef, useEffect } from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import {
   TouchableOpacity,
   StyleSheet,
+  Animated,
   View,
   Text,
   useWindowDimensions,
@@ -55,33 +56,30 @@ const NOTCH_DEPTH = 36;   // عمق الانحناءة: أعمق من نص ال�
 const CORNER = 28;        // دوران ركنين الشريط من فوق
 const SIDE_PAD = 16;      // مسافة الأيقونات من حرف الشاشة
 const CENTER_W = 72;      // عرض خانة زرار + اللي في النص
-const FAB = 44;           // قطر زرار +
+const FAB = ACTIVE_SIZE;  // قطر زرار + (مرفوع دايماً، فبنفس مقاس الدايرة الليموني)
 
 // شريط من غير انحناءة (لو الصفحة المفتوحة مش من الزراير، زي شاشة البروفات)
 const buildPlainBarPath = (W) =>
   `M0,${BAR_H} L0,${CORNER} Q0,0 ${CORNER},0 L${W - CORNER},0 Q${W},0 ${W},${CORNER} L${W},${BAR_H} Z`;
 
-// بيرسم الشريط الأسود، وفيه انحناءة مقطوعة من فوق في مكان الصفحة المفتوحة (cx)
-const buildBarPath = (W, cx) => {
-  const a = cx - NOTCH_HALF; // بداية الانحناءة
-  const b = cx + NOTCH_HALF; // نهايتها
+// شكل الانحناءة لوحده (بلون الصفحة): بيتحط فوق الشريط ويتزحلق مكان الزرار المرفوع.
+// بيبدأ من فوق الشريط بسطر واحد (y = 0) علشان ما يبانش خط رفيع بين الشكلين.
+const NOTCH_PATH = (() => {
+  const w = NOTCH_HALF * 2;
   const k = 20; // نعومة الكتف
-  // لو الانحناءة قريبة من الركن، الركن بيصغر عشان الشكلين ميخبطوش في بعض
-  const leftR = Math.max(0, Math.min(CORNER, a));
-  const rightR = Math.max(0, Math.min(CORNER, W - b));
+  const d = NOTCH_DEPTH + 1;
   return [
-    `M0,${BAR_H}`,
-    `L0,${leftR}`,
-    `Q0,0 ${leftR},0`,
-    `L${a},0`,
-    `C${a + k},0 ${cx - 30},${NOTCH_DEPTH} ${cx},${NOTCH_DEPTH}`,
-    `C${cx + 30},${NOTCH_DEPTH} ${b - k},0 ${b},0`,
-    `L${W - rightR},0`,
-    `Q${W},0 ${W},${rightR}`,
-    `L${W},${BAR_H}`,
+    'M0,0',
+    'L0,1',
+    `C${k},1 ${NOTCH_HALF - 30},${d} ${NOTCH_HALF},${d}`,
+    `C${NOTCH_HALF + 30},${d} ${w - k},1 ${w},1`,
+    `L${w},0`,
     'Z',
   ].join(' ');
-};
+})();
+
+// الشاشات اللي بتتفتح من زرار + : طول ما إنت فيها، + يفضل هو المرفوع
+const PLUS_ROUTES = ['PostRequest'];
 
 const TABS = [
   // icon: الأيقونة العادية (خطوط بس)، activeIcon: الأيقونة المليانة للصفحة المفتوحة
@@ -110,7 +108,7 @@ const GuardedWardrobe = withGuestGuard(WardrobeStackNavigator);
 const GuardedMessages = withGuestGuard(MessagesStackNavigator);
 
 // addActive: زرار + مضغوط (بنتأكد من مساحة الخزانة، أو شاشة الإضافة مفتوحة)
-function CustomTabBar({ state, navigation, onOpenUpload, addActive }) {
+function CustomTabBar({ state, navigation, onOpenUpload, addActive, sheetOpen }) {
   const insets = useSafeAreaInsets();
   const { width: W } = useWindowDimensions();
   const { unreadChatCount } = useNotification();
@@ -118,7 +116,8 @@ function CustomTabBar({ state, navigation, onOpenUpload, addActive }) {
   const slotW = (W - CENTER_W - SIDE_PAD * 2) / 4;
 
   // مكان نص كل خانة من الشمال (الترتيب من اليمين للشمال لأن التطبيق عربي)
-  const activeRoute = state.routes[state.index]?.name;
+  const focusedRoute = state.routes[state.index];
+  const activeRoute = focusedRoute?.name;
   const centers = {};
   let x = W - SIDE_PAD;
   TABS.forEach((tab) => {
@@ -127,52 +126,154 @@ function CustomTabBar({ state, navigation, onOpenUpload, addActive }) {
     x -= w;
   });
   const activeTab = TABS.find((tab) => tab.route && tab.route === activeRoute);
-  // الانحناءة بتروح تحت زرار + لما يتضغط، وإلا تحت الصفحة المفتوحة
-  const notchX = addActive ? centers.AddAction : activeTab ? centers[activeTab.key] : null;
+
+  // الشاشة المفتوحة جوه التاب (زي PostRequest جوه تاب الرئيسية)
+  const nestedRoute = focusedRoute?.state
+    ? focusedRoute.state.routes[focusedRoute.state.index]?.name
+    : focusedRoute?.params?.screen;
+  // زرار + بيفضل مرفوع طول ما إنت في حاجة فتحتها منه (القايمة، الإضافة، أو شاشة نشر الطلب)
+  const plusRaised = addActive || PLUS_ROUTES.includes(nestedRoute);
+  const activeKey = plusRaised ? 'AddAction' : activeTab ? activeTab.key : null;
+  const targetX = activeKey ? centers[activeKey] : null;
+
+  /* ───── الحركة ─────
+   * pos: مكان الانحناءة والدايرة الليموني (بيتزحلق من زرار للتاني)
+   * shown: بتظهر/تختفي لو الصفحة المفتوحة مش من الزراير
+   * pop: نطة صغيرة للدايرة لما توصل
+   * lifts: لكل زرار رقم من 0 (تحت) لـ 1 (مرفوع جوه الدايرة)
+   */
+  const pos = useRef(new Animated.Value(targetX ?? W / 2)).current;
+  const shown = useRef(new Animated.Value(targetX != null ? 1 : 0)).current;
+  const pop = useRef(new Animated.Value(1)).current;
+  // spin: علامة + بتلف وتبقى × طول ما الكارت مفتوح
+  const spinValue = useRef(new Animated.Value(sheetOpen ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.spring(spinValue, {
+      toValue: sheetOpen ? 1 : 0,
+      friction: 6,
+      tension: 60,
+      useNativeDriver: true,
+    }).start();
+  }, [sheetOpen]);
+  const lifts = useRef(
+    Object.fromEntries(TABS.map((t) => [t.key, new Animated.Value(t.key === activeKey ? 1 : 0)]))
+  ).current;
+
+  useEffect(() => {
+    const animations = [
+      Animated.timing(shown, { toValue: targetX != null ? 1 : 0, duration: 180, useNativeDriver: true }),
+      ...TABS.map((t) =>
+        Animated.spring(lifts[t.key], {
+          toValue: t.key === activeKey ? 1 : 0,
+          friction: 6,
+          tension: 70,
+          useNativeDriver: true,
+        })
+      ),
+    ];
+    if (targetX != null) {
+      animations.push(
+        Animated.spring(pos, { toValue: targetX, friction: 7, tension: 55, useNativeDriver: true })
+      );
+      pop.setValue(0.6);
+      animations.push(Animated.spring(pop, { toValue: 1, friction: 4, tension: 90, useNativeDriver: true }));
+    }
+    Animated.parallel(animations).start();
+  }, [activeKey, targetX]);
 
   return (
     // الشريط واخد طوله هو بس. الدايرة الليموني بتطلع فوقه على الشاشة نفسها، من غير شريط أبيض وراها
     <View style={[styles.tabBarContainer, { height: BAR_H + bottomPad }]}>
-      {/* الشريط الأسود بالانحناءة، وتحته أسود لحد آخر الشاشة */}
+      {/* الشريط الأسود، وتحته أسود لحد آخر الشاشة */}
       <View style={[styles.barWrap, { top: 0 }]} pointerEvents="none">
         <Svg width={W} height={BAR_H}>
-          <Path
-            d={notchX != null ? buildBarPath(W, notchX) : buildPlainBarPath(W)}
-            fill={C.ink}
-          />
+          <Path d={buildPlainBarPath(W)} fill={C.ink} />
         </Svg>
         <View style={{ height: bottomPad, backgroundColor: C.ink }} />
       </View>
 
+      {/* انحناءة ثابتة لزرار + (لأنه مرفوع على طول) */}
+      <View
+        pointerEvents="none"
+        style={[styles.notch, { transform: [{ translateX: centers.AddAction - NOTCH_HALF }] }]}
+      >
+        <Svg width={NOTCH_HALF * 2} height={NOTCH_DEPTH + 1}>
+          <Path d={NOTCH_PATH} fill={C.card} />
+        </Svg>
+      </View>
+
+      {/* الانحناءة: شكل بلون الصفحة بيتزحلق فوق الشريط، فيبان كأن الشريط مقطوع */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.notch,
+          { opacity: shown, transform: [{ translateX: Animated.subtract(pos, NOTCH_HALF) }] },
+        ]}
+      >
+        <Svg width={NOTCH_HALF * 2} height={NOTCH_DEPTH + 1}>
+          <Path d={NOTCH_PATH} fill={C.card} />
+        </Svg>
+      </Animated.View>
+
+      {/* الدايرة الليموني: واحدة بس، وبتتنقل بين الزراير */}
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.bubble,
+          {
+            opacity: shown,
+            transform: [{ translateX: Animated.subtract(pos, ACTIVE_SIZE / 2) }, { scale: pop }],
+          },
+        ]}
+      />
+
       <View style={[styles.tabsRow, { paddingHorizontal: SIDE_PAD }]}>
         {TABS.map((tab) => {
+          const lift = lifts[tab.key];
+          // الأيقونة بتطلع من نص الشريط لنص الدايرة
+          const rise = {
+            transform: [{ translateY: lift.interpolate({ inputRange: [0, 1], outputRange: [0, -BAR_H / 2] }) }],
+          };
+
           if (tab.key === 'AddAction') {
-            // زرار + : دايرة بيضا جوه الشريط، ولما يتضغط يطلع دايرة ليموني جوه الانحناءة زي الصفحات
+            // زرار + : مرفوع على طول في انحناءته. لونه بنفسجي، ولما يتضغط
+            // الدايرة الليموني بتتزحلق لتحته، والبنفسجي يختفي فيبان ليموني، والعلامة تلف
+            const spin = spinValue.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '135deg'] });
+            const fadeOut = lift.interpolate({ inputRange: [0, 1], outputRange: [1, 0] });
             return (
-              <View
+              <TouchableOpacity
                 key="AddAction"
-                style={[styles.tabItem, addActive ? styles.tabItemActive : styles.tabItemIdle, { width: CENTER_W }]}
+                style={[styles.tabItem, { width: CENTER_W }]}
+                activeOpacity={0.85}
+                onPress={onOpenUpload}
+                accessibilityRole="button"
+                accessibilityLabel={sheetOpen ? "إغلاق" : "إضافة قطعة أو طلب مرافق"}
               >
-                <TouchableOpacity
-                  style={addActive ? styles.activeCircle : styles.fab}
-                  activeOpacity={0.85}
-                  onPress={onOpenUpload}
-                  accessibilityRole="button"
-                  accessibilityLabel="إضافة قطعة أو طلب مرافق"
-                >
-                  <Ionicons name="add" size={26} color={C.ink} />
-                </TouchableOpacity>
-              </View>
+                <View style={[styles.fab, styles.fabRaised]}>
+                  <Animated.View style={[styles.fabBg, { opacity: fadeOut }]} />
+                  <Animated.View style={{ transform: [{ rotate: spin }] }}>
+                    <Animated.View style={[styles.iconLayerCenter, { opacity: fadeOut }]}>
+                      <Ionicons name="add" size={30} color={C.card} />
+                    </Animated.View>
+                    <Animated.View style={[styles.iconLayerCenter, styles.iconLayerOver, { opacity: lift }]}>
+                      <Ionicons name="add" size={30} color={C.onLime} />
+                    </Animated.View>
+                  </Animated.View>
+                </View>
+              </TouchableOpacity>
             );
           }
 
-          const isActive = !addActive && activeRoute === tab.route;
+          const isActive = activeKey === tab.key;
 
           const handlePress = () => {
             if (isActive && tab.route === 'Home') {
               navigation.navigate('Home', { screen: 'HomeMain' });
             } else if (isActive && tab.route === 'Explore') {
               navigation.navigate('Explore', { screen: 'ExploreMain' });
+            } else if (tab.route === activeRoute && plusRaised && tab.route === 'Home') {
+              // إنت في نشر الطلب (جوه تاب الرئيسية): الرئيسية ترجّعك لأولها
+              navigation.navigate('Home', { screen: 'HomeMain' });
             } else {
               navigation.navigate(tab.route);
             }
@@ -184,20 +285,26 @@ function CustomTabBar({ state, navigation, onOpenUpload, addActive }) {
           return (
             <TouchableOpacity
               key={tab.key}
-              style={[styles.tabItem, isActive ? styles.tabItemActive : styles.tabItemIdle, { width: slotW }]}
+              style={[styles.tabItem, { width: slotW }]}
               activeOpacity={0.7}
               onPress={handlePress}
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
               accessibilityLabel={tab.label}
             >
-              {/* المفتوحة: دايرة ليموني جوه الانحناءة. الباقي: أيقونة بيضا على الأسود */}
-              <View style={isActive ? styles.activeCircle : styles.iconWrap}>
-                <Ionicons
-                  name={isActive ? tab.activeIcon : tab.icon}
-                  size={24}
-                  color={isActive ? C.onLime : C.card}
-                />
+              <Animated.View style={[styles.iconWrap, rise]}>
+                {/* أيقونتين فوق بعض: البيضا (خطوط) بتختفي، والغامقة (مليانة) بتظهر وهي طالعة */}
+                <Animated.View
+                  style={[
+                    styles.iconLayer,
+                    { opacity: lift.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
+                  ]}
+                >
+                  <Ionicons name={tab.icon} size={24} color={C.card} />
+                </Animated.View>
+                <Animated.View style={[styles.iconLayer, { opacity: lift }]}>
+                  <Ionicons name={tab.activeIcon} size={24} color={C.onLime} />
+                </Animated.View>
                 {showBadge && (
                   <View style={styles.chatBadge}>
                     <Text style={styles.chatBadgeText}>
@@ -205,7 +312,7 @@ function CustomTabBar({ state, navigation, onOpenUpload, addActive }) {
                     </Text>
                   </View>
                 )}
-              </View>
+              </Animated.View>
             </TouchableOpacity>
           );
         })}
@@ -221,13 +328,22 @@ function MainTabs() {
   const navigation = useNavigation();
   const { showAlert } = useAppAlert();
   const { isGuest, exitGuest } = useContext(AuthContext);
+  const insets = useSafeAreaInsets();
+  // طول شريط التنقل: الكروت اللي بتطلع من + بتقف فوقه
+  const tabBarHeight = BAR_H + Math.max(insets.bottom, 8);
 
   // زرار + : الضيف لازم يسجّل الأول، وإلا يطلع كارت الاختيارين (قطعة أو طلب)
   const handlePlusPress = () => {
+    // لو فيه كارت مفتوح من +، الضغطة التانية بتقفله
+    if (addMenuVisible || modalVisible) {
+      setAddMenuVisible(false);
+      setModalVisible(false);
+      return;
+    }
     if (isGuest) {
       showAlert(
         'تسجيل الدخول مطلوب',
-        'سجّل دخولك عشان تضيف قطع لخزانتك أو تنشر طلب مرافق.',
+        'سجّل دخولك لتتمكن من إضافة قطع إلى خزانتك أو نشر طلب مرافق.',
         {
           type: 'warning',
           buttons: [
@@ -340,6 +456,7 @@ function MainTabs() {
             {...props}
             onOpenUpload={handlePlusPress}
             addActive={addMenuVisible || modalVisible || checkingWardrobeLimit}
+            sheetOpen={addMenuVisible || modalVisible}
           />
         )}
         screenOptions={{ headerShown: false }}
@@ -358,11 +475,13 @@ function MainTabs() {
         onClose={() => setAddMenuVisible(false)}
         onAddPiece={handleAddPiece}
         onPostRequest={handlePostRequest}
+        bottomOffset={tabBarHeight}
       />
 
       <AddClothModal
         visible={modalVisible}
         onClose={() => setModalVisible(false)}
+        bottomOffset={tabBarHeight}
       />
     </View>
   );
@@ -406,24 +525,26 @@ const styles = StyleSheet.create({
     height: BAR_H,
     flexDirection: 'row-reverse',
   },
-  tabItem: { height: BAR_H, alignItems: 'center' },
-  // الأيقونات العادية في نص الشريط الأسود
-  tabItemIdle: { justifyContent: 'center' },
-  // الدايرة الليموني: نصها فوق الشريط ونصها جوه الانحناءة
-  tabItemActive: { justifyContent: 'flex-start', marginTop: -ACTIVE_SIZE / 2 },
+  // كل زرار في نص الشريط، ولما يترفع بيطلع لفوق بالحركة
+  tabItem: { height: BAR_H, alignItems: 'center', justifyContent: 'center' },
   iconWrap: {
     width: 44,
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  activeCircle: {
+  iconLayer: { position: 'absolute' },
+  // الانحناءة اللي بتتزحلق
+  notch: { position: 'absolute', top: 0, left: 0 },
+  // الدايرة الليموني: نصها فوق الشريط ونصها جوه الانحناءة
+  bubble: {
+    position: 'absolute',
+    top: -ACTIVE_SIZE / 2,
+    left: 0,
     width: ACTIVE_SIZE,
     height: ACTIVE_SIZE,
     borderRadius: ACTIVE_SIZE / 2,
     backgroundColor: C.lime,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   chatBadge: {
     position: 'absolute',
@@ -448,9 +569,17 @@ const styles = StyleSheet.create({
   fab: {
     width: FAB,
     height: FAB,
-    borderRadius: FAB / 2,
-    backgroundColor: C.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // + مرفوع: نصه فوق الشريط ونصه جوه الانحناءة (زي الدايرة الليموني بالظبط)
+  fabRaised: { transform: [{ translateY: -BAR_H / 2 }] },
+  // الخلفية البنفسجي بتاعة + (بتختفي لما يبقى هو المختار، فيبان الليموني اللي تحته)
+  fabBg: {
+    ...StyleSheet.absoluteFillObject,
+    borderRadius: FAB / 2,
+    backgroundColor: C.lavender,
+  },
+  iconLayerOver: { position: 'absolute', top: 0, left: 0 },
+  iconLayerCenter: { width: 30, height: 30, alignItems: 'center', justifyContent: 'center' },
 });

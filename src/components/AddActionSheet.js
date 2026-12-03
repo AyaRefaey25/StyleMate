@@ -8,12 +8,14 @@
  *     onClose={() => setMenuVisible(false)}
  *     onAddPiece={...}
  *     onPostRequest={...}
+ *     bottomOffset={tabBarHeight}
  *   />
+ * الكارت بيقف فوق شريط التنقل، فزرار + المرفوع يفضل باين.
  */
 import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Modal } from "react-native";
+import { View, Text, StyleSheet, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import TabSheet from "./ui/TabSheet";
 import { TrialColors as C } from "../styles/colors";
 import { Spacing, Radius, Type } from "../styles/design";
 
@@ -33,68 +35,31 @@ function ActionRow({ icon, iconTone, title, subtitle, onPress }) {
   );
 }
 
-export default function AddActionSheet({ visible, onClose, onAddPiece, onPostRequest }) {
-  const insets = useSafeAreaInsets();
-
+export default function AddActionSheet({ visible, onClose, onAddPiece, onPostRequest, bottomOffset }) {
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      {/* الضغط على الجزء الغامق برّه الكارت بيقفله */}
-      <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose}>
-        {/* الكارت نفسه: الضغط جواه ميقفلوش */}
-        <TouchableOpacity
-          activeOpacity={1}
-          style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, Spacing.lg) + Spacing.sm }]}
-        >
-          <View style={styles.handle} />
-          <Text style={styles.title}>ماذا  تريد ؟   </Text>
+    <TabSheet visible={visible} onClose={onClose} bottomOffset={bottomOffset}>
+      <Text style={styles.title}>ماذا تريد أن تفعل؟</Text>
 
-          <ActionRow
-            icon="shirt-outline"
-            iconTone={C.lime}
-            title="اضافة قطعة للخزانة"
-            subtitle="صوّر القطعة أو اختارها من الاستوديو"
-            onPress={onAddPiece}
-          />
-          <ActionRow
-            icon="bag-handle-outline"
-            iconTone={C.limeSoft}
-            title="طلب مرافقة"
-            subtitle="انشر طلبك واستقبل عروض من المرافقين"
-            onPress={onPostRequest}
-          />
-
-          <TouchableOpacity style={styles.cancel} onPress={onClose} activeOpacity={0.7}>
-            <Text style={styles.cancelText}>إلغاء</Text>
-          </TouchableOpacity>
-        </TouchableOpacity>
-      </TouchableOpacity>
-    </Modal>
+      <ActionRow
+        icon="shirt-outline"
+        iconTone={C.lime}
+        title="إضافة قطعة للخزانة"
+        subtitle="صوّر القطعة أو اخترها من الاستوديو"
+        onPress={onAddPiece}
+      />
+      <ActionRow
+        icon="bag-handle-outline"
+        iconTone={C.limeSoft}
+        title="طلب مرافقة"
+        subtitle="انشر طلبك واستقبل عروضاً من المرافقين"
+        onPress={onPostRequest}
+      />
+    </TabSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: {
-    flex: 1,
-    justifyContent: "flex-end",
-    backgroundColor: "rgba(20, 20, 22, 0.45)",
-  },
-  sheet: {
-    backgroundColor: C.card,
-    borderTopLeftRadius: Radius.xl,
-    borderTopRightRadius: Radius.xl,
-    paddingHorizontal: Spacing.lg,
-    paddingTop: Spacing.md,
-    gap: Spacing.md,
-  },
-  handle: {
-    alignSelf: "center",
-    width: 40,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: C.border,
-    marginBottom: Spacing.xs,
-  },
-  title: { ...Type.title, color: C.text, textAlign: "right", marginBottom: Spacing.xs },
+  title: { ...Type.title, color: C.text, textAlign: "right" },
   row: {
     flexDirection: "row-reverse",
     alignItems: "center",
@@ -113,6 +78,4 @@ const styles = StyleSheet.create({
   rowText: { flex: 1 },
   rowTitle: { ...Type.subtitle, color: C.text, textAlign: "right" },
   rowSubtitle: { ...Type.caption, color: C.textMuted, textAlign: "right" },
-  cancel: { alignItems: "center", paddingVertical: Spacing.sm },
-  cancelText: { ...Type.label, color: C.textMuted },
 });
